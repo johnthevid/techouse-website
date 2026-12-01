@@ -1,5 +1,13 @@
 # Current handoff
 
+## Compact homepage fallback
+
+Short touch viewports and compact landscape browser windows now use the cinematic mobile homepage. Checked tablet-to-mobile resizing and mobile navigation in Chromium. Local change on main, pending release.
+
+## Staff interface copy cleanup
+
+Removed decorative eyebrow labels from account screens and office previews. Replaced visible dash separators in staff titles and dash placeholders in reports. Account-security, asset-version and desktop/mobile browser checks passed using system Chromium. Changes are local on main and await release.
+
 ## Latest: Solar step 1 fits one screen, division calls to action, narrow-screen section menu (branch `claude/solar-elevator-config-14em1m`, merged into `main` 25 Nov 2026 at the user's request; not deployed)
 
 - **Solar planner step 1** (new `site/solar-step-one.css`, loaded last; Impeccable layout pass): heading to the bottom of the form went from 930px to 634px at 1440, and from 889px to 697px at 390, so it all fits one screen under the section bar.

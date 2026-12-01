@@ -961,7 +961,7 @@ function render() {
     if (form)
       form.elements.requirements.value = `I would like to discuss a ${params.get('project')} construction project.\n\nIntended use:\nApproximate floor area:\nAvailable plans:\nTarget schedule:\nBudget range:\n`;
   }
-  document.title = `${title} — Techouse`;
+  document.title = path.startsWith('/office') ? `${title} · Techouse` : `${title} — Techouse`;
   window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   if (path.startsWith('/divisions/solar/products/')) window.TechouseCatalogue.revealBanner();
   if (/^\/divisions\/[a-z-]+\/projects\//.test(path))

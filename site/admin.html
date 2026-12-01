@@ -22,9 +22,9 @@
     />
     <link rel="stylesheet" href="/styles.css?v=b028ee1c5533" />
     <link rel="stylesheet" href="/design-system.css?v=5358ee75395d" />
-    <link rel="stylesheet" href="/admin.css?v=6b04d5b7cd3a" />
+    <link rel="stylesheet" href="/admin.css?v=54279fe0d53a" />
     <script src="/vendor/qrcodegen.js?v=2511bc17f40a" defer></script>
-    <script src="/admin.js?v=18b5f31d04fb" defer></script>
+    <script src="/admin.js?v=cf38ceb3f26d" defer></script>
   </head>
   <body class="account-page">
     <header id="header">
@@ -46,7 +46,7 @@
       <p id="notice" role="status" aria-live="polite"></p>
       <section id="auth" class="account-auth-card auth-layout" data-step="login">
         <aside class="auth-context"
-          ><span class="eyebrow">TECHOUSE WORKSPACE</span><h1 id="auth-heading">Welcome back.</h1
+          ><h1 id="auth-heading">Welcome back.</h1
           ><p id="auth-description"
             >Sign in to manage your website content, projects and inquiries.</p
           ><ol class="auth-steps"
@@ -67,8 +67,7 @@
             >Your account is protected by two-step verification.</p
           ></aside
         >
-        <div class="auth-form-panel"
-          ><span class="eyebrow" id="auth-step-label">01 / YOUR ACCOUNT</span>
+        <div class="auth-form-panel">
           <form id="setup" hidden>
             <h2>Create your administrator password</h2>
             <p>Your setup link works once and expires after 30 minutes.</p>
@@ -162,7 +161,7 @@
         </div>
       </section>
       <section id="recovery" class="account-auth-card" hidden>
-        <span class="eyebrow">KEEP THESE SAFE</span><h1>Save your recovery codes</h1>
+        <h1>Save your recovery codes</h1>
         <p
           >Each code works once if your authenticator is unavailable. Save them in your password
           manager; they will not be shown again.</p
@@ -173,7 +172,7 @@
       <section id="account-security" hidden>
         <a class="back-link" href="/office.html#/office">← Back to overview</a>
         <div class="account-page-heading"
-          ><span class="eyebrow">ACCOUNT SETTINGS</span><h1>Account security</h1
+          ><h1>Account security</h1
           ><p>Manage your password and authenticator.</p></div
         >
         <div class="account-security-note"
@@ -182,7 +181,7 @@
         >
         <div class="account-security-grid">
           <article class="entry security-panel">
-            <span class="security-section-number">01 / PASSWORD</span><h2>Change password</h2
+            <h2>Change password</h2
             ><p>Choose a unique password with at least 16 characters.</p>
             <form id="change-password">
               <label
@@ -222,8 +221,7 @@
             </form>
           </article>
           <article class="entry security-panel security-panel-sensitive">
-            <span class="security-section-number">02 / AUTHENTICATOR</span
-            ><h2>Remove authenticator</h2
+            <h2>Remove authenticator</h2
             ><p>Disconnect your current authenticator before setting up a replacement.</p>
             <div class="account-caution"
               >Your recovery codes will also be removed. You must enroll an authenticator again
