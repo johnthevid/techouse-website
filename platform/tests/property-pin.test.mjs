@@ -28,7 +28,10 @@ test('property pin: the server validates the pin and computes the roof area itse
     throw Object.assign(new Error(message), { status });
   };
   assert.equal(parseSite(undefined, fail), null);
-  const site = parseSite({ lat: 14.072, lng: 120.633, source: 'map', roof: ROOF, roofArea: 1 }, fail);
+  const site = parseSite(
+    { lat: 14.072, lng: 120.633, source: 'map', roof: ROOF, roofArea: 1 },
+    fail,
+  );
   assert.ok(site.roofArea > 90 && site.roofArea < 130, `roof area ${site.roofArea}`);
   assert.equal(site.roofArea, Math.round(roofArea(ROOF)));
   assert.equal(site.source, 'map');
@@ -36,37 +39,106 @@ test('property pin: the server validates the pin and computes the roof area itse
     { lat: 1.29, lng: 103.85 }, // Singapore
     { lat: '14.07', lng: 120.63 },
     { lat: 14.07, lng: 120.63, roof: [[14.07, 120.63]] },
-    { lat: 14.07, lng: 120.63, roof: [[14.07, 120.63], [14.2, 120.63], [14.07, 120.7]] },
+    {
+      lat: 14.07,
+      lng: 120.63,
+      roof: [
+        [14.07, 120.63],
+        [14.2, 120.63],
+        [14.07, 120.7],
+      ],
+    },
     { lat: 14.07, lng: 120.63, accuracy: -1 },
   ])
-    assert.throws(() => parseSite(bad, fail), (e) => e.status === 400);
+    assert.throws(
+      () => parseSite(bad, fail),
+      (e) => e.status === 400,
+    );
 
   const f = await fixture(t);
-  const sent = await f.request('/api/inquiries', 'POST', inquiry({
-    site: { lat: 14.072011, lng: 120.632981, accuracy: 12, source: 'gps', roof: ROOF, roofArea: 5 },
-  }));
+  const sent = await f.request(
+    '/api/inquiries',
+    'POST',
+    inquiry({
+      site: {
+        lat: 14.072011,
+        lng: 120.632981,
+        accuracy: 12,
+        source: 'gps',
+        roof: ROOF,
+        roofArea: 5,
+      },
+    }),
+  );
   assert.equal(sent.status, 201);
   // A pin on a non-solar inquiry is ignored, and one outside the Philippines is refused.
-  assert.equal((await f.request('/api/inquiries', 'POST', inquiry({ email: 'b@example.com', division: 'construction', site: { lat: 14.07, lng: 120.63 } }))).status, 201);
-  assert.equal((await f.request('/api/inquiries', 'POST', inquiry({ email: 'c@example.com', site: { lat: 1.29, lng: 103.85 } }))).status, 400);
+  assert.equal(
+    (
+      await f.request(
+        '/api/inquiries',
+        'POST',
+        inquiry({
+          email: 'b@example.com',
+          division: 'construction',
+          site: { lat: 14.07, lng: 120.63 },
+        }),
+      )
+    ).status,
+    201,
+  );
+  assert.equal(
+    (
+      await f.request(
+        '/api/inquiries',
+        'POST',
+        inquiry({ email: 'c@example.com', site: { lat: 1.29, lng: 103.85 } }),
+      )
+    ).status,
+    400,
+  );
   await f.login();
   const list = (await f.request('/api/admin/inquiries')).value.inquiries;
   const pinned = list.find((q) => q.id === sent.value.id);
   assert.deepEqual(
-    { lat: pinned.site.lat, lng: pinned.site.lng, accuracy: pinned.site.accuracy, source: pinned.site.source, corners: pinned.site.roof.length },
+    {
+      lat: pinned.site.lat,
+      lng: pinned.site.lng,
+      accuracy: pinned.site.accuracy,
+      source: pinned.site.source,
+      corners: pinned.site.roof.length,
+    },
     { lat: 14.072011, lng: 120.632981, accuracy: 12, source: 'gps', corners: 4 },
   );
   assert.ok(pinned.site.roofArea > 90, 'server area, not the 5 m² the browser claimed');
   assert.equal(list.find((q) => q.division === 'construction').site, null);
-  assert.equal((await f.request('/api/admin/inquiries/delete', 'POST', { id: sent.value.id })).status, 200);
+  assert.equal(
+    (await f.request('/api/admin/inquiries/delete', 'POST', { id: sent.value.id })).status,
+    200,
+  );
   assert.equal(f.db.prepare('SELECT COUNT(*) n FROM inquiry_sites').get().n, 0);
   // The Google Maps key is a validated setting.
   const snapshot = await f.request('/api/admin/content');
   const body = structuredClone(snapshot.value.content);
   body.settings = { googleMapsKey: 'not-a-key' };
-  assert.equal((await f.request('/api/admin/content', 'PUT', { content: body, version: snapshot.value.version })).status, 400);
+  assert.equal(
+    (
+      await f.request('/api/admin/content', 'PUT', {
+        content: body,
+        version: snapshot.value.version,
+      })
+    ).status,
+    400,
+  );
   body.settings = { googleMapsKey: KEY };
-  assert.equal((await f.request('/api/admin/content', 'PUT', { content: body, version: snapshot.value.version })).status, 200);
+  assert.equal(
+    (
+      await f.request('/api/admin/content', 'PUT', {
+        content: body,
+        version: snapshot.value.version,
+      })
+    ).status,
+    200,
+  );
 });
 
 // A stand-in for the Google Maps script: enough of Map, Polygon, MVCArray, LatLng, event and
@@ -121,7 +193,15 @@ test('property pin: pin on the map, outline the roof and send it with a solar in
   const snapshot = await f.request('/api/admin/content');
   const body = structuredClone(snapshot.value.content);
   body.settings = { googleMapsKey: KEY };
-  assert.equal((await f.request('/api/admin/content', 'PUT', { content: body, version: snapshot.value.version })).status, 200);
+  assert.equal(
+    (
+      await f.request('/api/admin/content', 'PUT', {
+        content: body,
+        version: snapshot.value.version,
+      })
+    ).status,
+    200,
+  );
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   t.after(() => browser.close());
   const context = await browser.newContext({
@@ -141,7 +221,10 @@ test('property pin: pin on the map, outline the roof and send it with a solar in
       return route.fulfill({ contentType: 'text/javascript', body: fakeMaps });
     if (url.host === 'maps.googleapis.com' && url.pathname === '/maps/api/staticmap') {
       staticMaps.push(url);
-      return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320"><rect width="640" height="320" fill="#6f7d4c"/></svg>' });
+      return route.fulfill({
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320"><rect width="640" height="320" fill="#6f7d4c"/></svg>',
+      });
     }
     if (!req.url().startsWith(f.env.APP_ORIGIN)) return route.abort();
     const res = await worker.fetch(
@@ -152,7 +235,11 @@ test('property pin: pin on the map, outline the roof and send it with a solar in
       }),
       f.env,
     );
-    await route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer()) });
+    await route.fulfill({
+      status: res.status,
+      headers: Object.fromEntries(res.headers),
+      body: Buffer.from(await res.arrayBuffer()),
+    });
   });
   await page.goto(f.env.APP_ORIGIN + '/#/inquiry?division=solar');
   await page.waitForSelector('.property-pin .pin-card');
@@ -166,24 +253,37 @@ test('property pin: pin on the map, outline the roof and send it with a solar in
   // GPS at the property.
   await page.locator('[data-pin-gps]').click();
   await page.waitForSelector('.pin-status');
-  assert.match(await page.locator('.pin-status').first().textContent(), /14\.0720, 120\.6330 · ±12 m/);
+  assert.match(
+    await page.locator('.pin-status').first().textContent(),
+    /14\.0720, 120\.6330 · ±12 m/,
+  );
 
   // Move the pin on the map; the pin stays centred while the map moves.
   await page.locator('.pin-status [data-pin-map]').click();
   await page.waitForSelector('.pin-sheet[open] [data-fake-map="hybrid"]');
   await page.evaluate(() => window.__fakeMap.setCenter({ lat: 14.07202, lng: 120.63297 }));
-  assert.match(await page.locator('[data-pin-coords]').textContent(), /14\.07202° N, 120\.63297° E/);
+  assert.match(
+    await page.locator('[data-pin-coords]').textContent(),
+    /14\.07202° N, 120\.63297° E/,
+  );
   await page.locator('[data-pin-confirm]').click();
   await page.waitForSelector('.pin-sheet', { state: 'detached' });
-  assert.match(await page.locator('.pin-status').first().textContent(), /14\.0720, 120\.6330Move pin$/);
+  assert.match(
+    await page.locator('.pin-status').first().textContent(),
+    /14\.0720, 120\.6330Move pin$/,
+  );
 
   // Outline the roof: Done waits for three corners; Undo removes the last one.
   await page.locator('[data-pin-outline]').click();
   await page.waitForSelector('.pin-sheet[open] [data-fake-map="satellite"]');
   assert.equal(await page.locator('[data-pin-done]').isDisabled(), true);
-  for (const [lat, lng] of [...ROOF, [14.0721, 120.6331]]) await page.evaluate(([a, b]) => window.__fakeMap.click(a, b), [lat, lng]);
+  for (const [lat, lng] of [...ROOF, [14.0721, 120.6331]])
+    await page.evaluate(([a, b]) => window.__fakeMap.click(a, b), [lat, lng]);
   await page.locator('[data-pin-undo]').click();
-  assert.match(await page.locator('[data-pin-chip]').textContent(), /4 corners · ≈ \d+ m² · room for about \d+ panels/);
+  assert.match(
+    await page.locator('[data-pin-chip]').textContent(),
+    /4 corners · ≈ \d+ m² · room for about \d+ panels/,
+  );
   await page.locator('[data-pin-done]').click();
   assert.match(await page.locator('.property-pin').textContent(), /Roof outlined≈ \d+ m²/);
   const preview = new URL(await page.locator('.pin-preview img').getAttribute('src'));
@@ -213,7 +313,10 @@ test('property pin: pin on the map, outline the roof and send it with a solar in
   const sales = await page.locator('.ix-site').textContent();
   assert.match(sales, /14\.07202\d*, 120\.63297\d* placed by the customer on the map/);
   assert.match(sales, /4 corners · ≈ \d+ m² · about \d+ panels at 620 W/);
-  assert.match(await page.locator('.ix-site a.button').getAttribute('href'), /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=14\.07202/);
+  assert.match(
+    await page.locator('.ix-site a.button').getAttribute('href'),
+    /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=14\.07202/,
+  );
   assert.equal(await page.locator('.ix-site img').count(), 1);
   assert.deepEqual(errors, []);
 });

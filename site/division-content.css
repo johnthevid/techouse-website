@@ -500,13 +500,23 @@ article.construction-type:hover {
   gap: 10px;
   padding: 10px 16px;
   border: 1px solid #e6c46c;
-  background: linear-gradient(115deg, #b98626 0%, #e6bf5c 21%, #fff0ad 41%, #dbad45 60%, #f5d77e 79%, #bd8a2c 100%);
+  background: linear-gradient(
+    115deg,
+    #b98626 0%,
+    #e6bf5c 21%,
+    #fff0ad 41%,
+    #dbad45 60%,
+    #f5d77e 79%,
+    #bd8a2c 100%
+  );
   background-size: 180% 100%;
   color: #211b0d;
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
-  box-shadow: inset 0 1px 0 #fff6cdb3, inset 0 -1px 0 #8c601c66;
+  box-shadow:
+    inset 0 1px 0 #fff6cdb3,
+    inset 0 -1px 0 #8c601c66;
   opacity: 0;
   visibility: hidden;
   transform: translateY(-4px);

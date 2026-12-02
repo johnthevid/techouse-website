@@ -79,7 +79,9 @@ window.TechousePropertyPin = (() => {
       window.gm_authFailure = () => {
         mapsFailed = true;
         closeSheet();
-        render('The map is not available right now. Use your location instead, or describe the address in the form.');
+        render(
+          'The map is not available right now. Use your location instead, or describe the address in the form.',
+        );
       };
       const script = document.createElement('script');
       script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key())}&libraries=places,geometry&callback=${callback}&loading=async&v=weekly&region=PH&language=en`;
@@ -99,7 +101,8 @@ window.TechousePropertyPin = (() => {
     if (!host) return;
     const hasMap = !!key() && !mapsFailed;
     const note = message ? `<p class="pin-message" role="status">${esc(message)}</p>` : '';
-    const privacy = '<p class="pin-privacy">Shared only with the Techouse solar team for your quote.</p>';
+    const privacy =
+      '<p class="pin-privacy">Shared only with the Techouse solar team for your quote.</p>';
     if (!state) {
       host.innerHTML = `<div class="pin-card"><div class="pin-head"><strong>${icon('pin_drop')}Pin your property <span class="pin-tag">Optional</span></strong><p>A pin on your roof lets our team check sun and space before we call you.</p></div><div class="pin-actions"><button type="button" class="pin-choice" data-pin-gps>${icon('my_location')}<span><b>I’m at the property</b><small>Use my phone’s location</small></span></button>${hasMap ? `<button type="button" class="pin-choice" data-pin-map>${icon('map')}<span><b>Find it on the map</b><small>Drop a pin on your roof</small></span></button>` : `<button type="button" class="pin-choice is-soon" disabled>${icon('map')}<span><b>Find it on the map <em class="pin-soon">Coming soon</em></b><small>Drop a pin on your roof</small></span></button>`}</div>${note}</div>${privacy}`;
       return;
@@ -121,7 +124,9 @@ window.TechousePropertyPin = (() => {
 
   function useGps(button) {
     if (!navigator.geolocation || !window.isSecureContext) {
-      render('Location is not available in this browser. Use the map or describe the address in the form.');
+      render(
+        'Location is not available in this browser. Use the map or describe the address in the form.',
+      );
       return;
     }
     if (button) {
@@ -131,7 +136,9 @@ window.TechousePropertyPin = (() => {
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         if (!inPH(coords.latitude, coords.longitude)) {
-          render('Your location does not look like it is in the Philippines. Use the map to pin the property instead.');
+          render(
+            'Your location does not look like it is in the Philippines. Use the map to pin the property instead.',
+          );
           return;
         }
         state = {
@@ -166,7 +173,11 @@ window.TechousePropertyPin = (() => {
   async function startCentre() {
     if (state) return { centre: { lat: state.lat, lng: state.lng }, zoom: 20 };
     // Start on the town typed in the form when it matches a known Philippine place.
-    const typed = host?.closest('form')?.elements.location?.value.split('·')[0].trim().toLowerCase();
+    const typed = host
+      ?.closest('form')
+      ?.elements.location?.value.split('·')[0]
+      .trim()
+      .toLowerCase();
     if (typed) {
       try {
         const data = await (await fetch('assets/data/ph-places.json')).json();
@@ -174,7 +185,10 @@ window.TechousePropertyPin = (() => {
         if (index >= 0)
           for (let i = 0; i < data.points.length; i += 3)
             if (data.points[i + 2] === index)
-              return { centre: { lat: data.points[i] / 1000, lng: data.points[i + 1] / 1000 }, zoom: 16 };
+              return {
+                centre: { lat: data.points[i] / 1000, lng: data.points[i + 1] / 1000 },
+                zoom: 16,
+              };
       } catch {}
     }
     return { centre: MANILA, zoom: 12 };
@@ -194,14 +208,23 @@ window.TechousePropertyPin = (() => {
     });
     sheet.addEventListener('click', (e) => e.target.closest('[data-pin-close]') && closeSheet());
     sheet.showModal();
-    if (!reduced()) sheet.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.22,1,.36,1)' });
+    if (!reduced())
+      sheet.animate(
+        [
+          { opacity: 0, transform: 'translateY(16px)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 240, easing: 'cubic-bezier(.22,1,.36,1)' },
+      );
     let maps;
     try {
       maps = await loadMaps();
     } catch {
       closeSheet();
       mapsFailed = true;
-      render('The map could not load. Use your location instead, or describe the address in the form.');
+      render(
+        'The map could not load. Use your location instead, or describe the address in the form.',
+      );
       return;
     }
     if (!sheet.open) return;
@@ -271,7 +294,7 @@ window.TechousePropertyPin = (() => {
         source: 'map',
         // A pin moved to another building no longer matches the outline drawn before.
         roof: moved ? [] : state?.roof || [],
-        roofArea: moved ? null : state?.roofArea ?? null,
+        roofArea: moved ? null : (state?.roofArea ?? null),
       };
       closeSheet();
       render();
@@ -280,7 +303,9 @@ window.TechousePropertyPin = (() => {
   }
 
   function outlineMode(maps, map) {
-    const path = new maps.MVCArray((state.roof || []).map(([lat, lng]) => new maps.LatLng(lat, lng)));
+    const path = new maps.MVCArray(
+      (state.roof || []).map(([lat, lng]) => new maps.LatLng(lat, lng)),
+    );
     new maps.Polygon({
       map,
       paths: path,
@@ -305,11 +330,15 @@ window.TechousePropertyPin = (() => {
             : `${icon('polyline')}<span>${n} corners · <b>≈ ${m2} m²</b> · room for about ${panels(m2)} panels</span>`;
       done.disabled = n < 3;
     };
-    ['insert_at', 'remove_at', 'set_at'].forEach((name) => maps.event.addListener(path, name, update));
+    ['insert_at', 'remove_at', 'set_at'].forEach((name) =>
+      maps.event.addListener(path, name, update),
+    );
     map.addListener('click', (e) => {
       if (path.getLength() < 24) path.push(e.latLng);
     });
-    sheet.querySelector('[data-pin-undo]').addEventListener('click', () => path.getLength() && path.pop());
+    sheet
+      .querySelector('[data-pin-undo]')
+      .addEventListener('click', () => path.getLength() && path.pop());
     sheet.querySelector('[data-pin-clear]').addEventListener('click', () => path.clear());
     done.addEventListener('click', () => {
       const roof = corners();
@@ -355,7 +384,10 @@ window.TechousePropertyPin = (() => {
       accuracy: state.accuracy ? Math.round(state.accuracy) : null,
       source: state.source,
       ...(state.roof?.length >= 3
-        ? { roof: state.roof.map(([a, b]) => [round(a), round(b)]), roofArea: Math.round(state.roofArea) }
+        ? {
+            roof: state.roof.map(([a, b]) => [round(a), round(b)]),
+            roofArea: Math.round(state.roofArea),
+          }
         : {}),
     };
   }

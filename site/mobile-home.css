@@ -1,6 +1,6 @@
-/* Phone homepage (max-width 599px), the client's chosen "Cinematic chapters" in light mode:
+/* Compact homepage, the client's chosen "Cinematic chapters" in light mode:
    photo and chapter on top, round division selectors on paper, Call us / Get a quote fixed at
-   the bottom for the whole homepage. Tablet and desktop are unchanged.
+   the bottom for the whole homepage.
    Built by mobile-home.js inside .division-landing. */
 .mh,
 .mh-bar,
@@ -9,7 +9,9 @@
   display: none;
 }
 
-@media (max-width: 599px) {
+@media (width < 600px),
+  (height < 600px) and (hover: none),
+  (max-width: 1100px) and (orientation: landscape) and (hover: hover) {
   .landing {
     --mh-ease: cubic-bezier(0.22, 0.7, 0.2, 1);
     --mh-ink: #12221e;
@@ -516,7 +518,9 @@
   }
 }
 
-@media (max-width: 599px) and (prefers-reduced-motion: reduce) {
+@media (width < 600px) and (prefers-reduced-motion: reduce),
+  (height < 600px) and (hover: none) and (prefers-reduced-motion: reduce),
+  (max-width: 1100px) and (orientation: landscape) and (hover: hover) and (prefers-reduced-motion: reduce) {
   .mh *,
   .mh-bar,
   .mh-menu,

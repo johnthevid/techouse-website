@@ -37,9 +37,17 @@ test('Compact touch homepage keeps one focused story and landscape calculator re
       });
     });
     await page.goto(f.env.APP_ORIGIN + '/');
-    // Phones (under 600px): one chapter over a swipeable photo strip, five round selectors,
+    if (width === 768) {
+      await page.setViewportSize({ width, height: 500 });
+      await page.waitForSelector('[data-mobile-home]');
+      assert.equal(await page.locator('.compact-banner-scene').isVisible(), false);
+      await page.setViewportSize({ width, height });
+      await page.waitForSelector('[data-tablet-home]');
+      assert.equal(await page.locator('[data-mobile-home]').count(), 0);
+    }
+    // Phones and short touch viewports: one chapter over a swipeable photo strip, five round selectors,
     // Call us and Get a quote fixed at the bottom, and a menu
-    const phone = width < 600;
+    const phone = width < 600 || height < 600;
     if (phone) {
       await page.waitForSelector('[data-mobile-home]');
       const picks = page.locator('.mh-pick button');
@@ -67,6 +75,7 @@ test('Compact touch homepage keeps one focused story and landscape calculator re
       await page.waitForFunction(
         () => !document.querySelector('.division-landing').classList.contains('intro-playing'),
       );
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       const stage = await page.locator('.mh-stage').boundingBox();
       const y = stage.y + stage.height * 0.45;
       await page.mouse.move(stage.x + stage.width - 40, y);
@@ -94,7 +103,7 @@ test('Compact touch homepage keeps one focused story and landscape calculator re
       );
       await page.locator('.mh-chapter.is-on .mh-cta').click();
       await page.waitForURL('**/#/divisions/solar');
-    } else if (width >= 600 && height >= 600) {
+    } else {
       // Touch tablets: five panels, tap to open, X to close, the open panel's button navigates
       await page.waitForSelector('[data-tablet-home]');
       assert.equal(await page.locator('.division-banners').isVisible(), false);
@@ -112,32 +121,6 @@ test('Compact touch homepage keeps one focused story and landscape calculator re
       assert.equal(await page.locator('.tp-panel.is-open').count(), 0);
       await page.locator('.tp-panel[data-index="0"] .tp-hit').click();
       await page.locator('.tp-panel.is-open .tp-cta').click();
-      await page.waitForURL('**/#/divisions/solar');
-    } else {
-      await page.waitForSelector('.division-banner');
-      assert.equal(await page.locator('.division-banner.is-open').count(), 1);
-      const titles = await page.locator('.banner-title-row h2').allInnerTexts();
-      assert.deepEqual(titles, [
-        'Power your tomorrow.',
-        'Build your next chapter.',
-        'Rethink your space.',
-        'Shape your next address.',
-        'Rise to new possibilities.',
-      ]);
-      assert.equal(
-        await page.locator('.banner-scroll-cue').evaluate((el) => getComputedStyle(el).position),
-        'fixed',
-      );
-      assert.equal(await page.locator('.compact-scene-image.is-active').count(), 1);
-      await page.locator('.banner-trigger').nth(1).click();
-      assert.equal(await page.locator('.banner-construction.is-open').count(), 1);
-      await page.evaluate(() => window.scrollTo({ top: 100, behavior: 'instant' }));
-      await page.waitForTimeout(40);
-      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-      await page.waitForFunction(() =>
-        document.querySelector('.banner-solar').classList.contains('is-open'),
-      );
-      await page.locator('.banner-cta').first().click();
       await page.waitForURL('**/#/divisions/solar');
     }
     await page.locator('.discovery-progress [data-step="1"]').click();

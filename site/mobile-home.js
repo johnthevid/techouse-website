@@ -1,5 +1,5 @@
 /**
- * Phone homepage (max-width 599px), client-chosen "Cinematic chapters" in light mode:
+ * Compact homepage, client-chosen "Cinematic chapters" in light mode:
  * a photo per division with its chapter (title, label, gold button) over it, a strip of
  * round division selectors on paper below, and Call us / Get a quote fixed to the bottom
  * of the screen for the whole homepage. The photo strip can be swiped between divisions.
@@ -8,7 +8,8 @@
  */
 'use strict';
 window.TechouseMobileHome = (() => {
-  const PHONE = '(max-width: 599px)';
+  const COMPACT =
+    '(width < 600px), (height < 600px) and (hover: none), (max-width: 1100px) and (orientation: landscape) and (hover: hover)';
   const SHORT = {
     solar: 'Solar',
     construction: 'Construction',
@@ -71,8 +72,8 @@ window.TechouseMobileHome = (() => {
 
   function mount(host) {
     teardown();
-    if (!host || !matchMedia(PHONE).matches) {
-      const media = matchMedia(PHONE);
+    if (!host || !matchMedia(COMPACT).matches) {
+      const media = matchMedia(COMPACT);
       const later = () => {
         if (media.matches && document.body.classList.contains('landing'))
           mount(document.querySelector('.division-landing'));
@@ -273,7 +274,7 @@ window.TechouseMobileHome = (() => {
     }
 
     // Leaving phone width: remove the phone hero and show the regular layout again
-    const media = matchMedia(PHONE);
+    const media = matchMedia(COMPACT);
     media.addEventListener(
       'change',
       () => {

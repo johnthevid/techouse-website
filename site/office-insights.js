@@ -28,7 +28,8 @@ window.TechouseInsights = (() => {
   };
   // Partner applications (Be a partner page) share the inbox with project inquiries.
   const isPartner = (q) => q.topic === 'partnership';
-  const kind = (q) => (isPartner(q) ? 'Partner application' : divisionNames[q.division] || 'Project');
+  const kind = (q) =>
+    isPartner(q) ? 'Partner application' : divisionNames[q.division] || 'Project';
   const number = new Intl.NumberFormat('en-PH');
   const peso = new Intl.NumberFormat('en-PH', {
     style: 'currency',
@@ -58,7 +59,6 @@ window.TechouseInsights = (() => {
     const days = Math.round(hours / 24);
     return days < 7 ? `${days} d ago` : shortDate.format(time);
   }
-  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- Data ----------
   async function api(path, options = {}) {
@@ -215,7 +215,7 @@ window.TechouseInsights = (() => {
       ).length;
       const visitors = report?.totals.visitors;
       root.querySelector('[data-stat="visitors"]').textContent = !live()
-        ? '—'
+        ? 'N/A'
         : visitors === undefined
           ? '…'
           : number.format(visitors);
@@ -810,19 +810,23 @@ window.TechouseInsights = (() => {
     const t = d.totals,
       p = d.previous;
     const events = Object.fromEntries(d.events.map((e) => [e.name, e]));
+    const maxChannelVisitors = d.channels.reduce(
+      (max, channel) => Math.max(max, channel.visitors),
+      1,
+    );
     const noTraffic = !t.views && !p.views;
     return `${
       noTraffic
         ? '<div class="ix-notice"><h2>No visits counted yet</h2><p>Counting starts when this version is live on the hosted website. Visits from signed-in staff, search crawlers and draft previews are never counted.</p></div>'
         : ''
-    }<div class="ix-stats"><div><span>Visitors</span><strong>${number.format(t.visitors)}</strong>${delta(t.visitors, p.visitors, period)}</div><div><span>Page views</span><strong>${number.format(t.views)}</strong>${delta(t.views, p.views, period)}</div><div><span>Project inquiries</span><strong>${number.format(t.inquiries)}</strong>${delta(t.inquiries, p.inquiries, period)}${t.partners ? `<span class="ix-delta">Plus ${number.format(t.partners)} partner ${t.partners === 1 ? 'application' : 'applications'}</span>` : ''}</div><div><span>Visitors who sent an inquiry</span><strong>${t.visitors ? pct(t.inquiries, t.visitors) : '—'}</strong><span class="ix-delta">${t.visitors ? `${number.format(t.inquiries)} of ${number.format(t.visitors)} visitors` : 'Needs visitors to calculate'}</span></div></div>${trendSection(d)}<div class="ix-grid">${panel(
+    }<div class="ix-stats"><div><span>Visitors</span><strong>${number.format(t.visitors)}</strong>${delta(t.visitors, p.visitors, period)}</div><div><span>Page views</span><strong>${number.format(t.views)}</strong>${delta(t.views, p.views, period)}</div><div><span>Project inquiries</span><strong>${number.format(t.inquiries)}</strong>${delta(t.inquiries, p.inquiries, period)}${t.partners ? `<span class="ix-delta">Plus ${number.format(t.partners)} partner ${t.partners === 1 ? 'application' : 'applications'}</span>` : ''}</div><div><span>Visitors who sent an inquiry</span><strong>${t.visitors ? pct(t.inquiries, t.visitors) : 'N/A'}</strong><span class="ix-delta">${t.visitors ? `${number.format(t.inquiries)} of ${number.format(t.visitors)} visitors` : 'Needs visitors to calculate'}</span></div></div>${trendSection(d)}<div class="ix-grid">${panel(
       'Where visitors come from',
       'Visitors by the site or link that brought them, with the inquiries each source produced.',
       d.channels.length
         ? `<table class="ix-table"><thead><tr><th scope="col">Source</th><th scope="col">Visitors</th><th scope="col">Inquiries</th><th scope="col">Rate</th></tr></thead><tbody>${d.channels
             .map(
               (c) =>
-                `<tr><th scope="row">${esc(c.name)}<small>${esc(channelHelp[c.name] || '')}</small></th><td><span class="ix-cell-bar" data-tone="visitors" style="--w:${((c.visitors / Math.max(...d.channels.map((x) => x.visitors), 1)) * 100).toFixed(1)}%"></span>${number.format(c.visitors)}</td><td>${number.format(c.inquiries)}</td><td>${c.visitors ? pct(c.inquiries, c.visitors) : '—'}</td></tr>`,
+                `<tr><th scope="row">${esc(c.name)}<small>${esc(channelHelp[c.name] || '')}</small></th><td><span class="ix-cell-bar" data-tone="visitors" style="--w:${((c.visitors / maxChannelVisitors) * 100).toFixed(1)}%"></span>${number.format(c.visitors)}</td><td>${number.format(c.inquiries)}</td><td>${c.visitors ? pct(c.inquiries, c.visitors) : 'N/A'}</td></tr>`,
             )
             .join('')}</tbody></table>`
         : '<p class="ix-empty">No visits in this period.</p>',
@@ -921,7 +925,7 @@ window.TechouseInsights = (() => {
       const count = errors.filter((e) => e.path === path).reduce((s, e) => s + e.total, 0);
       if (count)
         return `<span class="ix-health" data-health="warn">${icon('info')} ${count} script ${count === 1 ? 'error' : 'errors'}</span>`;
-      if (!d) return '<span class="ix-health">—</span>';
+      if (!d) return '<span class="ix-health">N/A</span>';
       return stats.get(path)
         ? `<span class="ix-health" data-health="ok">${icon('check')} No errors reported</span>`
         : '<span class="ix-health">No visits in this period</span>';
@@ -933,7 +937,7 @@ window.TechouseInsights = (() => {
       })
       .join('')}${
       d && others.length
-        ? `<tr class="ix-other-row"><th scope="row">Project and news pages<small>${others.length} ${others.length === 1 ? 'page' : 'pages'}</small></th><td>${number.format(otherViews)}</td><td>—</td><td>—</td><td>Individual projects and posts</td><td>${errors.some((e) => !known.has(e.path)) ? '<span class="ix-health" data-health="warn">' + icon('info') + ' Errors reported</span>' : '<span class="ix-health">—</span>'}</td></tr>`
+        ? `<tr class="ix-other-row"><th scope="row">Project and news pages<small>${others.length} ${others.length === 1 ? 'page' : 'pages'}</small></th><td>${number.format(otherViews)}</td><td>N/A</td><td>N/A</td><td>Individual projects and posts</td><td>${errors.some((e) => !known.has(e.path)) ? '<span class="ix-health" data-health="warn">' + icon('info') + ' Errors reported</span>' : '<span class="ix-health">N/A</span>'}</td></tr>`
         : ''
     }</tbody></table></div><div class="ix-check"><button type="button" class="button outline small" data-check-files>Check files</button><p class="ix-check-result" role="status" aria-live="polite"></p></div>${
       errors.length

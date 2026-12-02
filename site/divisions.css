@@ -1189,11 +1189,26 @@
   }
 }
 /* Keep the moving photo in one non-negative, clipped compositing stack. */
-.division-curtain { isolation: isolate; overflow: hidden; clip-path: inset(0); }
-.division-curtain .banner-background { z-index: 0; }
-.division-curtain .curtain-hero-visual { z-index: 1; display: block; backface-visibility: hidden; }
-.division-curtain:after { z-index: 2; pointer-events: none; }
-.division-curtain h2 { z-index: 3; }
+.division-curtain {
+  isolation: isolate;
+  overflow: hidden;
+  clip-path: inset(0);
+}
+.division-curtain .banner-background {
+  z-index: 0;
+}
+.division-curtain .curtain-hero-visual {
+  z-index: 1;
+  display: block;
+  backface-visibility: hidden;
+}
+.division-curtain:after {
+  z-index: 2;
+  pointer-events: none;
+}
+.division-curtain h2 {
+  z-index: 3;
+}
 
 /* A division page closed in the back office (Website customizer → Division pages). */
 .division-coming-soon-actions {

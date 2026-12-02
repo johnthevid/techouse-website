@@ -476,12 +476,15 @@ window.TechouseDivisions = (() => {
     menuWatch = () => {
       if (!bar.isConnected) return removeEventListener('scroll', menuWatch);
       const line = innerHeight * 0.4;
-      const current = sections.filter(([el]) => el.getBoundingClientRect().top <= line).pop() || sections[0];
+      const current =
+        sections.filter(([el]) => el.getBoundingClientRect().top <= line).pop() || sections[0];
       if (!current) return;
       const label = toggle.querySelector('[data-subnav-current]');
       if (label.textContent !== current[1].textContent) label.textContent = current[1].textContent;
       sections.forEach(([, a]) =>
-        a === current[1] ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current'),
+        a === current[1]
+          ? a.setAttribute('aria-current', 'location')
+          : a.removeAttribute('aria-current'),
       );
     };
     addEventListener('scroll', menuWatch, { passive: true });
@@ -489,7 +492,10 @@ window.TechouseDivisions = (() => {
   }
   function mountBarCta() {
     removeEventListener('scroll', ctaWatch);
-    const id = location.hash.slice(1).split('?')[0].match(/^\/divisions\/([a-z-]+)$/)?.[1];
+    const id = location.hash
+      .slice(1)
+      .split('?')[0]
+      .match(/^\/divisions\/([a-z-]+)$/)?.[1];
     const bar = document.querySelector('.construction-subnav');
     if (!bar || bar.querySelector('.division-subnav-toggle')) return;
     mountBarMenu(bar);

@@ -28,7 +28,10 @@ window.TechouseBanner = (() => {
         : '';
     };
     const esc = (v) =>
-      String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+      String(v ?? '').replace(
+        /[&<>"']/g,
+        (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+      );
     const list = (hidden) =>
       `<ul class="news-ticker-list"${hidden ? ' aria-hidden="true"' : ''}>${items
         .map(
@@ -119,7 +122,6 @@ window.TechouseBanner = (() => {
         options,
       ),
     );
-    let keyboardMode = false;
     let awaitingFreshMovement = false;
     let lastPointer = null;
     let activationPointer = null;
@@ -263,13 +265,6 @@ window.TechouseBanner = (() => {
         ),
       );
     });
-    document.addEventListener(
-      'keydown',
-      (event) => {
-        if (event.key === 'Tab') keyboardMode = true;
-      },
-      { ...options, capture: true },
-    );
     host.addEventListener(
       'pointermove',
       (event) => {
@@ -292,7 +287,6 @@ window.TechouseBanner = (() => {
         if (awaitingFreshMovement && distance < 8) return;
         lastPointer = point;
         awaitingFreshMovement = false;
-        keyboardMode = false;
         const bottom = host.getBoundingClientRect().bottom;
         if (point.y >= bottom - 112 || event.target.closest('.banner-scroll-cue')) {
           desktopOpen(null);

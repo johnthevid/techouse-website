@@ -218,7 +218,7 @@ window.TechouseCatalogue = (() => {
     const image = imageURL(p.image);
     const pdf = pdfURL(p.pdf);
     const specs = (p.specs || []).filter(Boolean);
-    return `<article class="catalogue-product" data-product-id="${esc(p.id || '')}">
+    return `<article class="catalogue-product${previewFocus && p.id === previewFocus ? ' is-previewed' : ''}" data-product-id="${esc(p.id || '')}">
         <figure class="catalogue-product-figure"><div class="catalogue-image">${image ? `<img src="${esc(image)}" alt="${esc(p.websiteModel ? `Skyworth ${p.websiteModel} product-family illustration` : p.title)}" loading="lazy">` : ''}</div></figure>
         <div class="catalogue-copy"><h2>${esc(p.title)}</h2>${p.subtitle ? `<span class="catalogue-product-kicker">${esc(p.subtitle)}</span>` : ''}${p.capacity ? `<strong class="catalogue-capacity">${esc(p.capacity)}</strong>` : ''}
         ${specs.length || p.websiteModel ? `<details class="model-specifications"><summary>Technical details</summary>${p.websiteModel ? `<p class="catalogue-image-reference">Website image: ${esc(p.websiteModel)} · related product family</p>` : ''}<ul>${specs.map((spec) => `<li>${esc(spec)}</li>`).join('')}</ul></details>` : ''}
@@ -446,7 +446,6 @@ window.TechouseCatalogue = (() => {
       const card = previewFocus
         ? document.querySelector(`[data-product-id="${CSS.escape(previewFocus)}"]`)
         : null;
-      card?.classList.add('is-previewed');
       if (refocus && card) card.scrollIntoView({ block: 'center', behavior: 'instant' });
       else window.scrollTo({ top: y, behavior: 'instant' });
     });

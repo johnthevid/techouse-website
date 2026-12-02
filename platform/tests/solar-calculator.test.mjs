@@ -63,16 +63,28 @@ test('property type decides the pricing model', () => {
   assert.equal(home.segment, 'residential');
   assert.deepEqual(home.tiers, { low: 'A0', high: 'A2' });
   // A small business uses the workbook's Residential / SME model; a large one uses C&I.
-  assert.equal(calculator.calculate({ bill: 8000, rate: 16, sector: 'Commercial' }).segment, 'residential');
-  assert.equal(calculator.calculate({ bill: 80000, rate: 16, sector: 'Industrial' }).segment, 'commercial');
+  assert.equal(
+    calculator.calculate({ bill: 8000, rate: 16, sector: 'Commercial' }).segment,
+    'residential',
+  );
+  assert.equal(
+    calculator.calculate({ bill: 80000, rate: 16, sector: 'Industrial' }).segment,
+    'commercial',
+  );
 });
 
 test('solar calculator equipment selection and formatting', () => {
-  assert.deepEqual(calculator.pickBatteries(20).map((b) => [b.item, b.qty]), [
-    ['16.07kwh Battery', 1],
-    ['5.12kwh Battery', 1],
-  ]);
-  assert.equal(calculator.pickInverters(30, [{ item: '12kw Hybrid Inverter', kw: 12 }], 1.25)[0].qty, 2);
+  assert.deepEqual(
+    calculator.pickBatteries(20).map((b) => [b.item, b.qty]),
+    [
+      ['16.07kwh Battery', 1],
+      ['5.12kwh Battery', 1],
+    ],
+  );
+  assert.equal(
+    calculator.pickInverters(30, [{ item: '12kw Hybrid Inverter', kw: 12 }], 1.25)[0].qty,
+    2,
+  );
   assert.equal(calculator.formatPayback(13), '1 yr 1 mo');
   assert.equal(calculator.formatPayback(Infinity), 'Not reached');
   assert.deepEqual(calculator.calculate({ bill: 0 }).scenarios, []);

@@ -4,9 +4,18 @@
  */
 const DAY = 86400000;
 const MANILA = 8 * 3600000;
-export const divisions = ["solar", "construction", "prefabrication", "development", "elevators"];
-export const inquiryStatuses = ["new", "contacted", "qualified", "won", "closed", "spam"];
-const eventNames = ["inquiry_start", "call", "email", "viber", "social", "estimate", "datasheet", "error"];
+export const divisions = ['solar', 'construction', 'prefabrication', 'development', 'elevators'];
+export const inquiryStatuses = ['new', 'contacted', 'qualified', 'won', 'closed', 'spam'];
+const eventNames = [
+  'inquiry_start',
+  'call',
+  'email',
+  'viber',
+  'social',
+  'estimate',
+  'datasheet',
+  'error',
+];
 const bots =
   /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|whatsapp|telegram|pingdom|uptime|monitor|curl|wget|python|node-fetch|axios/i;
 const searchHosts = /(^|\.)(google|bing|yahoo|duckduckgo|ecosia|yandex|baidu|brave|startpage)\./;
@@ -16,41 +25,44 @@ const socialHosts =
 export const dayKey = (time) => new Date(time + MANILA).toISOString().slice(0, 10);
 
 function clean(value, limit) {
-  return typeof value === "string" ? value.trim().slice(0, limit) : "";
+  return typeof value === 'string' ? value.trim().slice(0, limit) : '';
 }
 function token(value) {
   return clean(value, 60)
     .toLowerCase()
-    .replace(/[^a-z0-9 _.\-]/g, "");
+    .replace(/[^a-z0-9 _.\-]/g, '');
 }
 export function cleanPath(value) {
-  const path = clean(value, 160).toLowerCase().split("?")[0].replace(/\/+$/, "") || "/";
-  return /^\/[a-z0-9\-/_]{0,140}$/.test(path) ? path : "/other";
+  const path = clean(value, 160).toLowerCase().split('?')[0].replace(/\/+$/, '') || '/';
+  return /^\/[a-z0-9\-/_]{0,140}$/.test(path) ? path : '/other';
 }
 export function referrerHost(value, ownHost) {
   try {
     const url = new URL(clean(value, 500));
-    if (!/^https?:$/.test(url.protocol)) return "";
-    const host = url.hostname.replace(/^www\./, "").toLowerCase();
-    return host === ownHost ? "" : host.slice(0, 100);
+    if (!/^https?:$/.test(url.protocol)) return '';
+    const host = url.hostname.replace(/^www\./, '').toLowerCase();
+    return host === ownHost ? '' : host.slice(0, 100);
   } catch {
-    return "";
+    return '';
   }
 }
 /** Where a visit came from: a tagged campaign first, then the referring site. */
-export function channelOf({ referrer = "", source = "", medium = "" }) {
-  if (/^(cpc|ppc|paid|paidsocial|paid-social|ads?|display|boost(ed)?)$/.test(medium)) return "Paid";
-  if (medium === "email" || source === "newsletter") return "Email";
-  if (/social/.test(medium) || /^(facebook|fb|instagram|ig|tiktok|linkedin|messenger|viber)$/.test(source))
-    return "Social";
-  if (source || medium) return "Campaign";
-  if (!referrer) return "Direct";
-  if (searchHosts.test(referrer)) return "Search";
-  if (socialHosts.test(referrer)) return "Social";
-  return "Referral";
+export function channelOf({ referrer = '', source = '', medium = '' }) {
+  if (/^(cpc|ppc|paid|paidsocial|paid-social|ads?|display|boost(ed)?)$/.test(medium)) return 'Paid';
+  if (medium === 'email' || source === 'newsletter') return 'Email';
+  if (
+    /social/.test(medium) ||
+    /^(facebook|fb|instagram|ig|tiktok|linkedin|messenger|viber)$/.test(source)
+  )
+    return 'Social';
+  if (source || medium) return 'Campaign';
+  if (!referrer) return 'Direct';
+  if (searchHosts.test(referrer)) return 'Search';
+  if (socialHosts.test(referrer)) return 'Social';
+  return 'Referral';
 }
 function attribution(input, ownHost) {
-  const value = input && typeof input === "object" && !Array.isArray(input) ? input : {};
+  const value = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
   const referrer = referrerHost(value.referrer, ownHost);
   const source = token(value.source),
     medium = token(value.medium),
@@ -58,18 +70,18 @@ function attribution(input, ownHost) {
   return {
     referrer,
     channel: channelOf({ referrer, source, medium }),
-    campaign: [source, medium].filter(Boolean).join(" / ") + (campaign ? ` · ${campaign}` : ""),
-    landing: value.landing === undefined ? "" : cleanPath(value.landing),
+    campaign: [source, medium].filter(Boolean).join(' / ') + (campaign ? ` · ${campaign}` : ''),
+    landing: value.landing === undefined ? '' : cleanPath(value.landing),
   };
 }
 function device(agent) {
-  if (/iPad|Tablet|Nexus (7|9|10)|SM-T|Kindle|Silk/i.test(agent)) return "tablet";
-  if (/Mobi|Android|iPhone|iPod/i.test(agent)) return "mobile";
-  return "desktop";
+  if (/iPad|Tablet|Nexus (7|9|10)|SM-T|Kindle|Silk/i.test(agent)) return 'tablet';
+  if (/Mobi|Android|iPhone|iPod/i.test(agent)) return 'mobile';
+  return 'desktop';
 }
 async function visitorOf(request, env, hash, time) {
-  const address = request.headers.get("cf-connecting-ip") || "local";
-  const agent = request.headers.get("user-agent") || "";
+  const address = request.headers.get('cf-connecting-ip') || 'local';
+  const agent = request.headers.get('user-agent') || '';
   return (await hash(`visitor|${env.AUTH_KEY}|${dayKey(time)}|${address}|${agent}`)).slice(0, 20);
 }
 const emailPattern = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,180}\.[a-z]{2,24}$/i;
@@ -78,7 +90,12 @@ const emailPattern = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,180}\.[a-z]{2,24}$/i;
 // Philippines, corners within 2 km of the pin; the roof area is computed here, never trusted.
 const PH = { south: 4, north: 21.5, west: 116, east: 127.5 };
 const inPH = (lat, lng) =>
-  Number.isFinite(lat) && Number.isFinite(lng) && lat >= PH.south && lat <= PH.north && lng >= PH.west && lng <= PH.east;
+  Number.isFinite(lat) &&
+  Number.isFinite(lng) &&
+  lat >= PH.south &&
+  lat <= PH.north &&
+  lng >= PH.west &&
+  lng <= PH.east;
 /** Area in square metres of a small lat/lng polygon (local flat projection; ample for a roof). */
 export function roofArea(points) {
   const lat0 = (points.reduce((sum, [lat]) => sum + lat, 0) / points.length) * (Math.PI / 180);
@@ -93,22 +110,29 @@ export function roofArea(points) {
 }
 export function parseSite(input, fail) {
   if (input === undefined || input === null) return null;
-  const bad = () => fail(400, "We could not read the property pin. Remove it and try again.");
-  if (typeof input !== "object" || Array.isArray(input)) bad();
-  const lat = Number(input.lat), lng = Number(input.lng);
-  if (typeof input.lat !== "number" || typeof input.lng !== "number" || !inPH(lat, lng))
-    fail(400, "The property pin must be in the Philippines.");
-  const source = input.source === "gps" ? "gps" : "map";
+  const bad = () => fail(400, 'We could not read the property pin. Remove it and try again.');
+  if (typeof input !== 'object' || Array.isArray(input)) bad();
+  const lat = Number(input.lat),
+    lng = Number(input.lng);
+  if (typeof input.lat !== 'number' || typeof input.lng !== 'number' || !inPH(lat, lng))
+    fail(400, 'The property pin must be in the Philippines.');
+  const source = input.source === 'gps' ? 'gps' : 'map';
   let accuracy = null;
   if (input.accuracy !== undefined && input.accuracy !== null) {
-    if (typeof input.accuracy !== "number" || !(input.accuracy >= 0 && input.accuracy <= 10000)) bad();
+    if (typeof input.accuracy !== 'number' || !(input.accuracy >= 0 && input.accuracy <= 10000))
+      bad();
     accuracy = Math.round(input.accuracy);
   }
   let roof = [];
   if (input.roof !== undefined && input.roof !== null) {
     if (!Array.isArray(input.roof) || input.roof.length < 3 || input.roof.length > 24) bad();
     roof = input.roof.map((corner) => {
-      if (!Array.isArray(corner) || corner.length !== 2 || !corner.every((n) => typeof n === "number")) bad();
+      if (
+        !Array.isArray(corner) ||
+        corner.length !== 2 ||
+        !corner.every((n) => typeof n === 'number')
+      )
+        bad();
       const [a, b] = corner;
       if (!inPH(a, b) || Math.abs(a - lat) > 0.02 || Math.abs(b - lng) > 0.02) bad();
       return [Math.round(a * 1e6) / 1e6, Math.round(b * 1e6) / 1e6];
@@ -129,45 +153,56 @@ export function parseSite(input, fail) {
 // Each value must come from a fixed list; anything else is dropped. Labels live in
 // site/inquiry-details.js, which also lists the details each elevator service asks for.
 const elevatorDetails = {
-  building: ["residential", "commercial", "industrial"],
-  elevatorType: ["passenger", "home", "bed", "cargo", "panoramic", "unsure"],
-  capacity: ["450", "630", "800", "1000", "1600", "2000", "unsure"],
-  item: ["none", "wheelchair", "stretcher", "bed", "furniture", "goods", "pallet", "vehicle", "other"],
-  doors: ["1", "2-opposite", "2-adjacent", "unsure"],
-  machineRoom: ["with", "without", "unsure"],
-  shaft: ["plans", "building", "ready", "none"],
-  timeline: ["3m", "6m", "12m", "planning"],
-  condition: ["running", "issues", "stopped"],
-  age: ["under10", "10to20", "over20", "unsure"],
-  contract: ["none", "other", "techouse"],
-  scope: ["upgrade", "replace", "advise"],
-  brand: ["hitachi", "mitsubishi", "epss", "other", "unknown"],
-  stopped: ["yes", "no"],
-  client: ["yes", "no"],
+  building: ['residential', 'commercial', 'industrial'],
+  elevatorType: ['passenger', 'home', 'bed', 'cargo', 'panoramic', 'unsure'],
+  capacity: ['450', '630', '800', '1000', '1600', '2000', 'unsure'],
+  item: [
+    'none',
+    'wheelchair',
+    'stretcher',
+    'bed',
+    'furniture',
+    'goods',
+    'pallet',
+    'vehicle',
+    'other',
+  ],
+  doors: ['1', '2-opposite', '2-adjacent', 'unsure'],
+  machineRoom: ['with', 'without', 'unsure'],
+  shaft: ['plans', 'building', 'ready', 'none'],
+  timeline: ['3m', '6m', '12m', 'planning'],
+  condition: ['running', 'issues', 'stopped'],
+  age: ['under10', '10to20', 'over20', 'unsure'],
+  contract: ['none', 'other', 'techouse'],
+  scope: ['upgrade', 'replace', 'advise'],
+  brand: ['hitachi', 'mitsubishi', 'epss', 'other', 'unknown'],
+  stopped: ['yes', 'no'],
+  client: ['yes', 'no'],
 };
 export const detailChoices = {
-  solar: { roofType: ["concrete", "metal", "tile", "asphalt", "other", "unsure"] },
+  solar: { roofType: ['concrete', 'metal', 'tile', 'asphalt', 'other', 'unsure'] },
   elevators: {
     // repair and replacement came from the first planner; kept so older requests stay valid.
-    service: ["install", "maintenance", "modernisation", "parts", "repair", "replacement"],
+    service: ['install', 'maintenance', 'modernisation', 'parts', 'repair', 'replacement'],
     ...elevatorDetails,
   },
 };
 const detailNumbers = { floors: [2, 120], units: [1, 50], quantity: [1, 999] };
 const detailTexts = { part: 200, partNumber: 80, model: 80 };
-const issueChoices = ["breakdowns", "parts", "ride", "doors", "look", "safety"];
+const issueChoices = ['breakdowns', 'parts', 'ride', 'doors', 'look', 'safety'];
 export function parseDetails(division, input, fail) {
   const choices = detailChoices[division];
-  if (!choices || !input || typeof input !== "object" || Array.isArray(input)) return null;
+  if (!choices || !input || typeof input !== 'object' || Array.isArray(input)) return null;
   const details = {};
   for (const [key, allowed] of Object.entries(choices))
     if (allowed.includes(input[key])) details[key] = input[key];
-  if (division === "elevators") {
+  if (division === 'elevators') {
     for (const [key, [min, max]] of Object.entries(detailNumbers))
-      if (Number.isInteger(input[key]) && input[key] >= min && input[key] <= max) details[key] = input[key];
+      if (Number.isInteger(input[key]) && input[key] >= min && input[key] <= max)
+        details[key] = input[key];
     for (const [key, max] of Object.entries(detailTexts)) {
       const value = clean(input[key], max + 1);
-      if (value.length > max) fail(400, "Shorten your elevator answers and try again.");
+      if (value.length > max) fail(400, 'Shorten your elevator answers and try again.');
       if (value) details[key] = value;
     }
     if (Array.isArray(input.issues)) {
@@ -204,7 +239,7 @@ function inquiryRecord(row) {
     updatedAt: new Date(row.updated).toISOString(),
     seenAt: row.seen ? new Date(row.seen).toISOString() : null,
     status: row.status,
-    topic: row.topic || "project",
+    topic: row.topic || 'project',
     division: row.division,
     name: row.name,
     email: row.email,
@@ -228,23 +263,23 @@ function inquiryRecord(row) {
 export async function insightsRoute(request, env, path, tools) {
   const { query, rate, body, fail, json, hash, session, csrf, audit } = tools;
   const method = request.method;
-  const ownHost = new URL(env.APP_ORIGIN).hostname.replace(/^www\./, "");
-  const address = request.headers.get("cf-connecting-ip") || "local";
+  const ownHost = new URL(env.APP_ORIGIN).hostname.replace(/^www\./, '');
+  const address = request.headers.get('cf-connecting-ip') || 'local';
 
-  if (path === "/api/collect" && method === "POST") {
-    const agent = request.headers.get("user-agent") || "";
+  if (path === '/api/collect' && method === 'POST') {
+    const agent = request.headers.get('user-agent') || '';
     const input = await body(request);
     if (!agent || bots.test(agent)) return new Response(null, { status: 204 });
-    await rate(env, "collect:" + address, 300);
+    await rate(env, 'collect:' + address, 300);
     const now = Date.now();
     const visitor = await visitorOf(request, env, hash, now);
     const route = cleanPath(input.path);
-    if (route.startsWith("/office")) return new Response(null, { status: 204 });
-    if (input.type === "view") {
+    if (route.startsWith('/office')) return new Response(null, { status: 204 });
+    if (input.type === 'view') {
       const source = attribution(input, ownHost);
       await query(
         env,
-        "INSERT INTO page_views(time,day,path,visitor,entry,channel,referrer,campaign,device,country) VALUES(?,?,?,?,?,?,?,?,?,?)",
+        'INSERT INTO page_views(time,day,path,visitor,entry,channel,referrer,campaign,device,country) VALUES(?,?,?,?,?,?,?,?,?,?)',
         now,
         dayKey(now),
         route,
@@ -254,12 +289,12 @@ export async function insightsRoute(request, env, path, tools) {
         source.referrer,
         source.campaign,
         device(agent),
-        clean(request.cf?.country || request.headers.get("cf-ipcountry") || "", 2).toUpperCase(),
+        clean(request.cf?.country || request.headers.get('cf-ipcountry') || '', 2).toUpperCase(),
       ).run();
-    } else if (input.type === "event" && eventNames.includes(input.name)) {
+    } else if (input.type === 'event' && eventNames.includes(input.name)) {
       await query(
         env,
-        "INSERT INTO site_events(time,day,name,path,visitor,detail) VALUES(?,?,?,?,?,?)",
+        'INSERT INTO site_events(time,day,name,path,visitor,detail) VALUES(?,?,?,?,?,?)',
         now,
         dayKey(now),
         input.name,
@@ -267,60 +302,69 @@ export async function insightsRoute(request, env, path, tools) {
         visitor,
         clean(input.detail, 160),
       ).run();
-    } else fail(400, "Unknown measurement.");
+    } else fail(400, 'Unknown measurement.');
     return new Response(null, { status: 204 });
   }
 
-  if (path === "/api/inquiries" && method === "POST") {
-    await rate(env, "inquiry-ip:" + address, 6, 3600);
+  if (path === '/api/inquiries' && method === 'POST') {
+    await rate(env, 'inquiry-ip:' + address, 6, 3600);
     const input = await body(request);
     const field = (name, max, required = false, min = 1) => {
       const value = clean(input[name], max + 1);
-      if (value.length > max) fail(400, "Please shorten your answers and try again.");
-      if (required && value.length < min) fail(400, "Please complete the required fields.");
+      if (value.length > max) fail(400, 'Please shorten your answers and try again.');
+      if (required && value.length < min) fail(400, 'Please complete the required fields.');
       return value;
     };
     // Partner applications (Be a partner page) share the inbox; they need a phone, email is optional.
-    const topic = input.topic === "partnership" ? "partnership" : "project";
+    const topic = input.topic === 'partnership' ? 'partnership' : 'project';
     const record = {
-      division: topic === "partnership" ? "solar" : field("division", 40, true),
-      name: field("name", 100, true),
-      email: field("email", 200, topic === "project"),
-      phone: field("phone", 35),
-      company: field("company", 150),
-      location: field("location", 200, true),
-      capacity: field("capacity", 150),
-      requirements: field("requirements", 5000, true, 10),
+      division: topic === 'partnership' ? 'solar' : field('division', 40, true),
+      name: field('name', 100, true),
+      email: field('email', 200, topic === 'project'),
+      phone: field('phone', 35),
+      company: field('company', 150),
+      location: field('location', 200, true),
+      capacity: field('capacity', 150),
+      requirements: field('requirements', 5000, true, 10),
     };
-    if (!divisions.includes(record.division)) fail(400, "Choose a division.");
-    const site = record.division === "solar" && topic === "project" ? parseSite(input.site, fail) : null;
-    const details = topic === "project" ? parseDetails(record.division, input.details, fail) : null;
-    if ((record.email || topic === "project") && !emailPattern.test(record.email))
-      fail(400, "Enter a valid email address.");
-    if (topic === "partnership" && !record.phone) fail(400, "Add a mobile number so the team can call you.");
+    if (!divisions.includes(record.division)) fail(400, 'Choose a division.');
+    const site =
+      record.division === 'solar' && topic === 'project' ? parseSite(input.site, fail) : null;
+    const details = topic === 'project' ? parseDetails(record.division, input.details, fail) : null;
+    if ((record.email || topic === 'project') && !emailPattern.test(record.email))
+      fail(400, 'Enter a valid email address.');
+    if (topic === 'partnership' && !record.phone)
+      fail(400, 'Add a mobile number so the team can call you.');
     if (record.phone && !/^[+\d][\d\s()\-.]{5,34}$/.test(record.phone))
-      fail(400, "Enter a valid mobile number, or leave it blank.");
-    await rate(env, "inquiry-contact:" + (record.email || record.phone).toLowerCase(), 4, 3600);
-    const sector = ["residential", "commercial", "industrial"].includes(input.solarSector)
+      fail(400, 'Enter a valid mobile number, or leave it blank.');
+    await rate(env, 'inquiry-contact:' + (record.email || record.phone).toLowerCase(), 4, 3600);
+    const sector = ['residential', 'commercial', 'industrial'].includes(input.solarSector)
       ? input.solarSector
-      : "";
+      : '';
     const savings =
-      typeof input.solarSavings === "number" &&
+      typeof input.solarSavings === 'number' &&
       Number.isFinite(input.solarSavings) &&
       input.solarSavings > 0 &&
       input.solarSavings < 100_000_000
         ? Math.round(input.solarSavings)
         : null;
     const now = Date.now();
-    const id = `TH-${dayKey(now).slice(2).replaceAll("-", "")}-${(await hash(crypto.randomUUID()))
+    const id = `TH-${dayKey(now).slice(2).replaceAll('-', '')}-${(await hash(crypto.randomUUID()))
       .slice(0, 6)
       .toUpperCase()}`;
     // A filled hidden field means an automated submission: answer normally, store nothing.
     if (clean(input.website, 200))
-      return json({ id, token: crypto.randomUUID().replaceAll("-", ""), createdAt: new Date(now).toISOString() }, 201);
+      return json(
+        {
+          id,
+          token: crypto.randomUUID().replaceAll('-', ''),
+          createdAt: new Date(now).toISOString(),
+        },
+        201,
+      );
     const source = attribution(input.attribution, ownHost);
     // The visitor's browser keeps this token so it alone can add a site-visit preference later.
-    const token = crypto.randomUUID().replaceAll("-", "");
+    const token = crypto.randomUUID().replaceAll('-', '');
     await query(
       env,
       "INSERT INTO inquiries(id,created,updated,status,topic,division,name,email,phone,company,location,capacity,requirements,solar_sector,solar_savings,channel,referrer,campaign,landing,visitor,token) VALUES(?,?,?,'new',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -336,8 +380,8 @@ export async function insightsRoute(request, env, path, tools) {
       record.location,
       record.capacity,
       record.requirements,
-      record.division === "solar" ? sector : "",
-      record.division === "solar" ? savings : null,
+      record.division === 'solar' ? sector : '',
+      record.division === 'solar' ? savings : null,
       source.channel,
       source.referrer,
       source.campaign,
@@ -348,62 +392,76 @@ export async function insightsRoute(request, env, path, tools) {
     if (site)
       await query(
         env,
-        "INSERT INTO inquiry_sites(inquiry_id,lat,lng,accuracy,source,roof,roof_area) VALUES(?,?,?,?,?,?,?)",
+        'INSERT INTO inquiry_sites(inquiry_id,lat,lng,accuracy,source,roof,roof_area) VALUES(?,?,?,?,?,?,?)',
         id,
         site.lat,
         site.lng,
         site.accuracy,
         site.source,
-        site.roof.length ? JSON.stringify(site.roof) : "",
+        site.roof.length ? JSON.stringify(site.roof) : '',
         site.roofArea,
       ).run();
     if (details)
-      await query(env, "INSERT INTO inquiry_details(inquiry_id,data) VALUES(?,?)", id, JSON.stringify(details)).run();
+      await query(
+        env,
+        'INSERT INTO inquiry_details(inquiry_id,data) VALUES(?,?)',
+        id,
+        JSON.stringify(details),
+      ).run();
     return json({ id, token, createdAt: new Date(now).toISOString() }, 201);
   }
 
-  if (path === "/api/inquiries/visit" && method === "POST") {
-    await rate(env, "visit-ip:" + address, 20, 3600);
+  if (path === '/api/inquiries/visit' && method === 'POST') {
+    await rate(env, 'visit-ip:' + address, 20, 3600);
     const input = await body(request);
     const date = clean(input.date, 10),
       time = clean(input.time, 5);
-    const start = Date.parse(dayKey(Date.now()) + "T00:00:00Z");
-    const when = Date.parse(date + "T00:00:00Z");
+    const start = Date.parse(dayKey(Date.now()) + 'T00:00:00Z');
+    const when = Date.parse(date + 'T00:00:00Z');
     if (
       !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
       !(when > start && when <= start + 120 * DAY) ||
       [0, 6].includes(new Date(when).getUTCDay()) ||
-      !["09:00", "11:00", "14:00", "16:00"].includes(time)
+      !['09:00', '11:00', '14:00', '16:00'].includes(time)
     )
-      fail(400, "Choose a future weekday and a preferred time.");
-    const row = await query(env, "SELECT id, token FROM inquiries WHERE id=?", clean(input.id, 40)).first();
+      fail(400, 'Choose a future weekday and a preferred time.');
+    const row = await query(
+      env,
+      'SELECT id, token FROM inquiries WHERE id=?',
+      clean(input.id, 40),
+    ).first();
     if (!row || !row.token || !tools.equal(row.token, await hash(clean(input.token, 64))))
-      fail(404, "We could not find this inquiry. Please call or email the team instead.");
+      fail(404, 'We could not find this inquiry. Please call or email the team instead.');
     await query(
       env,
-      "UPDATE inquiries SET visit=?, updated=? WHERE id=?",
-      JSON.stringify({ date, time, timezone: "Asia/Manila", requestedAt: new Date().toISOString() }),
+      'UPDATE inquiries SET visit=?, updated=? WHERE id=?',
+      JSON.stringify({
+        date,
+        time,
+        timezone: 'Asia/Manila',
+        requestedAt: new Date().toISOString(),
+      }),
       Date.now(),
       row.id,
     ).run();
     return json({ ok: true });
   }
 
-  if (path === "/api/admin/inquiries" && method === "GET") {
-    await session(request, env, "admin");
+  if (path === '/api/admin/inquiries' && method === 'GET') {
+    await session(request, env, 'admin');
     const { results } = await query(
       env,
-      "SELECT * FROM inquiries ORDER BY created DESC LIMIT 1000",
+      'SELECT * FROM inquiries ORDER BY created DESC LIMIT 1000',
     ).all();
     // Property pins join by inquiry; an older database without the table simply has none.
     const sites = new Map();
     try {
-      const { results: rows } = await query(env, "SELECT * FROM inquiry_sites").all();
+      const { results: rows } = await query(env, 'SELECT * FROM inquiry_sites').all();
       for (const row of rows) sites.set(row.inquiry_id, siteRecord(row));
     } catch {}
     const details = new Map();
     try {
-      const { results: rows } = await query(env, "SELECT * FROM inquiry_details").all();
+      const { results: rows } = await query(env, 'SELECT * FROM inquiry_details').all();
       for (const row of rows) details.set(row.inquiry_id, detailsOf(row));
     } catch {}
     return json({
@@ -415,23 +473,23 @@ export async function insightsRoute(request, env, path, tools) {
     });
   }
 
-  if (path === "/api/admin/inquiries/update" && method === "POST") {
-    const s = await session(request, env, "admin");
+  if (path === '/api/admin/inquiries/update' && method === 'POST') {
+    const s = await session(request, env, 'admin');
     csrf(request, s);
     const input = await body(request);
-    const row = await query(env, "SELECT * FROM inquiries WHERE id=?", clean(input.id, 40)).first();
-    if (!row) fail(404, "This inquiry no longer exists. Reload the list.");
+    const row = await query(env, 'SELECT * FROM inquiries WHERE id=?', clean(input.id, 40)).first();
+    if (!row) fail(404, 'This inquiry no longer exists. Reload the list.');
     const status = input.status === undefined ? row.status : input.status;
-    if (!inquiryStatuses.includes(status)) fail(400, "Unknown inquiry status.");
-    if (input.note !== undefined && (typeof input.note !== "string" || input.note.length > 2000))
-      fail(400, "Keep notes under 2,000 characters.");
+    if (!inquiryStatuses.includes(status)) fail(400, 'Unknown inquiry status.');
+    if (input.note !== undefined && (typeof input.note !== 'string' || input.note.length > 2000))
+      fail(400, 'Keep notes under 2,000 characters.');
     const note = input.note === undefined ? row.note : input.note.trim();
     const now = Date.now();
     const seen = input.seen === true ? row.seen || now : row.seen;
     const changed = status !== row.status || note !== row.note;
     await query(
       env,
-      "UPDATE inquiries SET status=?,note=?,seen=?,updated=? WHERE id=?",
+      'UPDATE inquiries SET status=?,note=?,seen=?,updated=? WHERE id=?',
       status,
       note,
       seen,
@@ -440,10 +498,10 @@ export async function insightsRoute(request, env, path, tools) {
     ).run();
     if (status !== row.status) await audit(env, s.email, `inquiry_${status}`);
     // Keep the property pin on the returned record; the back office replaces its copy with this one.
-    const siteRow = await query(env, "SELECT * FROM inquiry_sites WHERE inquiry_id=?", row.id)
+    const siteRow = await query(env, 'SELECT * FROM inquiry_sites WHERE inquiry_id=?', row.id)
       .first()
       .catch(() => null);
-    const detailRow = await query(env, "SELECT * FROM inquiry_details WHERE inquiry_id=?", row.id)
+    const detailRow = await query(env, 'SELECT * FROM inquiry_details WHERE inquiry_id=?', row.id)
       .first()
       .catch(() => null);
     return json({
@@ -455,25 +513,25 @@ export async function insightsRoute(request, env, path, tools) {
     });
   }
 
-  if (path === "/api/admin/inquiries/delete" && method === "POST") {
-    const s = await session(request, env, "admin");
+  if (path === '/api/admin/inquiries/delete' && method === 'POST') {
+    const s = await session(request, env, 'admin');
     csrf(request, s);
     const input = await body(request);
-    const result = await query(env, "DELETE FROM inquiries WHERE id=?", clean(input.id, 40)).run();
-    if (!result.meta.changes) fail(404, "This inquiry no longer exists. Reload the list.");
-    await query(env, "DELETE FROM inquiry_sites WHERE inquiry_id=?", clean(input.id, 40))
+    const result = await query(env, 'DELETE FROM inquiries WHERE id=?', clean(input.id, 40)).run();
+    if (!result.meta.changes) fail(404, 'This inquiry no longer exists. Reload the list.');
+    await query(env, 'DELETE FROM inquiry_sites WHERE inquiry_id=?', clean(input.id, 40))
       .run()
       .catch(() => {});
-    await query(env, "DELETE FROM inquiry_details WHERE inquiry_id=?", clean(input.id, 40))
+    await query(env, 'DELETE FROM inquiry_details WHERE inquiry_id=?', clean(input.id, 40))
       .run()
       .catch(() => {});
-    await audit(env, s.email, "inquiry_deleted");
+    await audit(env, s.email, 'inquiry_deleted');
     return json({ ok: true });
   }
 
-  if (path === "/api/admin/analytics" && method === "GET") {
-    await session(request, env, "admin");
-    const requested = Number(new URL(request.url).searchParams.get("days"));
+  if (path === '/api/admin/analytics' && method === 'GET') {
+    await session(request, env, 'admin');
+    const requested = Number(new URL(request.url).searchParams.get('days'));
     const days = [7, 30, 90, 365].includes(requested) ? requested : 30;
     return json(await analytics(env, query, days));
   }
@@ -483,14 +541,14 @@ export async function insightsRoute(request, env, path, tools) {
 async function analytics(env, query, days) {
   const now = Date.now();
   // Whole Manila days: today plus the previous days-1.
-  const todayStart = Date.parse(dayKey(now) + "T00:00:00+08:00");
+  const todayStart = Date.parse(dayKey(now) + 'T00:00:00+08:00');
   const from = todayStart - (days - 1) * DAY;
   const previousFrom = from - days * DAY;
   const all = async (sql, ...args) => (await query(env, sql, ...args).all()).results;
   const one = async (sql, ...args) => (await query(env, sql, ...args).first()) || {};
   const totals = async (start, end) => {
     const views = await one(
-      "SELECT COUNT(*) views, COUNT(DISTINCT visitor) visitors, COALESCE(SUM(entry),0) visits FROM page_views WHERE time>=? AND time<?",
+      'SELECT COUNT(*) views, COUNT(DISTINCT visitor) visitors, COALESCE(SUM(entry),0) visits FROM page_views WHERE time>=? AND time<?',
       start,
       end,
     );
@@ -510,7 +568,7 @@ async function analytics(env, query, days) {
   const current = await totals(from, now + 1);
   const previous = await totals(previousFrom, from);
   const daily = await all(
-    "SELECT day, COUNT(*) views, COUNT(DISTINCT visitor) visitors FROM page_views WHERE time>=? GROUP BY day",
+    'SELECT day, COUNT(*) views, COUNT(DISTINCT visitor) visitors FROM page_views WHERE time>=? GROUP BY day',
     from,
   );
   const leads = await all(
@@ -530,14 +588,17 @@ async function analytics(env, query, days) {
   }
   const count = (list, key) =>
     Object.entries(
-      list.reduce((acc, item) => ((acc[item[key] || ""] = (acc[item[key] || ""] || 0) + 1), acc), {}),
+      list.reduce(
+        (acc, item) => ((acc[item[key] || ''] = (acc[item[key] || ''] || 0) + 1), acc),
+        {},
+      ),
     ).map(([name, value]) => ({ name, value }));
   const entries = await all(
-    "SELECT channel, COUNT(DISTINCT visitor) visitors FROM page_views WHERE time>=? AND entry=1 GROUP BY channel",
+    'SELECT channel, COUNT(DISTINCT visitor) visitors FROM page_views WHERE time>=? AND entry=1 GROUP BY channel',
     from,
   );
-  const leadChannels = count(leads, "channel");
-  const channels = ["Direct", "Search", "Social", "Referral", "Paid", "Email", "Campaign"]
+  const leadChannels = count(leads, 'channel');
+  const channels = ['Direct', 'Search', 'Social', 'Referral', 'Paid', 'Email', 'Campaign']
     .map((name) => ({
       name,
       visitors: entries.find((e) => e.channel === name)?.visitors || 0,
@@ -548,7 +609,10 @@ async function analytics(env, query, days) {
     "SELECT campaign name, COUNT(DISTINCT visitor) visitors FROM page_views WHERE time>=? AND entry=1 AND campaign<>'' GROUP BY campaign ORDER BY visitors DESC LIMIT 12",
     from,
   );
-  const leadCampaigns = count(leads.filter((l) => l.campaign), "campaign");
+  const leadCampaigns = count(
+    leads.filter((l) => l.campaign),
+    'campaign',
+  );
   const campaigns = [
     ...new Set([...campaignVisits.map((c) => c.name), ...leadCampaigns.map((c) => c.name)]),
   ].map((name) => ({
@@ -563,7 +627,7 @@ async function analytics(env, query, days) {
   const reached = async (pattern) =>
     (
       await one(
-        "SELECT COUNT(DISTINCT visitor) visitors FROM page_views WHERE time>=? AND path GLOB ?",
+        'SELECT COUNT(DISTINCT visitor) visitors FROM page_views WHERE time>=? AND path GLOB ?',
         from,
         pattern,
       )
@@ -576,10 +640,10 @@ async function analytics(env, query, days) {
     previous,
     daily: series,
     pages: await all(
-      "SELECT path, COUNT(*) views, COUNT(DISTINCT visitor) visitors, MAX(time) last FROM page_views WHERE time>=? GROUP BY path ORDER BY views DESC LIMIT 40",
+      'SELECT path, COUNT(*) views, COUNT(DISTINCT visitor) visitors, MAX(time) last FROM page_views WHERE time>=? GROUP BY path ORDER BY views DESC LIMIT 40',
       from,
     ),
-    lastViews: await all("SELECT path, MAX(time) last FROM page_views GROUP BY path"),
+    lastViews: await all('SELECT path, MAX(time) last FROM page_views GROUP BY path'),
     channels,
     referrers: await all(
       "SELECT referrer name, COUNT(DISTINCT visitor) visitors FROM page_views WHERE time>=? AND entry=1 AND referrer<>'' GROUP BY referrer ORDER BY visitors DESC LIMIT 10",
@@ -587,7 +651,7 @@ async function analytics(env, query, days) {
     ),
     campaigns,
     devices: await all(
-      "SELECT device name, COUNT(DISTINCT visitor) visitors FROM page_views WHERE time>=? GROUP BY device ORDER BY visitors DESC",
+      'SELECT device name, COUNT(DISTINCT visitor) visitors FROM page_views WHERE time>=? GROUP BY device ORDER BY visitors DESC',
       from,
     ),
     countries: await all(
@@ -596,17 +660,17 @@ async function analytics(env, query, days) {
     ),
     events,
     funnel: [
-      { step: "Visited the website", visitors: current.visitors },
-      { step: "Viewed a division page", visitors: await reached("/divisions/*") },
-      { step: "Opened the inquiry form", visitors: await reached("/inquiry") },
+      { step: 'Visited the website', visitors: current.visitors },
+      { step: 'Viewed a division page', visitors: await reached('/divisions/*') },
+      { step: 'Opened the inquiry form', visitors: await reached('/inquiry') },
       {
-        step: "Started typing an inquiry",
-        visitors: events.find((e) => e.name === "inquiry_start")?.visitors || 0,
+        step: 'Started typing an inquiry',
+        visitors: events.find((e) => e.name === 'inquiry_start')?.visitors || 0,
       },
-      { step: "Sent an inquiry", visitors: current.inquiries },
+      { step: 'Sent an inquiry', visitors: current.inquiries },
     ],
-    divisions: count(leads, "division"),
-    pipeline: await all("SELECT status name, COUNT(*) value FROM inquiries GROUP BY status"),
+    divisions: count(leads, 'division'),
+    pipeline: await all('SELECT status name, COUNT(*) value FROM inquiries GROUP BY status'),
     errors: await all(
       "SELECT path, detail, COUNT(*) total, MAX(time) last FROM site_events WHERE time>=? AND name='error' GROUP BY path, detail ORDER BY last DESC LIMIT 20",
       from,
@@ -617,6 +681,6 @@ async function analytics(env, query, days) {
 /** Daily clean-up: keep about 13 months of traffic. Inquiries are kept until staff delete them. */
 export async function pruneInsights(env, query, now = Date.now()) {
   const cutoff = now - 400 * DAY;
-  await query(env, "DELETE FROM page_views WHERE time<?", cutoff).run();
-  await query(env, "DELETE FROM site_events WHERE time<?", cutoff).run();
+  await query(env, 'DELETE FROM page_views WHERE time<?', cutoff).run();
+  await query(env, 'DELETE FROM site_events WHERE time<?', cutoff).run();
 }

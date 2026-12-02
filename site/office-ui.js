@@ -146,13 +146,13 @@ window.TechouseOfficeUI = (() => {
     frameHeight = about ? 1500 : company ? 1000 : 900;
     iframe.style.height = frameHeight + 'px';
     form.querySelector('.preview-panel-heading h3').textContent = photos
-      ? `Elevators page — ${form.querySelector(`[data-photo-select="${selectedPhoto}"] strong`).textContent}`
+      ? `Elevators page: ${form.querySelector(`[data-photo-select="${selectedPhoto}"] strong`).textContent}`
       : about
-        ? 'Detailed About — live view'
+        ? 'Detailed About (live view)'
         : company
-          ? 'Landing About — live view'
+          ? 'Landing About (live view)'
           : group === 'banners'
-            ? `${selectedDivision.charAt(0).toUpperCase() + selectedDivision.slice(1)} division — live view`
+            ? `${selectedDivision.charAt(0).toUpperCase() + selectedDivision.slice(1)} division (live view)`
             : 'Your banners, as visitors see them';
     const replay = form.querySelector('[data-replay-preview]');
     replay.hidden = about || group === 'banners' || photos;
@@ -276,7 +276,7 @@ window.TechouseOfficeUI = (() => {
     const panel = document.createElement('aside');
     panel.className = 'banner-preview-panel';
     panel.innerHTML =
-      '<div class="preview-panel-heading"><div><span>Live website preview</span><h3>Your banners, as visitors see them</h3></div><span class="preview-draft-label">Draft preview</span></div><div class="preview-toolbar"><button type="button" class="button small" data-replay-preview>Replay intro animation</button><button type="button" class="button outline small" data-final-preview>Show final view</button><button type="button" class="text-link" data-expand-preview>Full screen ↗</button></div><div class="banner-preview-viewport"><iframe title="Draft website preview" width="1440" height="900" tabindex="-1"></iframe></div><p class="preview-help">Uses your unsaved copy and images with the actual website layout. Previewing does not save changes.</p>';
+      '<div class="preview-panel-heading"><div><h3>Your banners, as visitors see them</h3></div><span class="preview-draft-label">Draft preview</span></div><div class="preview-toolbar"><button type="button" class="button small" data-replay-preview>Replay intro animation</button><button type="button" class="button outline small" data-final-preview>Show final view</button><button type="button" class="text-link" data-expand-preview>Full screen ↗</button></div><div class="banner-preview-viewport"><iframe title="Draft website preview" width="1440" height="900" tabindex="-1"></iframe></div><p class="preview-help">Uses your unsaved copy and images with the actual website layout. Previewing does not save changes.</p>';
     form.querySelector('.customizer-live-preview').before(panel);
     iframe = panel.querySelector('iframe');
     const url = new URL(location.href);

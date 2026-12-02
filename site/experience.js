@@ -48,39 +48,6 @@ window.TechouseExperience = (() => {
         tick();
       });
   }
-  function scene(kind, value) {
-    // Original line-art illustrations keep the solar guide light and familiar.
-    const sun =
-      '<g class="scene-sun"><circle cx="260" cy="64" r="25" fill="#e2b565"/><g stroke="#e2b565" stroke-width="2"><path d="M260 26v-9m0 94v-9m38-38h10m-96 0h10m65-27 8-8m-61 62-8 8m61-8 8 8m-61-62-8-8"/></g></g>';
-    const moon =
-      '<g class="scene-moon"><path d="M270 36a30 30 0 1 0 27 43 27 27 0 0 1-27-43" fill="#a9bfd4"/></g>';
-    let art = '';
-    if (kind === 'sector')
-      art =
-        value === 'Residential'
-          ? '<path d="m65 140 95-75 95 75M84 125v100h153V125M148 225v-61h36v61"/><path class="solar-panel-lines" d="m110 110 43-30 45 30-43 30Z m22-15 45 30m-1-30-43 30"/>'
-          : value === 'Commercial'
-            ? '<rect x="94" y="62" width="140" height="163" rx="3"/><path d="M113 90h25m24 0h25m-74 30h25m24 0h25m-74 30h25m24 0h25m-74 30h25m24 0h25m-34 45v-25h30v25"/>'
-            : '<path d="M50 225V119l68-38v38l68-38v38h80v106ZM220 119V55h24v64M72 160h28m25 0h28m25 0h28m25 0h15M72 192h28m25 0h28m25 0h28m25 0h15"/>';
-    else if (kind === 'usage')
-      art =
-        (value === 'Mostly daytime'
-          ? sun
-          : value === 'Mostly evenings'
-            ? moon
-            : sun + '<g transform="translate(-140 0)">' + moon + '</g>') +
-        '<path d="M45 218h230M65 218v-65l60-45 60 45v65m-90 0v-48h36v48"/><path class="energy-path" d="M260 115v45h-58"/>';
-    else
-      art =
-        value === 'Lower electricity costs'
-          ? '<rect x="91" y="48" width="140" height="182" rx="8"/><path d="M118 82h84m-84 25h65M116 164l28 20 25-12 35 31m-20 0h20v-20"/><text x="120" y="153" stroke="none" fill="currentColor" font-size="30">₱</text>'
-          : value === 'Energy after sunset'
-            ? moon +
-              '<rect x="80" y="132" width="152" height="80" rx="10"/><path d="M232 157h12v28h-12"/><g class="battery-charge" fill="#d5b577" stroke="none"><rect x="95" y="148" width="30" height="48"/><rect x="135" y="148" width="30" height="48"/><rect x="175" y="148" width="30" height="48"/></g>'
-            : '<path d="m62 110 93-61 93 61M79 100v111h153V100"/><rect x="46" y="140" width="48" height="78" rx="7" fill="#edf1e6"/><path d="M62 134h16v6M58 158h23m-23 13h23"/><path class="energy-path" d="M94 180h35v-49h26m0 0v49h46" stroke="#bd9452"/><g class="essential-light"><path d="M142 113a14 14 0 1 1 25 0l-5 8h-14Z" fill="#e4c174"/><path d="M149 127h13m-12 5h11"/></g><rect x="181" y="158" width="29" height="47" rx="3"/><path d="M181 179h29m-6-13v6m0 16v6M113 207h35m-17 0v-8m-12-7a12 12 0 0 1 24 0m-19-1a7 7 0 0 1 14 0"/><circle cx="131" cy="194" r="1"/>';
-    return `<svg viewBox="0 0 320 270" role="img" aria-label="${value}" class="motion-scene"><path d="M30 240h260" stroke="#b9c8ba" fill="none"/><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${art}</g></svg>`;
-  }
-  // ABOUT: a brief, centered reveal with no sequential reading delays or alignment morphs.
   function companyEntrance() {
     const company = document.querySelector('#company');
     if (!company || companySeen || reduced()) return;
@@ -463,11 +430,18 @@ window.TechouseExperience = (() => {
             if (km < best.km) best = { km, index: points[i + 2] };
           }
           const [town, province] = municipalities[best.index] || [];
-          return { km: best.km, name: province ? `${town} · ${province}` : town, short: town, limit: 25 };
+          return {
+            km: best.km,
+            name: province ? `${town} · ${province}` : town,
+            short: town,
+            limit: 25,
+          };
         }
         // Fallback when the place list cannot load: the nearest suggested city.
         const [name, a, b] = cities.reduce((closest, city) =>
-          distance(lat, lon, city[1], city[2]) < distance(lat, lon, closest[1], closest[2]) ? city : closest,
+          distance(lat, lon, city[1], city[2]) < distance(lat, lon, closest[1], closest[2])
+            ? city
+            : closest,
         );
         return { km: distance(lat, lon, a, b), name, short: name.split(' · ')[0], limit: 50 };
       }
@@ -484,13 +458,17 @@ window.TechouseExperience = (() => {
           async ({ coords }) => {
             const match = await nearestPlace(coords.latitude, coords.longitude);
             if (!match.name || match.km > match.limit) {
-              done('Your location does not look like it is in the Philippines. Type your city or municipality.');
+              done(
+                'Your location does not look like it is in the Philippines. Type your city or municipality.',
+              );
               return;
             }
             input.value = match.name;
             input.dispatchEvent(new Event('input', { bubbles: true }));
             input.dispatchEvent(new Event('change', { bubbles: true }));
-            done(`Filled from your location: ${match.short}. Edit it if your property is elsewhere. Place names from GeoNames.`);
+            done(
+              `Filled from your location: ${match.short}. Edit it if your property is elsewhere. Place names from GeoNames.`,
+            );
           },
           (error) =>
             done(
@@ -546,8 +524,7 @@ window.TechouseExperience = (() => {
           'Explore solar for your facility’s energy needs.',
         ],
       };
-      const [image, alt, title, description] =
-        photos[sector] || photos.Residential;
+      const [image, alt, title, description] = photos[sector] || photos.Residential;
       visual.classList.add('discovery-photo-visual');
       visual.dataset.story = sector;
       visual.innerHTML = `<img class="discovery-story-photo" src="${image}" alt="${alt}"><div class="discovery-photo-shade"></div><div class="discovery-photo-copy"><h3>${title}</h3><p>${description}</p><small>Photo · Unsplash · illustrative</small></div>`;
@@ -582,8 +559,7 @@ window.TechouseExperience = (() => {
         )
         .join('');
       controls.querySelector('[data-back]').hidden = step === 0;
-      controls.querySelector('[data-next]').textContent =
-        'See my estimate →';
+      controls.querySelector('[data-next]').textContent = 'See my estimate →';
       controls.querySelector('.discovery-count').textContent = `${step + 1} / 2`;
       draw();
       // Cancel an interrupted reveal before starting the next; no delayed state changes.
@@ -599,8 +575,7 @@ window.TechouseExperience = (() => {
         );
       }
       if (focus) {
-        const target =
-          step === 1 ? heading.querySelector('h2') : steps[0].querySelector('legend');
+        const target = step === 1 ? heading.querySelector('h2') : steps[0].querySelector('legend');
         target.tabIndex = -1;
         target.focus({ preventScroll: true });
       }
