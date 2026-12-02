@@ -91,3 +91,13 @@ Round 2: persistence/version conflicts/recovery and MFA/recovery replay, session
 Round 3: browser flow/mobile and expired sessions, attempt limits, invitation reuse, secure cookie mode and filesystem isolation.
 
 See `../../deliverables/Techouse_Base_Build_Test_Report_2026-10-30.md` for evidence and limitations. A daily Worker scheduled handler removes expired sessions/limits and audit records older than 90 days. Keep code, schema, providers and recovery procedures maintained. Dependency updates require repeat regression testing.
+
+### Inquiry and account email
+
+Apply migration `0005.sql` through the normal database release process before enabling email on a hosted Worker. Configure `MAIL_FROM` with a verified sender address and add the matching `RESEND_API_KEY` or `POSTMARK_API_KEY` as a Worker secret. The destination can be a Gmail inbox. A provider must verify the sender separately.
+
+In the back office, open **Account security → Email notifications**. Select Resend or Postmark, enter the inquiry digest destination, confirm your password, and save. **Send test email** submits a labeled sample to the saved destination without creating an inquiry. Provider acceptance and inbox arrival are separate checks.
+
+The existing noon Philippine-time schedule sends a count and back-office link when the preceding Philippine calendar day has new non-spam inquiries. Account emails go to the employee’s sign-in email. A password reset link expires after 30 minutes, preserves the authenticator, and ends existing sessions. Keep the existing one-time invitation flow for accounts whose authenticator enrollment is still pending.
+
+For staff-only deployments, restrict the sign-in and office paths with an employee allowlist at the edge. If sign-in must remain public, consider a bot challenge on the login and forgot-password endpoints alongside the current per-account and network limits and TOTP.

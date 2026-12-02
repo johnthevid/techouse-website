@@ -56,6 +56,109 @@
       busy(e.target, false);
     }
   });
+  const resetToken = new URLSearchParams(location.hash.slice(1)).get('reset');
+  if (resetToken && !setupToken) {
+    history.replaceState(null, '', location.pathname);
+    $('#login').hidden = true;
+    $('#reset-password').hidden = false;
+  }
+  $('#show-forgot').onclick = () => {
+    $('#forgot-password [name=email]').value = $('#login [name=email]').value;
+    $('#login').hidden = true;
+    $('#forgot-password').hidden = false;
+    $('#forgot-password [name=email]').focus();
+    notice('');
+  };
+  $('#cancel-forgot').onclick = () => {
+    $('#forgot-password').hidden = true;
+    $('#login').hidden = false;
+    $('#login [name=email]').focus();
+    notice('');
+  };
+  $('#forgot-password').onsubmit = async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    busy(form, true);
+    try {
+      await api('auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email: form.elements.email.value }),
+      });
+      notice('If this account can reset its password, we’ll email a reset link.');
+    } catch (error) {
+      notice(error.message);
+    } finally {
+      busy(form, false);
+    }
+  };
+  $('#reset-password').onsubmit = async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const { password, confirmation } = Object.fromEntries(new FormData(form));
+    if (password !== confirmation) return notice('Passwords do not match.');
+    busy(form, true);
+    try {
+      await api('auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ token: resetToken, password }),
+      });
+      form.reset();
+      form.hidden = true;
+      $('#login').hidden = false;
+      notice('Password reset. Sign in with your new password and authenticator.');
+    } catch (error) {
+      notice(error.message);
+    } finally {
+      busy(form, false);
+    }
+  };
+  const mailForm = $('#mail-settings');
+  let mailConfig;
+  function showProviderStatus() {
+    const provider = mailForm.elements.provider.value;
+    $('#mail-provider-status').textContent = mailConfig?.ready[provider]
+      ? 'Sender and API key are configured.'
+      : 'This provider needs a verified sender and an API key in the server settings.';
+    $('#mail-test').disabled = !mailConfig?.recipient || !mailConfig.ready[mailConfig.provider];
+  }
+  async function loadMail() {
+    mailConfig = await api('admin/mail');
+    mailForm.elements.recipient.value = mailConfig.recipient;
+    mailForm.elements.provider.value = mailConfig.provider;
+    showProviderStatus();
+  }
+  mailForm.elements.provider.onchange = showProviderStatus;
+  mailForm.onsubmit = async (event) => {
+    event.preventDefault();
+    busy(mailForm, true);
+    try {
+      await api('admin/mail', {
+        method: 'PUT',
+        body: JSON.stringify(Object.fromEntries(new FormData(mailForm))),
+      });
+      await loadMail();
+      $('#mail-result').textContent = 'Email settings saved.';
+    } catch (error) {
+      $('#mail-result').textContent = error.message;
+    } finally {
+      mailForm.elements.password.value = '';
+      busy(mailForm, false);
+      showProviderStatus();
+    }
+  };
+  $('#mail-test').onclick = async () => {
+    busy(mailForm, true);
+    try {
+      await api('admin/mail/test', { method: 'POST', body: '{}' });
+      $('#mail-result').textContent =
+        'The email provider accepted the test. Check ' + mailConfig.recipient + '.';
+    } catch (error) {
+      $('#mail-result').textContent = error.message;
+    } finally {
+      busy(mailForm, false);
+      showProviderStatus();
+    }
+  };
   function authStage(stage, email = '') {
     const mfa = stage !== 'login';
     $('#auth').dataset.step = stage;
@@ -208,6 +311,10 @@
     $('#auth').hidden = true;
     $('#logout').hidden = false;
     $('#account-security').hidden = false;
+    loadMail().catch(() => {
+      $('#mail-result').textContent = 'Email settings could not load.';
+      showProviderStatus();
+    });
   }
   for (const [id, path] of [
     ['change-password', 'auth/password'],
@@ -245,7 +352,7 @@
       }
     });
   }
-  if (!setupToken)
+  if (!setupToken && !resetToken)
     api('auth/session')
       .then(async (s) => {
         csrf = s.csrf;

@@ -427,3 +427,14 @@ code,
     font-size: 13px;
   }
 }
+
+#mail-settings select {
+  display: block;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  font: inherit;
+}
+#account-security > .security-panel {
+  margin-top: 24px;
+}

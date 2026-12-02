@@ -73,7 +73,7 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   await page.locator('.auth-password-toggle').click();
   assert.equal(await page.locator('#login-password').getAttribute('type'), 'text');
   await page.locator('.auth-password-toggle').click();
-  await page.locator('[name=email]').fill(credentials.email);
+  await page.locator('#login [name=email]').fill(credentials.email);
   await page.locator('#login [name=password]').fill(credentials.password);
   await page.locator('#login button[type=submit]').click();
   await page.locator('#mfa-qr').waitFor({ state: 'visible' });

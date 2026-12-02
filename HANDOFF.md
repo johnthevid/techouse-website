@@ -1,5 +1,9 @@
 # Current handoff
 
+## Inquiry digest and account email
+
+Added email settings and a test delivery action in Account security, a daily inquiry digest, successful sign-in alerts, and a password reset flow that preserves MFA. Production setup requires migration 0005, a verified sender, a Worker API key, and an inbox test. Changes are local.
+
 ## Compact homepage fallback
 
 Short touch viewports and compact landscape browser windows now use the cinematic mobile homepage. Checked tablet-to-mobile resizing and mobile navigation in Chromium. Local change on main, pending release.
