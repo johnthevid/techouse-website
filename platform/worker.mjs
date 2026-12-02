@@ -4,6 +4,7 @@
 import { scrypt } from 'node:crypto';
 import { validateProducts } from './products.mjs';
 import { insightsRoute, pruneInsights } from './insights.mjs';
+import { mailProviders, mailReady, mailSettings, sendMail, sendInquiryDigest } from './mail.mjs';
 const encoder = new TextEncoder();
 const json = (body, status = 200, headers = {}) =>
   new Response(JSON.stringify(body), {
@@ -407,7 +408,18 @@ async function getContent(env, published = false) {
         value[type] = value[type].filter((p) => p.status === 'published');
   return { content: value, version: row?.version || 0 };
 }
-async function route(request, env) {
+async function notifyAccount(env, context, email, subject, message) {
+  const delivery = (async () => {
+    if (!env.MAIL_FROM) return;
+    const settings = await mailSettings(env, query);
+    if (settings && mailReady(env, settings.provider))
+      await sendMail(env, settings.provider, email, subject, message);
+  })().catch(() => console.error('Techouse account notification failed.'));
+  if (context?.waitUntil) context.waitUntil(delivery);
+  else await delivery;
+}
+
+async function route(request, env, context) {
   const url = new URL(request.url),
     path = url.pathname;
   if (!env.AUTH_KEY || !/^[a-f0-9]{64}$/.test(env.AUTH_KEY))
@@ -451,6 +463,171 @@ async function route(request, env) {
     await query(env, 'DELETE FROM invitations WHERE token=?', digest).run();
     await audit(env, invite.email, 'account_provisioned');
     return json({ email: invite.email });
+  }
+  if (path === '/api/auth/forgot-password' && request.method === 'POST') {
+    await rate(
+      env,
+      'password-reset-ip:' + (request.headers.get('cf-connecting-ip') || 'local'),
+      12,
+      3600,
+    );
+    const input = await body(request);
+    const email =
+      typeof input.email === 'string' ? input.email.trim().toLowerCase().slice(0, 254) : '';
+    try {
+      await rate(env, 'password-reset-email:' + email, 3, 3600);
+    } catch (error) {
+      if (error.status !== 429) throw error;
+      return json({ ok: true });
+    }
+    if (!env.MAIL_FROM) return json({ ok: true });
+    const reset = async () => {
+      const user = await query(
+        env,
+        'SELECT email FROM users WHERE email=? AND mfa IS NOT NULL',
+        email,
+      ).first();
+      const settings = await mailSettings(env, query);
+      if (!user || !settings || !mailReady(env, settings.provider)) return;
+      const token = random();
+      const digest = await hash(token);
+      const now = Date.now();
+      const inserted = await query(
+        env,
+        'INSERT INTO password_resets(email,token,expires) VALUES(?,?,?) ON CONFLICT(email) DO UPDATE SET token=excluded.token,expires=excluded.expires WHERE expires<=? RETURNING email',
+        email,
+        digest,
+        now + 30 * 60000,
+        now,
+      ).first();
+      if (!inserted) return;
+      try {
+        await sendMail(
+          env,
+          settings.provider,
+          email,
+          'Reset your Techouse password',
+          `This link expires in 30 minutes. You will still need your authenticator to sign in. If you did not request a reset, ignore this email.\n${new URL('/admin#reset=' + token, env.APP_ORIGIN)}`,
+        );
+      } catch (error) {
+        await query(env, 'DELETE FROM password_resets WHERE token=?', digest).run();
+        throw error;
+      }
+    };
+    const delivery = reset().catch(() => console.error('Techouse password reset email failed.'));
+    if (context?.waitUntil) context.waitUntil(delivery);
+    else await delivery;
+    return json({ ok: true });
+  }
+  if (path === '/api/auth/reset-password' && request.method === 'POST') {
+    await rate(
+      env,
+      'password-reset-submit:' + (request.headers.get('cf-connecting-ip') || 'local'),
+      12,
+      3600,
+    );
+    const input = await body(request);
+    if (
+      typeof input.token !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(input.token) ||
+      typeof input.password !== 'string' ||
+      input.password.length < 16 ||
+      input.password.length > 256
+    )
+      fail(400, 'Use a valid reset link and a password of 16 to 256 characters.');
+    const digest = await hash(input.token);
+    const record = await query(
+      env,
+      'SELECT email FROM password_resets WHERE token=? AND expires>?',
+      digest,
+      Date.now(),
+    ).first();
+    if (!record) fail(400, 'This reset link is invalid or expired.');
+    // The database trigger consumes the link and revokes sessions in the same update.
+    const updated = await query(
+      env,
+      'UPDATE users SET password=? WHERE email=? AND mfa IS NOT NULL AND EXISTS (SELECT 1 FROM password_resets WHERE email=users.email AND token=? AND expires>?)',
+      await passwordHash(input.password),
+      record.email,
+      digest,
+      Date.now(),
+    ).run();
+    if (!updated.meta.changes) fail(400, 'This reset link is invalid or expired.');
+    await audit(env, record.email, 'password_reset');
+    await notifyAccount(
+      env,
+      context,
+      record.email,
+      'Your Techouse password was reset',
+      'Your password was reset and existing sessions were signed out. Contact your Techouse administrator if this was unexpected.',
+    );
+    return json({ ok: true }, 200, { 'Set-Cookie': cookie(env, '', 0) });
+  }
+  if (path === '/api/admin/mail' || path === '/api/admin/mail/test') {
+    const active = await session(request, env, 'admin');
+    if (path.endsWith('/test') && request.method === 'POST') {
+      csrf(request, active);
+      await rate(env, 'mail-test:' + active.email, 3, 3600);
+      const settings = await mailSettings(env, query);
+      if (!settings || !mailReady(env, settings.provider))
+        fail(409, 'Save a configured email provider and destination first.');
+      try {
+        await sendMail(
+          env,
+          settings.provider,
+          settings.recipient,
+          'Techouse test inquiry digest',
+          `This is a test email. No inquiry record was created.\n${new URL('/office.html#/office/inquiries', env.APP_ORIGIN)}`,
+        );
+      } catch {
+        fail(502, 'Email delivery failed. Check the provider credentials and verified sender.');
+      }
+      await audit(env, active.email, 'mail_test_sent');
+      return json({ ok: true });
+    }
+    if (path === '/api/admin/mail' && request.method === 'PUT') {
+      csrf(request, active);
+      await rate(env, 'mail-settings:' + active.email, 5, 900);
+      const { provider, recipient, password } = await body(request);
+      const user = await query(
+        env,
+        'SELECT password FROM users WHERE email=?',
+        active.email,
+      ).first();
+      if (
+        typeof password !== 'string' ||
+        password.length > 256 ||
+        !(await verifyPassword(password, user.password))
+      )
+        fail(403, 'Confirm your current password.');
+      if (
+        !mailProviders.includes(provider) ||
+        typeof recipient !== 'string' ||
+        recipient.length > 254 ||
+        !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(recipient)
+      )
+        fail(400, 'Choose a provider and enter one valid destination email.');
+      await query(
+        env,
+        'INSERT INTO mail_settings(id,provider,recipient,since) VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET provider=excluded.provider,recipient=excluded.recipient',
+        provider,
+        recipient,
+        Date.now(),
+      ).run();
+      await audit(env, active.email, 'mail_settings_changed');
+      return json({ ok: true });
+    }
+    if (path === '/api/admin/mail' && request.method === 'GET') {
+      const settings = await mailSettings(env, query);
+      return json({
+        provider: settings?.provider || 'resend',
+        recipient: settings?.recipient || '',
+        ready: Object.fromEntries(
+          mailProviders.map((provider) => [provider, mailReady(env, provider)]),
+        ),
+      });
+    }
+    fail(405, 'Method not allowed.');
   }
   if (path === '/api/auth/login' && request.method === 'POST') {
     const input = await body(request);
@@ -551,6 +728,13 @@ async function route(request, env) {
     await query(env, 'DELETE FROM sessions WHERE email=?', s.email).run();
     const full = await issue(env, s.email, 'admin');
     await audit(env, s.email, 'mfa_login');
+    await notifyAccount(
+      env,
+      context,
+      s.email,
+      'New Techouse sign-in',
+      'Your Techouse account signed in after authenticator verification. Contact your administrator if this was unexpected.',
+    );
     return json({ csrf: full.csrf, ...(recoveryCodes ? { recoveryCodes } : {}) }, 200, {
       'Set-Cookie': cookie(env, full.token, full.age),
     });
@@ -701,10 +885,10 @@ async function route(request, env) {
   return asset;
 }
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, context) {
     let response;
     try {
-      response = await route(request, env);
+      response = await route(request, env, context);
     } catch (error) {
       response = json(
         {
@@ -739,5 +923,9 @@ export default {
     await query(env, 'DELETE FROM limits WHERE expires<?', now).run();
     await query(env, 'DELETE FROM audit WHERE time<?', now - 90 * 86400000).run();
     await pruneInsights(env, query, now);
+    if (env.MAIL_FROM) {
+      await query(env, 'DELETE FROM password_resets WHERE expires<?', now).run();
+      await sendInquiryDigest(env, query, event?.scheduledTime ?? now);
+    }
   },
 };

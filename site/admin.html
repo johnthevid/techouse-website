@@ -22,9 +22,9 @@
     />
     <link rel="stylesheet" href="/styles.css?v=b028ee1c5533" />
     <link rel="stylesheet" href="/design-system.css?v=3d4339841e0a" />
-    <link rel="stylesheet" href="/admin.css?v=9b8eaa213ed3" />
+    <link rel="stylesheet" href="/admin.css?v=a72879649e26" />
     <script src="/vendor/qrcodegen.js?v=2511bc17f40a" defer></script>
-    <script src="/admin.js?v=e0966d43490a" defer></script>
+    <script src="/admin.js?v=e7ec1c357ea1" defer></script>
   </head>
   <body class="account-page">
     <header id="header">
@@ -119,6 +119,41 @@
               ></div
             >
             <button class="button auth-primary" type="submit">Continue to verification →</button>
+            <button class="auth-recovery-toggle" type="button" id="show-forgot"
+              >Forgot password?</button
+            >
+          </form>
+          <form id="forgot-password" hidden>
+            <h2>Forgot password</h2>
+            <label
+              >Work email<input type="email" name="email" autocomplete="username" required
+            /></label>
+            <button class="button auth-primary" type="submit">Send reset link</button>
+            <button class="auth-recovery-toggle" type="button" id="cancel-forgot"
+              >Back to sign in</button
+            >
+          </form>
+          <form id="reset-password" hidden>
+            <h2>Set a new password</h2>
+            <label
+              >New password<input
+                type="password"
+                name="password"
+                autocomplete="new-password"
+                minlength="16"
+                maxlength="256"
+                required
+            /></label>
+            <label
+              >Confirm password<input
+                type="password"
+                name="confirmation"
+                autocomplete="new-password"
+                minlength="16"
+                maxlength="256"
+                required
+            /></label>
+            <button class="button auth-primary" type="submit">Reset password</button>
           </form>
           <form id="mfa" hidden>
             <h2 id="mfa-title">Verify your sign-in</h2><p class="auth-email" id="auth-email"></p
@@ -250,6 +285,42 @@
             </form>
           </article>
         </div>
+        <article class="entry security-panel">
+          <h2>Email notifications</h2>
+          <p
+            >The daily digest goes to this address when there are new inquiries. Account emails go
+            to each employee’s sign-in address.</p
+          >
+          <form id="mail-settings">
+            <label
+              >Inquiry digest destination<input
+                type="email"
+                name="recipient"
+                maxlength="254"
+                required
+            /></label>
+            <label
+              >Email service<select name="provider"
+                ><option value="resend">Resend</option
+                ><option value="postmark">Postmark</option></select
+              ></label
+            >
+            <p id="mail-provider-status" role="status"></p>
+            <label
+              >Current password<input
+                type="password"
+                name="password"
+                autocomplete="current-password"
+                maxlength="256"
+                required
+            /></label>
+            <div class="account-form-actions">
+              <button class="button" type="submit">Save email settings</button>
+              <button class="button outline" type="button" id="mail-test">Send test email</button>
+            </div>
+            <p id="mail-result" role="status"></p>
+          </form>
+        </article>
       </section>
     </main>
     <footer class="account-footer"
