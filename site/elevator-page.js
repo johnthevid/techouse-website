@@ -526,9 +526,7 @@ window.TechouseElevators = (() => {
         (item, i) =>
           `<li data-slide="${i}"${i ? ' hidden' : ''}><h3>${item.title}</h3><p>${item.text}</p>${item.meta ? `<p class="ev-slide-meta">${item.meta}</p>` : ''}${item.action || ''}</li>`,
       )
-      .join(
-        '',
-      )}</ol></div></div>`;
+      .join('')}</ol></div></div>`;
   }
   function mountSlides(root) {
     if (root.dataset.mounted) return;

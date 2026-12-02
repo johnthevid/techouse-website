@@ -37,7 +37,11 @@
     height: 34px;
     font-size: 14px;
   }
-  #solar-start .solar-planning-pages > .discovery-progress button[aria-current='step'] .step-marker {
+  #solar-start
+    .solar-planning-pages
+    > .discovery-progress
+    button[aria-current='step']
+    .step-marker {
     box-shadow: 0 0 0 3px #e5dbc5;
   }
 }

@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -51,7 +53,9 @@ test('Three-step solar planner preserves selections, calculation and responsive 
       0,
     );
     assert.equal(
-      await page.locator('label:has(input[name="nightShare"][value="25"]) .solar-suggest').textContent(),
+      await page
+        .locator('label:has(input[name="nightShare"][value="25"]) .solar-suggest')
+        .textContent(),
       'Suggested for businesses',
     );
     await page.locator('#solar-estimator input[name="bill"]').fill('6000');
@@ -62,7 +66,10 @@ test('Three-step solar planner preserves selections, calculation and responsive 
       await page.locator('#estimate-result').evaluate((el) => el.innerText.includes('null')),
       false,
     );
-    await page.screenshot({ path: `/private/tmp/techouse-planner-${width}.png`, fullPage: true });
+    await page.screenshot({
+      path: join(tmpdir(), `techouse-planner-${width}.png`),
+      fullPage: true,
+    });
     const dimensions = await page.locator('#solar-estimator').evaluate((el) => ({
       width: el.getBoundingClientRect().width,
       parent: el.closest('.solar-planning-pages').getBoundingClientRect().width,

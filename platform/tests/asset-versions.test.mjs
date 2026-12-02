@@ -18,7 +18,11 @@ test('every script and stylesheet in the pages carries the version of its curren
         .update(await readFile(new URL(file, site)))
         .digest('hex')
         .slice(0, 12);
-      assert.equal(version, hash, `${page}: ${file} is tagged ?v=${version}, its contents are ${hash}`);
+      assert.equal(
+        version,
+        hash,
+        `${page}: ${file} is tagged ?v=${version}, its contents are ${hash}`,
+      );
     }
   }
 });

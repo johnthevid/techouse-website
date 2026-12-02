@@ -240,15 +240,21 @@ function buildStamp(own = false) {
   const b = window.TechouseBuild;
   if (!b) return '';
   const updated = new Date(b.updated);
-  const when = Number.isFinite(+updated) ? new Intl.DateTimeFormat('en-PH', {
-    timeZone: 'Asia/Manila',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(updated) : '';
-  const parts = [b.branch && b.branch !== 'main' ? `Branch ${b.branch}` : '', `Version ${b.version} (build ${b.build})`, when ? `Updated ${when} PHT` : ''];
+  const when = Number.isFinite(+updated)
+    ? new Intl.DateTimeFormat('en-PH', {
+        timeZone: 'Asia/Manila',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      }).format(updated)
+    : '';
+  const parts = [
+    b.branch && b.branch !== 'main' ? `Branch ${b.branch}` : '',
+    `Version ${b.version} (build ${b.build})`,
+    when ? `Updated ${when} PHT` : '',
+  ];
   return `<p class="footer-build${own ? ' container' : ''}">${parts.filter(Boolean).map(esc).join(' · ')}</p>`;
 }
 
@@ -328,9 +334,6 @@ const cta = (
   body = 'Share your project and find the right division to begin with.',
 ) =>
   `<section class="cta-band"><div class="container cta-inner"><div><h2>${title}</h2><p>${body}</p></div><a class="button" href="#/inquiry">Start a project ${arrow}</a></div></section>`;
-function divisionCard(d) {
-  return `<a class="division-card" href="#/divisions/${d.id}"><div class="card-image"><img src="assets/${d.image}" alt="${d.alt}" loading="lazy" width="600" height="500"><span class="card-index">${d.number} / ${d.id === 'solar' ? 'Energy' : d.id === 'development' ? 'Development' : 'Building'}</span></div><h3>${d.short}${arrow}</h3><p>${esc(d.description)}</p></a>`;
-}
 function divisionDirectory() {
   const copy = {
     solar: [
@@ -359,9 +362,6 @@ function divisionDirectory() {
     .join(
       '',
     )}<a class="directory-card directory-projects" href="#/divisions/solar?section=projects"><div class="directory-projects-intro">${window.TechouseIcons.icon('solar_power')}<span class="directory-projects-caption">From the idea<br>to the rooftop.</span></div><div class="directory-copy"><h2>See solar in action.</h2><p>Explore the solar portfolio for project details, images and estimated savings. Approved project stories appear as they’re published.</p><span class="directory-link">Explore project stories ${arrow}</span></div></a></section>`;
-}
-function divisionSection(withTitle = true) {
-  return `<section class="section" id="divisions"><div class="container">${withTitle ? '<div class="section-head"><div><h2>Different expertise.<br>A connected destination.</h2></div><p>Find the right starting point for your building, energy, or property inquiry.</p></div>' : ''}<div class="division-grid">${divisions.slice(0, 4).map(divisionCard).join('')}</div><a class="additional-division" href="#/divisions/elevators"><span><small>05 / Also explore</small><h3>Elevator engineering</h3></span>${arrow}</a><p class="visual-note">Reference imagery only. The photographs shown are not Techouse projects.</p></div></section>`;
 }
 function postCard(p) {
   return `<a class="post-card" href="#/updates/${encodeURIComponent(p.id)}"><img src="${coverURL(p.cover)}" alt="Illustrative ${esc(category(p.division).toLowerCase())} cover image" loading="lazy" width="400" height="400"><div class="post-card-content"><div class="post-meta"><span>${esc(category(p.division))}</span>${p.sample ? '<span class="pill">Example post</span>' : ''}</div><h3>${esc(p.title)}</h3><p>${esc(p.summary)}</p><span class="text-link">Read update ${arrow}</span></div></a>`;
@@ -412,17 +412,31 @@ function about() {
     ],
   ];
   const beliefs = [
-    ['Direct from the source', 'We buy from manufacturers through our partners in China, so our prices don’t carry layers of resellers.'],
-    ['Built to be maintained', 'Nothing lasts without care. We plan maintenance from day one, whether it’s a lift, a solar system or a building.'],
-    ['Honest numbers', 'We size solar on realistic sun hours and efficiency, not best-case figures, and we’ll tell you when a project isn’t worth it.'],
-    ['Made for local conditions', 'We plan around Philippine realities: 220-volt three-phase supply, road and crane limits, lot setbacks and island logistics.'],
+    [
+      'Direct from the source',
+      'We buy from manufacturers through our partners in China, so our prices don’t carry layers of resellers.',
+    ],
+    [
+      'Built to be maintained',
+      'Nothing lasts without care. We plan maintenance from day one, whether it’s a lift, a solar system or a building.',
+    ],
+    [
+      'Honest numbers',
+      'We size solar on realistic sun hours and efficiency, not best-case figures, and we’ll tell you when a project isn’t worth it.',
+    ],
+    [
+      'Made for local conditions',
+      'We plan around Philippine realities: 220-volt three-phase supply, road and crane limits, lot setbacks and island logistics.',
+    ],
   ];
   return `${breadcrumb('About Techouse')}<section class="container page-hero about-introduction"><h1>New ways to build.<br>More ways forward.</h1><p>Techouse brings construction technologies and solar energy solutions to the Philippines—connecting your plans with possibilities for the spaces you build and the energy you use.</p></section><div class="container content-columns about-prologue"><div><h2>One company.<br>Five ways to move forward.</h2><p>Techouse Technology Construction Corp brings together construction, solar energy, prefabricated buildings, real estate development and elevator engineering. Each division offers a different starting point for your project.</p><p>Whether you’re exploring rooftop solar, planning a building or considering a new use for your property, start with what you want to achieve. Explore the relevant division, share your requirements, and discuss the next step with our team.</p></div></div><section class="container about-chapters" aria-labelledby="about-chapters-title"><div class="section-heading"><h2 id="about-chapters-title">From elevators<br>to rooftops.</h2><p>Techouse grew one practical step at a time, adding each division when we could stand behind it.</p></div><ol class="about-timeline">${chapters
     .map(
       ([title, text, links, aside], i) =>
         `<li class="about-chapter"><span class="about-chapter-mark" aria-hidden="true">${i + 1}</span><div class="about-chapter-copy"><h3>${title}</h3><p>${text}</p>${links.map(([id, label]) => `<a class="text-link" href="#/divisions/${id}">${label} ${arrow}</a>`).join('')}</div>${aside}</li>`,
     )
-    .join('')}</ol></section><section class="container about-beliefs" aria-labelledby="about-beliefs-title"><div class="section-heading"><h2 id="about-beliefs-title">Practical, honest,<br>built to last.</h2><p>What we hold to on every project, whatever the division.</p></div><dl>${beliefs.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl></section><section class="container about-meet">${window.TechouseAbout.panel()}</section><div class="container">${window.TechousePartner.promo('about')}</div>${cta('Have a project in mind?', 'Tell us what you’re planning. We’ll help you find the right conversation to start.')}`;
+    .join(
+      '',
+    )}</ol></section><section class="container about-beliefs" aria-labelledby="about-beliefs-title"><div class="section-heading"><h2 id="about-beliefs-title">Practical, honest,<br>built to last.</h2><p>What we hold to on every project, whatever the division.</p></div><dl>${beliefs.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl></section><section class="container about-meet">${window.TechouseAbout.panel()}</section><div class="container">${window.TechousePartner.promo('about')}</div>${cta('Have a project in mind?', 'Tell us what you’re planning. We’ll help you find the right conversation to start.')}`;
 }
 
 // Returning visitors can review browser-local requests without accidentally creating duplicates.
@@ -545,8 +559,12 @@ function showInquiryOverview() {
   const sentOnline = inquiries.every((q) => q.token);
   hero.querySelector('h1').textContent =
     inquiries.length === 1
-      ? sentOnline ? 'You have sent us an inquiry.' : 'You already have an inquiry.'
-      : sentOnline ? 'Your inquiries' : 'Your inquiries are saved.';
+      ? sentOnline
+        ? 'You have sent us an inquiry.'
+        : 'You already have an inquiry.'
+      : sentOnline
+        ? 'Your inquiries'
+        : 'Your inquiries are saved.';
   hero.querySelector('p').textContent = sentOnline
     ? 'Pick up where you left off. Open a request to review it or plan your next step.'
     : 'Pick up where you left off. Open a ticket to review your request or plan your next step. Demo only: saved in this browser, not sent to Techouse.';
@@ -807,7 +825,8 @@ function render() {
   }
   render.previousPath = path;
   // A division page staff closed in the back office shows a short "coming soon" page instead.
-  const closedId = divisionClosed(path.split('/')[2]) && path.startsWith('/divisions/') ? path.split('/')[2] : '';
+  const closedId =
+    divisionClosed(path.split('/')[2]) && path.startsWith('/divisions/') ? path.split('/')[2] : '';
   window.TechouseBanner.destroy();
   if (path !== '/') window.TechouseDivisions.clearPreviousPage();
   document.body.classList.toggle('office-page', path === '/office' || path.startsWith('/office/'));
@@ -939,9 +958,11 @@ function render() {
   window.TechouseModule3D?.mount(document.querySelector('[data-module-3d]'));
   window.TechouseSolar?.prefill();
   // Solar inquiries: optional property pin and roof outline under the location field.
-  if (path === '/inquiry') window.TechousePropertyPin?.mount(document.querySelector('#inquiry-form'));
+  if (path === '/inquiry')
+    window.TechousePropertyPin?.mount(document.querySelector('#inquiry-form'));
   // Roof type (Solar) and elevator questions (Elevators) on the inquiry form; the Elevators page planner.
-  if (path === '/inquiry') window.TechouseInquiryDetails?.mount(document.querySelector('#inquiry-form'));
+  if (path === '/inquiry')
+    window.TechouseInquiryDetails?.mount(document.querySelector('#inquiry-form'));
   window.TechouseElevators?.mount();
   if (path === '/inquiry') mountInquiryHistory();
   window.TechouseReadability?.mount();
@@ -1254,7 +1275,9 @@ document.addEventListener('submit', async (event) => {
         ? { solarSector: form.dataset.solarSector }
         : {}),
       ...(Number.isFinite(solarSavings) && solarSavings > 0 ? { solarSavings } : {}),
-      ...(window.TechousePropertyPin?.value(form) ? { site: window.TechousePropertyPin.value(form) } : {}),
+      ...(window.TechousePropertyPin?.value(form)
+        ? { site: window.TechousePropertyPin.value(form) }
+        : {}),
       ...(details ? { details } : {}),
       id: uid('DEMO').toUpperCase(),
       createdAt: new Date().toISOString(),
@@ -1314,10 +1337,9 @@ document.addEventListener('submit', async (event) => {
     ).getBoundingClientRect();
     const origin = { x: button.left + button.width / 2, y: button.top + button.height / 2 };
     const showConfirmation = () => {
-      $('#inquiry-form-area').innerHTML =
-        q.token
-          ? `<div class="success" tabindex="-1"><div class="success-icon" aria-hidden="true">✓</div><h2>Your inquiry has been sent.</h2><p>The Techouse team has your request and will contact you using the details you gave.</p><p><strong>Reference</strong><br><code>${esc(q.id)}</code></p><p>Keep this reference if you call us.</p><p><a class="text-link" href="#/divisions">Continue exploring ${arrow}</a></p></div>`
-          : `<div class="success" tabindex="-1"><div class="success-icon" aria-hidden="true">✓</div><h2>Your demo inquiry is saved.</h2><p>Your request details are saved on this browser only.</p><p><strong>Demo reference</strong><br><code>${esc(q.id)}</code></p><p>No email was sent. Techouse has not received this inquiry.</p><p><a class="text-link" href="#/divisions">Continue exploring ${arrow}</a></p></div>`;
+      $('#inquiry-form-area').innerHTML = q.token
+        ? `<div class="success" tabindex="-1"><div class="success-icon" aria-hidden="true">✓</div><h2>Your inquiry has been sent.</h2><p>The Techouse team has your request and will contact you using the details you gave.</p><p><strong>Reference</strong><br><code>${esc(q.id)}</code></p><p>Keep this reference if you call us.</p><p><a class="text-link" href="#/divisions">Continue exploring ${arrow}</a></p></div>`
+        : `<div class="success" tabindex="-1"><div class="success-icon" aria-hidden="true">✓</div><h2>Your demo inquiry is saved.</h2><p>Your request details are saved on this browser only.</p><p><strong>Demo reference</strong><br><code>${esc(q.id)}</code></p><p>No email was sent. Techouse has not received this inquiry.</p><p><a class="text-link" href="#/divisions">Continue exploring ${arrow}</a></p></div>`;
       if (data.division === 'solar' && window.TechouseSolarExtras) {
         $('.success').innerHTML = window.TechouseSolarExtras.confirmationMarkup(
           q.solarSavings,

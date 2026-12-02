@@ -161,7 +161,8 @@
   function describe(item) {
     let m;
     if ((m = item.match(/^(\d+)kw Hybrid Inverter$/))) return `${m[1]} kW hybrid inverter`;
-    if ((m = item.match(/^(\d+)kw Grid Tied 380V$/))) return `${m[1]} kW grid-tied inverter · 380 V`;
+    if ((m = item.match(/^(\d+)kw Grid Tied 380V$/)))
+      return `${m[1]} kW grid-tied inverter · 380 V`;
     if ((m = item.match(/^(\d+)kw Grid Tied Inverter$/))) return `${m[1]} kW grid-tied inverter`;
     if ((m = item.match(/^([\d.]+)kwh Battery$/))) return `${m[1]} kWh battery`;
     return item;
@@ -182,7 +183,8 @@
     const rate = number(values.rate, d.rate);
     const offset = Math.min(100, Math.max(0, number(values.offset, d.offset))) / 100;
     const night = Math.min(100, Math.max(0, number(values.nightShare, d.nightShare))) / 100;
-    const partial = Math.min(100, Math.max(0, number(values.partialBattery, d.partialBattery))) / 100;
+    const partial =
+      Math.min(100, Math.max(0, number(values.partialBattery, d.partialBattery))) / 100;
     const hours = Math.max(0, number(values.storageHours, d.storageHours));
     const panel = PANELS[values.panel] || PANELS.topcon;
     if (!(bill > 0) || !(rate > 0))

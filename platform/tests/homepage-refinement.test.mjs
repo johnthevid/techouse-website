@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -33,8 +35,8 @@ test('Homepage refinement preserves navigation, responsive layout and image reco
     });
     await page.goto(f.env.APP_ORIGIN + '/');
     // Phones show the mobile hero; the banners stay in the page as its source
-    await page.waitForSelector(width < 600 ? '[data-mobile-home]' : '.division-banner');
-    if (width < 600) {
+    await page.waitForSelector(width <= 1100 ? '[data-mobile-home]' : '.division-banner');
+    if (width <= 1100) {
       assert.equal(await page.locator('.division-banners').isVisible(), false);
       assert.equal(await page.locator('.mh-pick button').count(), 5);
       assert.equal(await page.locator('.mh-bar a').count(), 2);
@@ -144,7 +146,7 @@ test('Homepage refinement preserves navigation, responsive layout and image reco
       );
     }
     await page.screenshot({
-      path: `/private/tmp/techouse-homepage-${width}.png`,
+      path: join(tmpdir(), `techouse-homepage-${width}.png`),
       fullPage: width === 390,
     });
     if (width === 1440) {
@@ -200,7 +202,10 @@ test('Homepage refinement preserves navigation, responsive layout and image reco
       });
     await page.waitForSelector('.division-banner.is-image-error', { state: 'attached' });
     assert.deepEqual(errors, []);
-    if (width > 900) {
+    if (await page.locator('[data-mobile-home]').isVisible()) {
+      await page.locator('.mh-chapter.is-on .mh-cta').press('Enter');
+      await page.waitForURL('**/#/divisions/solar');
+    } else {
       await page.locator('.banner-trigger').first().focus();
       await page.waitForTimeout(800);
       await page.locator('.banner-trigger').first().press('Enter');
@@ -253,19 +258,18 @@ test('Brand opening completes, skips and cleans up navigation and failed imagery
     'rgb(255, 255, 255)',
   );
   await page.waitForTimeout(350);
-  await page.screenshot({ path: '/private/tmp/techouse-brand-mark.png' });
+  await page.screenshot({ path: join(tmpdir(), 'techouse-brand-mark.png') });
   await page.waitForSelector('.brand-intro[data-phase="wordmark"]');
   await page.waitForTimeout(400);
-  await page.screenshot({ path: '/private/tmp/techouse-brand-wordmark.png' });
+  await page.screenshot({ path: join(tmpdir(), 'techouse-brand-wordmark.png') });
   await page.waitForSelector('.brand-intro[data-phase="message"]');
   assert.equal(
     await page.locator('.brand-intro-message').textContent(),
     await page.locator('.landing-kicker').textContent(),
   );
   await page.waitForTimeout(400);
-  await page.screenshot({ path: '/private/tmp/techouse-brand-message.png' });
-  await page.waitForTimeout(1000);
-  assert.equal(await page.locator('.brand-intro').getAttribute('data-phase'), 'message');
+  await page.screenshot({ path: join(tmpdir(), 'techouse-brand-message.png') });
+  // Wait for the next phase independently of screenshot duration.
   await page.waitForSelector('[data-reveal-phase="headline"]');
   assert.equal(
     await page
@@ -276,7 +280,7 @@ test('Brand opening completes, skips and cleans up navigation and failed imagery
   );
   await page.waitForSelector('[data-reveal-phase="divisions"]');
   await unlocked();
-  await page.screenshot({ path: '/private/tmp/techouse-brand-complete.png' });
+  await page.screenshot({ path: join(tmpdir(), 'techouse-brand-complete.png') });
   await page.goto(f.env.APP_ORIGIN + '/');
   await page.locator('.skip-intro').press('Enter');
   await unlocked();

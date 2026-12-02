@@ -163,7 +163,6 @@
   }
 }
 
-
 /* ===== ESTIMATE INPUTS =====
    One typed value (the bill), then two questions asked one at a time. An answered question folds
    into a one-line summary and the next slides in (240ms, position and opacity only). Square tiles

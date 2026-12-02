@@ -979,12 +979,26 @@
 }
 
 /* Keep each photo and shade in a local, non-negative paint stack while panels resize. */
-.division-banner { contain: paint; }
-.division-banner > .banner-background { z-index: 0; }
-.division-banner > .banner-shade { z-index: 1; pointer-events: none; }
-.division-banner > .banner-trigger { z-index: 2; }
-.division-banner > .banner-content { z-index: 3; }
-.previous-page-snapshot * { animation: none !important; transition: none !important; }
+.division-banner {
+  contain: paint;
+}
+.division-banner > .banner-background {
+  z-index: 0;
+}
+.division-banner > .banner-shade {
+  z-index: 1;
+  pointer-events: none;
+}
+.division-banner > .banner-trigger {
+  z-index: 2;
+}
+.division-banner > .banner-content {
+  z-index: 3;
+}
+.previous-page-snapshot * {
+  animation: none !important;
+  transition: none !important;
+}
 
 /* Homepage only: Back to top is a round, arrow-only button so it doesn't cover the About section;
    "Back to top" appears beside it on hover and keyboard focus. Other pages keep the labelled button. */

@@ -11,13 +11,48 @@ window.TechousePartner = (() => {
 
   // CONTENT: the partner journey. Photos are illustrative; see assets/solar-story/SOURCES.md.
   const steps = [
-    ['Apply', 'Tell us who you are and who you know. It takes about five minutes.', 'solar-story/lower-bills.jpg', 'A bright home desk with a laptop'],
-    ['Meet our team', 'We get to know you, talk through your network and answer your questions.', 'biglite-building-interior.webp', 'Office corridor in the Biglite building, Makati'],
-    ['Sign the agreement', 'Review the Solar Sales Agency Agreement together and sign before a notary.', 'solar-story/electricity-bill.jpg', 'Documents and a calculator on a desk'],
-    ['Get briefed', 'Receive our pricing, warranty and product details so you can present them accurately.', 'solar-story/lesson-equipment.jpg', 'A solar inverter and battery mounted on a wall'],
-    ['Refer clients', 'Introduce homes and businesses in your network to our solar team.', 'reference-projects/reference-residential-02.jpg', 'Aerial view of a house with rooftop solar panels'],
-    ['We deliver', 'Techouse surveys, designs, installs and finances the system. The client pays in full.', 'reference-projects/reference-residential-04.jpg', 'Solar panels installed on a city rooftop'],
-    ['You get paid', 'Your 5% arrives within 7 days of the client’s final payment.', 'solar-story/daytime.jpg', 'Rooftop solar panels at sunset'],
+    [
+      'Apply',
+      'Tell us who you are and who you know. It takes about five minutes.',
+      'solar-story/lower-bills.jpg',
+      'A bright home desk with a laptop',
+    ],
+    [
+      'Meet our team',
+      'We get to know you, talk through your network and answer your questions.',
+      'biglite-building-interior.webp',
+      'Office corridor in the Biglite building, Makati',
+    ],
+    [
+      'Sign the agreement',
+      'Review the Solar Sales Agency Agreement together and sign before a notary.',
+      'solar-story/electricity-bill.jpg',
+      'Documents and a calculator on a desk',
+    ],
+    [
+      'Get briefed',
+      'Receive our pricing, warranty and product details so you can present them accurately.',
+      'solar-story/lesson-equipment.jpg',
+      'A solar inverter and battery mounted on a wall',
+    ],
+    [
+      'Refer clients',
+      'Introduce homes and businesses in your network to our solar team.',
+      'reference-projects/reference-residential-02.jpg',
+      'Aerial view of a house with rooftop solar panels',
+    ],
+    [
+      'We deliver',
+      'Techouse surveys, designs, installs and finances the system. The client pays in full.',
+      'reference-projects/reference-residential-04.jpg',
+      'Solar panels installed on a city rooftop',
+    ],
+    [
+      'You get paid',
+      'Your 5% arrives within 7 days of the client’s final payment.',
+      'solar-story/daytime.jpg',
+      'Rooftop solar panels at sunset',
+    ],
   ];
   const terms = [
     ['Commission', '5%', 'of every closed, signed and paid solar project'],
@@ -28,11 +63,26 @@ window.TechousePartner = (() => {
     ['Appointment', 'Non-exclusive', 'refer homes and businesses anywhere'],
   ];
   const fine = [
-    ['Chargebacks', 'If a client cancels within their legal cancellation period, or defaults before installation because of misrepresentation, commission already paid is deducted from future payouts.'],
-    ['Confidentiality', 'Client lists, contact details, utility bills and pricing sheets belong to Techouse. Keep them private during and after your term.'],
-    ['Responsibility', 'You answer for claims caused by your own gross negligence, fraud or promises Techouse did not authorise.'],
-    ['Ending early', 'Either side may end the agreement immediately if the other breaches a material term.'],
-    ['Governing law', 'Philippine law, with Makati City as the venue. The agreement is notarised when both sides sign.'],
+    [
+      'Chargebacks',
+      'If a client cancels within their legal cancellation period, or defaults before installation because of misrepresentation, commission already paid is deducted from future payouts.',
+    ],
+    [
+      'Confidentiality',
+      'Client lists, contact details, utility bills and pricing sheets belong to Techouse. Keep them private during and after your term.',
+    ],
+    [
+      'Responsibility',
+      'You answer for claims caused by your own gross negligence, fraud or promises Techouse did not authorise.',
+    ],
+    [
+      'Ending early',
+      'Either side may end the agreement immediately if the other breaches a material term.',
+    ],
+    [
+      'Governing law',
+      'Philippine law, with Makati City as the venue. The agreement is notarised when both sides sign.',
+    ],
   ];
   const yours = [
     ['Find and refer clients', 'Pitch professionally and pass on qualified leads.'],
@@ -46,10 +96,22 @@ window.TechousePartner = (() => {
     ['Pay on time', '5% within 7 days of each final payment.'],
   ];
   const questions = [
-    ['Do I need to know about solar?', 'No. Your part is the introduction. We give you the product information, and our engineers handle the design.'],
-    ['Is this a job with Techouse?', 'No. Partners are independent contractors paid by commission. There’s no salary, and you set your own time.'],
-    ['When exactly do I get paid?', 'Within 7 days after your client’s project reaches final payment.'],
-    ['What if a client cancels?', 'If they cancel within their legal cancellation period, or default before installation because of misrepresentation, paid commission is deducted from future payouts.'],
+    [
+      'Do I need to know about solar?',
+      'No. Your part is the introduction. We give you the product information, and our engineers handle the design.',
+    ],
+    [
+      'Is this a job with Techouse?',
+      'No. Partners are independent contractors paid by commission. There’s no salary, and you set your own time.',
+    ],
+    [
+      'When exactly do I get paid?',
+      'Within 7 days after your client’s project reaches final payment.',
+    ],
+    [
+      'What if a client cancels?',
+      'If they cancel within their legal cancellation period, or default before installation because of misrepresentation, paid commission is deducted from future payouts.',
+    ],
     ['Can I stop being a partner?', 'Yes. Give 15 days’ written notice at any time.'],
   ];
 
@@ -85,7 +147,10 @@ window.TechousePartner = (() => {
   function promo(place) {
     const arrow = icon('arrow_outward', 'arrow');
     const strips = {
-      directory: ['Know someone going solar?', 'Refer them and earn 5% when their project is paid.'],
+      directory: [
+        'Know someone going solar?',
+        'Refer them and earn 5% when their project is paid.',
+      ],
       strip: ['Turn introductions into income.', 'Earn 5% on every paid solar project you refer.'],
     };
     if (strips[place]) {
@@ -108,7 +173,10 @@ window.TechousePartner = (() => {
       valueOut = root.querySelector('#partner-value-out'),
       countOut = root.querySelector('#partner-count-out');
     const fill = (input) =>
-      input.style.setProperty('--fill', ((input.value - input.min) / (input.max - input.min)) * 100 + '%');
+      input.style.setProperty(
+        '--fill',
+        ((input.value - input.min) / (input.max - input.min)) * 100 + '%',
+      );
     // The payout figure is the page's one authored motion: it runs to the new amount.
     const still = matchMedia('(prefers-reduced-motion: reduce)');
     let shown = v0(),
@@ -167,14 +235,26 @@ window.TechousePartner = (() => {
       const previous = images[current];
       images[next].hidden = false;
       if (!still.matches) {
-        images[next].animate([{ opacity: 0, transform: 'scale(1.04)' }, { opacity: 1, transform: 'scale(1)' }], {
-          duration: 520,
-          easing: 'cubic-bezier(.16,1,.3,1)',
-        });
-        items[next].animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], {
-          duration: 380,
-          easing: 'cubic-bezier(.16,1,.3,1)',
-        });
+        images[next].animate(
+          [
+            { opacity: 0, transform: 'scale(1.04)' },
+            { opacity: 1, transform: 'scale(1)' },
+          ],
+          {
+            duration: 520,
+            easing: 'cubic-bezier(.16,1,.3,1)',
+          },
+        );
+        items[next].animate(
+          [
+            { opacity: 0, transform: 'translateY(10px)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          {
+            duration: 380,
+            easing: 'cubic-bezier(.16,1,.3,1)',
+          },
+        );
       }
       previous.hidden = true;
       items[current].hidden = true;
@@ -374,7 +454,9 @@ ${field('location', 'City or province', 'required maxlength="200" placeholder="e
       next.hidden = current === steps.length - 1;
       submit.hidden = current !== steps.length - 1;
       if (current === steps.length - 1) fillReview();
-      document.querySelector('#partner-apply-area').scrollIntoView({ block: 'start', behavior: 'instant' });
+      document
+        .querySelector('#partner-apply-area')
+        .scrollIntoView({ block: 'start', behavior: 'instant' });
       // Focus the step heading so keyboard and screen-reader users land on the new step.
       steps[current].querySelector(':scope > legend')?.focus({ preventScroll: true });
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -390,7 +472,11 @@ ${field('location', 'City or province', 'required maxlength="200" placeholder="e
     back.addEventListener('click', () => go(current - 1));
     // Enter in a text field moves forward instead of submitting early.
     form.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' && event.target.matches('input:not([type=checkbox]):not([type=radio])') && current < steps.length - 1) {
+      if (
+        event.key === 'Enter' &&
+        event.target.matches('input:not([type=checkbox]):not([type=radio])') &&
+        current < steps.length - 1
+      ) {
         event.preventDefault();
         next.click();
       }
@@ -417,13 +503,18 @@ ${field('location', 'City or province', 'required maxlength="200" placeholder="e
       const first = esc(record.name.split(/\s+/)[0]);
       const area = document.querySelector('#partner-apply-area');
       area.innerHTML = `<div class="success partner-apply-done" tabindex="-1"><div class="success-icon" aria-hidden="true">${icon('check')}</div><h2>Thank you, ${first}.</h2>${saved.token ? `<p>Your application has been sent to the Techouse solar team.</p><p><strong>Reference</strong><br><code>${esc(saved.id)}</code></p><p>We will call you on <strong>${esc(record.phone)}</strong> to talk it through.</p>` : `<p>Your demo application is saved in this browser. It has not been sent to Techouse.</p><p><strong>Demo reference</strong><br><code>${esc(saved.id)}</code></p><p>When applications go live, our solar team will call you on <strong>${esc(record.phone)}</strong> to talk it through.</p>`}<div class="partner-apply-done-links"><a class="button" href="#/partnership">Back to Be a partner ${icon('arrow_outward', 'arrow')}</a><a class="text-link" href="#/partnership" data-go-terms>Read the terms again</a></div></div>`;
-      document.querySelector('.partner-apply-hero h1').innerHTML = saved.token ? 'Application<br>sent.' : 'Application<br>saved.';
+      document.querySelector('.partner-apply-hero h1').innerHTML = saved.token
+        ? 'Application<br>sent.'
+        : 'Application<br>saved.';
       area.querySelector('.success').focus({ preventScroll: true });
       area.scrollIntoView({ block: 'start', behavior: 'instant' });
     });
   }
   const esc = (v = '') =>
-    String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    String(v).replace(
+      /[&<>"']/g,
+      (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    );
 
   return { page, applyPage, promo, mount, applyLink };
 })();

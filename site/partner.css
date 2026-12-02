@@ -24,7 +24,15 @@
 /* Shared metallic-gold action, matching the division cover button. */
 .partner-close-button,
 .partner-promo .button {
-  background: linear-gradient(115deg, #b98626 0%, #e6bf5c 21%, #fff0ad 41%, #dbad45 60%, #f5d77e 79%, #bd8a2c 100%);
+  background: linear-gradient(
+    115deg,
+    #b98626 0%,
+    #e6bf5c 21%,
+    #fff0ad 41%,
+    #dbad45 60%,
+    #f5d77e 79%,
+    #bd8a2c 100%
+  );
   background-size: 180% 100%;
   background-position: 0 50%;
   color: #211b0d;
@@ -487,7 +495,8 @@
 /* Close */
 .partner-close {
   background:
-    linear-gradient(180deg, #142b22f2, #142b22e6), url('assets/solar-story/daytime.jpg') center/cover no-repeat;
+    linear-gradient(180deg, #142b22f2, #142b22e6),
+    url('assets/solar-story/daytime.jpg') center/cover no-repeat;
   color: #fff;
   padding: clamp(96px, 12vw, 168px) var(--site-gutter, 24px);
   text-align: center;
@@ -778,7 +787,15 @@ body:has(> .back-to-top.is-visible) > .partner-float {
 }
 #header .banner-nav .partner-header-cta:hover,
 #header .banner-nav .partner-header-cta:focus-visible {
-  background: linear-gradient(115deg, #b98626 0%, #e6bf5c 21%, #fff0ad 41%, #dbad45 60%, #f5d77e 79%, #bd8a2c 100%);
+  background: linear-gradient(
+    115deg,
+    #b98626 0%,
+    #e6bf5c 21%,
+    #fff0ad 41%,
+    #dbad45 60%,
+    #f5d77e 79%,
+    #bd8a2c 100%
+  );
   background-size: 180% 100%;
   color: #211b0d;
   text-shadow: none;
@@ -1026,7 +1043,15 @@ body.partner-apply-page {
   height: 20px;
 }
 .partner-apply-submit {
-  background: linear-gradient(115deg, #b98626 0%, #e6bf5c 21%, #fff0ad 41%, #dbad45 60%, #f5d77e 79%, #bd8a2c 100%);
+  background: linear-gradient(
+    115deg,
+    #b98626 0%,
+    #e6bf5c 21%,
+    #fff0ad 41%,
+    #dbad45 60%,
+    #f5d77e 79%,
+    #bd8a2c 100%
+  );
   background-size: 180% 100%;
   color: #211b0d;
   border-color: #e6c46c;

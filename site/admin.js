@@ -15,7 +15,6 @@
     const value = await response.json();
     if (!response.ok) {
       if (response.status === 401 && path.startsWith('admin/')) {
-        $('#cms').hidden = true;
         $('#auth').hidden = false;
         $('#login').hidden = false;
         $('#mfa').hidden = true;
@@ -57,30 +56,7 @@
       busy(e.target, false);
     }
   });
-  // Sign-in appears instantly; the back office has no transition animations.
-  function animateAuth() {
-    return;
-    requestAnimationFrame(() => {
-      document.querySelectorAll('.auth-context, .auth-form-panel').forEach((el, index) => {
-        el.getAnimations().forEach((animation) => animation.cancel());
-        el.animate(
-          [
-            { opacity: 0, transform: 'translateY(10px)' },
-            { opacity: 1, transform: 'translateY(0)' },
-          ],
-          {
-            duration: 450,
-            delay: index * 60,
-            easing: 'cubic-bezier(.2,.7,.2,1)',
-            fill: 'backwards',
-          },
-        );
-      });
-    });
-  }
-  animateAuth();
   function authStage(stage, email = '') {
-    animateAuth();
     const mfa = stage !== 'login';
     $('#auth').dataset.step = stage;
     $('#auth-heading').textContent = mfa
@@ -230,10 +206,8 @@
       return;
     }
     $('#auth').hidden = true;
-    $('#cms').hidden = true;
     $('#logout').hidden = false;
     $('#account-security').hidden = false;
-    return;
   }
   for (const [id, path] of [
     ['change-password', 'auth/password'],

@@ -28,7 +28,8 @@ window.TechouseInsights = (() => {
   };
   // Partner applications (Be a partner page) share the inbox with project inquiries.
   const isPartner = (q) => q.topic === 'partnership';
-  const kind = (q) => (isPartner(q) ? 'Partner application' : divisionNames[q.division] || 'Project');
+  const kind = (q) =>
+    isPartner(q) ? 'Partner application' : divisionNames[q.division] || 'Project';
   const number = new Intl.NumberFormat('en-PH');
   const peso = new Intl.NumberFormat('en-PH', {
     style: 'currency',
@@ -58,7 +59,6 @@ window.TechouseInsights = (() => {
     const days = Math.round(hours / 24);
     return days < 7 ? `${days} d ago` : shortDate.format(time);
   }
-  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- Data ----------
   async function api(path, options = {}) {
@@ -810,6 +810,10 @@ window.TechouseInsights = (() => {
     const t = d.totals,
       p = d.previous;
     const events = Object.fromEntries(d.events.map((e) => [e.name, e]));
+    const maxChannelVisitors = d.channels.reduce(
+      (max, channel) => Math.max(max, channel.visitors),
+      1,
+    );
     const noTraffic = !t.views && !p.views;
     return `${
       noTraffic
@@ -822,7 +826,7 @@ window.TechouseInsights = (() => {
         ? `<table class="ix-table"><thead><tr><th scope="col">Source</th><th scope="col">Visitors</th><th scope="col">Inquiries</th><th scope="col">Rate</th></tr></thead><tbody>${d.channels
             .map(
               (c) =>
-                `<tr><th scope="row">${esc(c.name)}<small>${esc(channelHelp[c.name] || '')}</small></th><td><span class="ix-cell-bar" data-tone="visitors" style="--w:${((c.visitors / Math.max(...d.channels.map((x) => x.visitors), 1)) * 100).toFixed(1)}%"></span>${number.format(c.visitors)}</td><td>${number.format(c.inquiries)}</td><td>${c.visitors ? pct(c.inquiries, c.visitors) : 'N/A'}</td></tr>`,
+                `<tr><th scope="row">${esc(c.name)}<small>${esc(channelHelp[c.name] || '')}</small></th><td><span class="ix-cell-bar" data-tone="visitors" style="--w:${((c.visitors / maxChannelVisitors) * 100).toFixed(1)}%"></span>${number.format(c.visitors)}</td><td>${number.format(c.inquiries)}</td><td>${c.visitors ? pct(c.inquiries, c.visitors) : 'N/A'}</td></tr>`,
             )
             .join('')}</tbody></table>`
         : '<p class="ix-empty">No visits in this period.</p>',

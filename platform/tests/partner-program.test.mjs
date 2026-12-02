@@ -21,7 +21,11 @@ test('Partner page and application flow', async (t) => {
       const req = route.request();
       if (!req.url().startsWith(f.env.APP_ORIGIN)) return route.abort();
       const res = await worker.fetch(
-        new Request(req.url(), { method: req.method(), headers: await req.allHeaders(), ...(req.postDataBuffer() ? { body: req.postDataBuffer() } : {}) }),
+        new Request(req.url(), {
+          method: req.method(),
+          headers: await req.allHeaders(),
+          ...(req.postDataBuffer() ? { body: req.postDataBuffer() } : {}),
+        }),
         f.env,
       );
       await route.fulfill({
@@ -38,7 +42,10 @@ test('Partner page and application flow', async (t) => {
     await page.waitForFunction(
       () => document.querySelector('#partner-total').textContent === '₱300,000',
     );
-    assert.equal(await page.locator('#partner-sum').textContent(), '5% of 3 projects at ₱2,000,000');
+    assert.equal(
+      await page.locator('#partner-sum').textContent(),
+      '5% of 3 projects at ₱2,000,000',
+    );
     await page.locator('[data-slide-next]').click();
     assert.equal(await page.locator('[data-slide-number]').textContent(), '2');
     await page.locator('[data-slide-go="6"]').click();
@@ -73,14 +80,14 @@ test('Partner page and application flow', async (t) => {
     for (const box of await page.locator('.partner-agree input').all()) await box.check();
     await page.locator('.partner-apply-submit').click();
     await page.locator('.partner-apply-done').waitFor();
-    const saved = await page.evaluate(
-      () => JSON.parse(localStorage.getItem('techouse.sample.inquiries.v1')).at(-1),
+    const saved = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('techouse.sample.inquiries.v1')).at(-1),
     );
     assert.equal(saved.topic, 'partnership');
     assert.equal(saved.company, '');
     assert.match(saved.requirements, /Role: Electrician or contractor/);
     // On the hosted site the application also reaches the team's inbox.
-    const stored = f.db.prepare("SELECT topic, phone FROM inquiries WHERE id=?").get(saved.id);
+    const stored = f.db.prepare('SELECT topic, phone FROM inquiries WHERE id=?').get(saved.id);
     assert.equal(stored?.topic, 'partnership');
     assert.ok(saved.token);
 
