@@ -9,49 +9,49 @@ window.TechousePartner = (() => {
   const peso = (n) => '₱' + Math.round(n).toLocaleString('en-PH');
   const rate = 0.05;
 
-  // CONTENT: the partner journey. Photos are illustrative; see assets/solar-story/SOURCES.md.
+  // CONTENT: the partner journey. Illustrative images supplied by Techouse.
   const steps = [
     [
       'Apply',
       'Tell us who you are and who you know. It takes about five minutes.',
-      'solar-story/lower-bills.jpg',
-      'A bright home desk with a laptop',
+      'partner/apply.webp',
+      'A woman filling out an application on her phone',
     ],
     [
       'Meet our team',
       'We get to know you, talk through your network and answer your questions.',
-      'biglite-building-interior.webp',
-      'Office corridor in the Biglite building, Makati',
+      'partner/meet-team.webp',
+      'A prospective partner meeting the general manager',
     ],
     [
       'Get briefed',
       'Receive our pricing, warranty and product details so you can present them accurately.',
-      'solar-story/lesson-equipment.jpg',
-      'A solar inverter and battery mounted on a wall',
+      'partner/briefing.webp',
+      'The general manager reviewing solar materials with a partner',
     ],
     [
       'Sign the agreement',
       'Review the Solar Sales Agency Agreement together and sign before a notary.',
-      'solar-story/electricity-bill.jpg',
-      'Documents and a calculator on a desk',
+      'partner/agreement.webp',
+      'A partner signing the agreement at a table',
     ],
     [
       'Refer clients',
       'Introduce homes and businesses in your network to our solar team.',
-      'reference-projects/reference-residential-02.jpg',
-      'Aerial view of a house with rooftop solar panels',
+      'partner/referral.webp',
+      'A partner introducing a homeowner to a solar specialist',
     ],
     [
       'We deliver',
       'Techouse surveys, designs, installs and finances the system. The client pays in full.',
-      'reference-projects/reference-residential-04.jpg',
-      'Solar panels installed on a city rooftop',
+      'partner/installation.webp',
+      'Two installers fitting a rooftop solar panel',
     ],
     [
       'You get paid',
       'Your 5% arrives within 7 days of the client’s final payment.',
-      'solar-story/daytime.jpg',
-      'Rooftop solar panels at sunset',
+      'partner/payout.webp',
+      'A partner checking her phone at an outdoor table',
     ],
   ];
   const terms = [
@@ -118,7 +118,7 @@ window.TechousePartner = (() => {
   function page() {
     const arrow = icon('arrow_outward', 'arrow');
     return `<article class="division-experience partner-page">
-<section class="division-cover partner-cover"><img src="assets/reference-projects/reference-residential-01.jpg" alt="Solar panels on a house roof overlooking a Philippine city" fetchpriority="high" width="1440" height="948"><div class="cover-shade"></div><div class="cover-copy"><a href="#/" class="back-divisions">← Home</a><h1>Refer solar.<br>Earn 5%.</h1><p>Know a home or business ready for solar? Introduce them. We handle the rest.</p><a class="button" href="${applyLink}">${icon('handshake')}Become a partner</a></div></section>
+<section class="division-cover partner-cover"><img src="assets/partner/hero.webp" alt="A partner introducing a homeowner to a solar specialist outside a home with rooftop solar panels" fetchpriority="high" width="1800" height="1016"><div class="cover-shade"></div><div class="cover-copy"><a href="#/" class="back-divisions">← Home</a><h1>Refer solar.<br>Earn 5%.</h1><p>Know a home or business ready for solar? Introduce them. We handle the rest.</p><a class="button" href="${applyLink}">${icon('handshake')}Become a partner</a></div></section>
 <nav class="division-subnav partner-subnav" aria-label="Partner sections"><a href="#partner-earn" data-scroll="partner-earn">Earnings</a><a href="#partner-journey" data-scroll="partner-journey">How it works</a><a href="#partner-terms" data-scroll="partner-terms">The terms</a><a href="#partner-questions" data-scroll="partner-questions">Questions</a></nav>
 <div class="division-wrap partner-content">
 <section id="partner-earn" class="division-section partner-earn"><div class="section-heading"><h2>One introduction.<br>One clear payout.</h2><p>You earn 5% of every solar project you bring in, once the client has paid in full.</p></div>
