@@ -861,7 +861,8 @@ function render() {
       .querySelectorAll('#header a[href^="#/inquiry"], #footer a[href^="#/inquiry"]')
       .forEach((link) => link.remove());
   let html;
-  let title = 'Building what comes next';
+  const siteTitle = 'Techouse Construction';
+  let title = siteTitle;
   if (path === '/') html = window.TechouseBanner.html(divisions, elevatorArt, arrow);
   else if (path === '/divisions') {
     title = 'Our divisions';
@@ -982,7 +983,12 @@ function render() {
     if (form)
       form.elements.requirements.value = `I would like to discuss a ${params.get('project')} construction project.\n\nIntended use:\nApproximate floor area:\nAvailable plans:\nTarget schedule:\nBudget range:\n`;
   }
-  document.title = path.startsWith('/office') ? `${title} · Techouse` : `${title} — Techouse`;
+  document.title =
+    path === '/'
+      ? siteTitle
+      : path.startsWith('/office')
+        ? `${title} · Techouse`
+        : `${title} · ${siteTitle}`;
   window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   if (path.startsWith('/divisions/solar/products/')) window.TechouseCatalogue.revealBanner();
   if (/^\/divisions\/[a-z-]+\/projects\//.test(path))
