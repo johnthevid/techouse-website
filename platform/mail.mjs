@@ -1,9 +1,37 @@
-export const mailProviders = ['resend', 'postmark'];
+const providers = {
+  resend: {
+    key: 'RESEND_API_KEY',
+    url: 'https://api.resend.com/emails',
+    request: (key, from, to, subject, text, idempotencyKey) => ({
+      headers: {
+        Authorization: 'Bearer ' + key,
+        ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
+      },
+      body: { from, to: [to], subject, text },
+    }),
+  },
+  postmark: {
+    key: 'POSTMARK_API_KEY',
+    url: 'https://api.postmarkapp.com/email',
+    request: (key, from, to, subject, text) => ({
+      headers: { 'X-Postmark-Server-Token': key },
+      body: { From: from, To: to, Subject: subject, TextBody: text, MessageStream: 'outbound' },
+    }),
+  },
+  brevo: {
+    key: 'BREVO_API_KEY',
+    url: 'https://api.brevo.com/v3/smtp/email',
+    request: (key, from, to, subject, text) => ({
+      headers: { 'api-key': key },
+      body: { sender: { email: from }, to: [{ email: to }], subject, textContent: text },
+    }),
+  },
+};
+
+export const mailProviders = Object.keys(providers);
 
 export function mailReady(env, provider) {
-  return Boolean(
-    env.MAIL_FROM && (provider === 'resend' ? env.RESEND_API_KEY : env.POSTMARK_API_KEY),
-  );
+  return mailProviders.includes(provider) && Boolean(env.MAIL_FROM && env[providers[provider].key]);
 }
 
 export async function mailSettings(env, query) {
@@ -11,36 +39,15 @@ export async function mailSettings(env, query) {
 }
 
 export async function sendMail(env, provider, to, subject, text, idempotencyKey) {
-  if (!mailProviders.includes(provider) || !mailReady(env, provider))
-    throw new Error('Email provider is not configured.');
-  const resend = provider === 'resend';
-  const response = await fetch(
-    resend ? 'https://api.resend.com/emails' : 'https://api.postmarkapp.com/email',
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(resend
-          ? {
-              Authorization: 'Bearer ' + env.RESEND_API_KEY,
-              ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
-            }
-          : { 'X-Postmark-Server-Token': env.POSTMARK_API_KEY }),
-      },
-      body: JSON.stringify(
-        resend
-          ? { from: env.MAIL_FROM, to: [to], subject, text }
-          : {
-              From: env.MAIL_FROM,
-              To: to,
-              Subject: subject,
-              TextBody: text,
-              MessageStream: 'outbound',
-            },
-      ),
-      signal: AbortSignal.timeout(8000),
-    },
-  );
+  if (!mailReady(env, provider)) throw new Error('Email provider is not configured.');
+  const { key, url, request } = providers[provider];
+  const { headers, body } = request(env[key], env.MAIL_FROM, to, subject, text, idempotencyKey);
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(8000),
+  });
   if (!response.ok) throw new Error('Email provider rejected delivery.');
 }
 

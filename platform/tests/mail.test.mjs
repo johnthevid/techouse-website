@@ -77,3 +77,35 @@ test('admin mail settings, test digest, daily deduplication and MFA-preserving p
   assert.equal(messages.at(-1).subject, 'New Techouse sign-in');
   assert.deepEqual(messages.at(-1).to, [credentials.email]);
 });
+
+test('back office can select Brevo and send a transactional test email', async (t) => {
+  const f = await fixture(t);
+  await f.login();
+  Object.assign(f.env, { MAIL_FROM: 'alerts@example.test', BREVO_API_KEY: 'fixture-key' });
+  const provider = await f.request('/api/admin/mail');
+  assert.equal(provider.value.ready.brevo, true);
+  assert.equal(
+    (
+      await f.request('/api/admin/mail', 'PUT', {
+        provider: 'brevo',
+        recipient: 'office@example.test',
+        password: credentials.password,
+      })
+    ).status,
+    200,
+  );
+
+  const send = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://api.brevo.com/v3/smtp/email');
+    assert.equal(options.headers['api-key'], 'fixture-key');
+    assert.deepEqual(JSON.parse(options.body), {
+      sender: { email: 'alerts@example.test' },
+      to: [{ email: 'office@example.test' }],
+      subject: 'Techouse test inquiry digest',
+      textContent: `This is a test email. No inquiry record was created.\n${new URL('/office.html#/office/inquiries', f.env.APP_ORIGIN)}`,
+    });
+    return new Response('{}', { status: 201 });
+  });
+  assert.equal((await f.request('/api/admin/mail/test', 'POST', {})).status, 200);
+  assert.equal(send.mock.callCount(), 1);
+});
