@@ -118,3 +118,32 @@
     right: 10px;
   }
 }
+
+.solar-address-selects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.solar-address-selects label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+}
+.solar-address-selects select {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  font: inherit;
+}
+.solar-location:has(input[name='location'][hidden]) .solar-address-hint.solar-location-default-hint {
+  display: none;
+}
+
+#solar-start .solar-address-selects select {
+  padding: 8px;
+  border: 1px solid #a7b4aa;
+  border-radius: 0;
+  background: #fff;
+  color: inherit;
+}

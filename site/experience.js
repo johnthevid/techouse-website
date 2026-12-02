@@ -396,7 +396,14 @@ window.TechouseExperience = (() => {
     const defaultHint =
       'Choose a suggested city or municipality, or enter your location if it is not listed.';
     hint.textContent = defaultHint;
-    input.closest('label').append(hint);
+    const locationField = input.closest('.solar-location');
+    locationField.append(hint);
+    let places;
+    const loadPlaces = () =>
+      (places ||= fetch('assets/data/ph-places.json')
+        .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
+        .catch(() => (places = null)));
+    let syncLocationControls = () => {};
     // USE MY LOCATION: the browser's position is matched on this device against about 4,400
     // Philippine places (assets/data/ph-places.json, GeoNames) to name the municipality and province.
     // The coordinates are never stored or sent anywhere; the visitor can edit the result.
@@ -416,11 +423,6 @@ window.TechouseExperience = (() => {
           Math.cos(lat * rad) * Math.cos(a * rad) * Math.sin(((b - lon) * rad) / 2) ** 2;
         return 12742 * Math.asin(Math.sqrt(h));
       };
-      let places;
-      const loadPlaces = () =>
-        (places ||= fetch('assets/data/ph-places.json')
-          .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
-          .catch(() => (places = null)));
       async function nearestPlace(lat, lon) {
         const data = await loadPlaces();
         if (data) {
@@ -466,6 +468,7 @@ window.TechouseExperience = (() => {
               return;
             }
             input.value = match.name;
+            syncLocationControls();
             input.dispatchEvent(new Event('input', { bubbles: true }));
             input.dispatchEvent(new Event('change', { bubbles: true }));
             done(
@@ -485,6 +488,55 @@ window.TechouseExperience = (() => {
         if (e.isTrusted) hint.textContent = defaultHint;
       });
     }
+    loadPlaces().then((data) => {
+      if (!data || !input.isConnected) return;
+      const byArea = new Map();
+      for (const [town, area] of data.municipalities) {
+        if (!town || !area) continue;
+        if (!byArea.has(area)) byArea.set(area, new Set());
+        byArea.get(area).add(town);
+      }
+      const sorted = (values) => [...values].sort((a, b) => a.localeCompare(b, 'en-PH'));
+      const controls = document.createElement('div');
+      controls.className = 'solar-address-selects';
+      controls.innerHTML = `<label>Province or Metro Manila<select data-address-area></select></label>
+        <label>City or municipality<select data-address-town disabled></select></label>`;
+      const area = controls.querySelector('[data-address-area]');
+      const town = controls.querySelector('[data-address-town]');
+      const manual = '__manual__';
+      area.add(new Option('Select an area', ''));
+      for (const name of sorted(byArea.keys())) area.add(new Option(name, name));
+      area.add(new Option('Enter location manually', manual));
+      const updateTowns = () => {
+        const towns = byArea.get(area.value);
+        town.replaceChildren(new Option(towns ? 'Select a city or municipality' : 'Select an area first', ''));
+        for (const name of sorted(towns || [])) town.add(new Option(name, name));
+        town.disabled = !towns;
+        input.hidden = area.value !== manual;
+      };
+      syncLocationControls = () => {
+        const value = input.value.trim();
+        const [name, region] = value.split(/\s*·\s*/);
+        const match = region && byArea.get(region)?.has(name);
+        area.value = match ? region : byArea.has(value) ? value : value ? manual : '';
+        updateTowns();
+        if (match) town.value = name;
+      };
+      const saveAddress = () => {
+        input.value = town.value ? `${town.value} · ${area.value}` : area.value === manual ? '' : area.value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+      area.addEventListener('change', () => {
+        updateTowns();
+        saveAddress();
+        if (area.value === manual) input.focus();
+      });
+      town.addEventListener('change', saveAddress);
+      locationField.insertBefore(controls, locationField.querySelector('.solar-location-row') || input);
+      hint.classList.add('solar-address-hint');
+      syncLocationControls();
+    });
     const steps = [...form.querySelectorAll('fieldset')];
     let step = 0;
     const layout = document.createElement('div');
