@@ -391,6 +391,7 @@ window.TechouseExperience = (() => {
     input.after(list);
     const hint = document.createElement('small');
     hint.id = 'location-suggestions-note';
+    hint.classList.add('solar-location-default-hint');
     hint.setAttribute('aria-live', 'polite');
     const defaultHint =
       'Choose a suggested city or municipality, or enter your location if it is not listed.';
@@ -452,6 +453,7 @@ window.TechouseExperience = (() => {
         const done = (message) => {
           locate.disabled = false;
           locate.querySelector('span').textContent = 'Use my location';
+          hint.classList.remove('solar-location-default-hint');
           hint.textContent = message;
         };
         navigator.geolocation.getCurrentPosition(
