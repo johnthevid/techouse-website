@@ -44,6 +44,20 @@ test('Three-step solar planner preserves selections, calculation and responsive 
       ),
     );
     assert.equal(await page.locator('#estimator').isVisible(), false);
+    const area = page.locator('[data-address-area]');
+    const town = page.locator('[data-address-town]');
+    const address = page.locator('#solar-discovery [name="location"]');
+    await area.waitFor();
+    assert.equal(await town.isDisabled(), true);
+    await area.selectOption('Metro Manila');
+    await town.selectOption('Quezon City');
+    assert.equal(await address.inputValue(), 'Quezon City · Metro Manila');
+    await area.selectOption('Rizal');
+    assert.equal(await town.inputValue(), '');
+    assert.equal(await town.locator('option[value="Quezon City"]').count(), 0);
+    await area.selectOption({ label: 'Enter location manually' });
+    await address.fill('My property location');
+    assert.equal(await address.inputValue(), 'My property location');
     await page.locator('#solar-discovery input[value="Commercial"]').check();
     await page.locator('[data-next]').click();
     assert.equal(await page.locator('#estimator').isVisible(), true);
