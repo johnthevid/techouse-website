@@ -285,6 +285,12 @@ test('elevator page: types and services share one tabbed section, brands close i
     const show = page.locator(`[data-ev-slides="${id}"]`);
     assert.equal(await show.isVisible(), true);
     assert.equal(await show.locator('[data-slide]').count(), count);
+    assert.equal(await show.locator('.ev-slide-photo').count(), count);
+    for (let i = 0; i < count; i++) {
+      await show.locator(`[data-slide-go="${i}"]`).click();
+      await show.locator(`[data-slide-art="${i}"] img`).evaluate((img) => img.decode());
+    }
+    await show.locator('[data-slide-go="0"]').click();
     await show.locator('[data-slide-next]').click();
     assert.equal(await show.locator('[data-slide-number]').textContent(), '2');
     await show.locator(`[data-slide-go="${count - 1}"]`).click();
@@ -295,8 +301,6 @@ test('elevator page: types and services share one tabbed section, brands close i
   await servicesTab.focus();
   await page.keyboard.press('ArrowLeft');
   assert.equal(await typesTab.getAttribute('aria-selected'), 'true');
-  // Without uploaded photos, each type shows its drawing.
-  assert.equal(await page.locator('[data-ev-slides="types"] .ev-slide-photo').count(), 0);
   // Brands sit at the bottom of the section.
   assert.deepEqual(await page.locator('#elevator-range .ev-brand-name').allTextContents(), [
     'Hitachi',
@@ -311,7 +315,7 @@ test('elevator page: types and services share one tabbed section, brands close i
   assert.deepEqual(errors, []);
 });
 
-test('elevator photos: staff upload one per type and it replaces the drawing', async (t) => {
+test('elevator photos: staff upload one per type and it replaces the default photo', async (t) => {
   const f = await fixture(t);
   await f.login();
   const png =
@@ -344,7 +348,10 @@ test('elevator photos: staff upload one per type and it replaces the drawing', a
   const photo = page.locator('[data-ev-slides="types"] [data-slide-art="2"] img.ev-slide-photo');
   assert.equal(await photo.count(), 1);
   assert.equal(await photo.getAttribute('alt'), 'Hospital bed elevator');
-  assert.equal(await page.locator('[data-ev-slides="types"] [data-slide-art="0"] svg').count(), 1);
+  assert.equal(
+    await page.locator('[data-ev-slides="types"] [data-slide-art="0"] img').getAttribute('src'),
+    'assets/elevator-photos/passenger.webp',
+  );
   // An uploaded brand logo replaces the name; the others keep their names.
   assert.equal(await page.locator('#elevator-brands img.ev-brand-logo[alt="EPSS"]').count(), 1);
   assert.deepEqual(await page.locator('#elevator-brands .ev-brand-name').allTextContents(), [
@@ -373,7 +380,7 @@ test('elevator photos: staff upload one per type and it replaces the drawing', a
   );
   assert.match(
     await page.locator('[data-photo-select="elevator-home"]').textContent(),
-    /Drawing shown/,
+    /Default photo/,
   );
   await page.locator('[data-photo-select="brand-hitachi"]').click();
   assert.equal(await page.locator('[data-photo-editor="brand-hitachi"]').isVisible(), true);

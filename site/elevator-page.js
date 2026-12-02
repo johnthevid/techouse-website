@@ -615,47 +615,40 @@ window.TechouseElevators = (() => {
       title: 'Passenger',
       text: 'Offices, condominiums and malls. Sized for the number of people riding at the busiest hour.',
       meta: 'Typical car 1.35 × 1.4 m · 800 kg · 10 people',
-      visual: plan('passenger'),
     },
     {
       type: 'home',
       title: 'Home',
       text: 'A compact elevator for a house, quiet enough for every day, with room for a wheelchair.',
       meta: 'Typical car 1.0 × 1.25 m',
-      visual: plan('home'),
     },
     {
       type: 'bed',
       title: 'Hospital bed',
       text: 'A deep car that fits a bed, the patient and the staff beside them.',
       meta: 'Typical car 1.4 × 2.4 m · 1,600 kg',
-      visual: plan('bed'),
     },
     {
       type: 'cargo',
       title: 'Cargo',
       text: 'Built for weight: pallets, trolleys and stock, with tougher floors and wider doors.',
       meta: 'Typical car 1.5 × 2.7 m · 2,000 kg or more',
-      visual: plan('cargo'),
     },
     {
       type: 'panoramic',
       title: 'Panoramic',
       text: 'Glass walls that turn the ride into a view, for lobbies, atriums and building facades.',
       meta: 'Typical car 1.1 × 1.4 m · 630 kg',
-      visual: plan('panoramic'),
     },
     {
       type: 'escalator',
       title: 'Escalators',
       text: 'Keep crowds moving between floors in malls, stations and airports.',
-      visual: plan('escalator'),
     },
     {
       type: 'walkway',
       title: 'Moving walkways',
       text: 'Flat or gently sloped, for long walks and trolleys in terminals and supermarkets.',
-      visual: plan('walkway'),
     },
   ];
   const start = (service, label) =>
@@ -664,45 +657,25 @@ window.TechouseElevators = (() => {
     {
       title: 'New installation',
       text: 'We size the elevator, check the shaft, install, test and hand it over. Every car has layered safety: a speed governor, safety gear that grips the rails, and buffers in the pit.',
-      visual: shaft({
-        room: 'with',
-        on: ['machine', 'controller', 'ropes', 'car', 'rails', 'doors', 'buffers'],
-        labels: true,
-        title: 'Elevator shaft: a new installation covers every part',
-      }),
+      ...slidePhoto('assets/elevator-photos/installation.webp'),
       action: start('install', 'Plan a new elevator'),
     },
     {
       title: 'Maintenance and repair',
       text: 'Visits every month or two replace worn parts before they fail. Already stopped? We repair any major brand. Elevators built from unbranded parts we inspect first.',
-      visual: shaft({
-        room: 'with',
-        on: ['ropes', 'machine', 'doors', 'buffers'],
-        labels: true,
-        title: 'Elevator shaft: maintenance checks the ropes, machine, doors and buffers',
-      }),
+      ...slidePhoto('assets/elevator-photos/maintenance.webp'),
       action: start('maintenance', 'Book maintenance or a repair'),
     },
     {
       title: 'Modernisation and replacement',
       text: 'With care an elevator lasts about 25 years. Then a new motor, controls and car interior give it a second life, or we replace it in the same shaft.',
-      visual: shaft({
-        room: 'with',
-        on: ['controller', 'machine', 'car'],
-        labels: true,
-        title: 'Elevator shaft: modernisation renews the controls, machine and car',
-      }),
+      ...slidePhoto('assets/elevator-photos/modernisation.webp'),
       action: start('modernisation', 'Plan a modernisation'),
     },
     {
       title: 'Parts and components',
       text: 'Control boards, door operators, buttons and small electrical parts that are hard to find in the Philippines, for any brand, even if we didn’t install it. Many arrive in as little as 7 days.',
-      visual: shaft({
-        room: 'with',
-        on: ['controller', 'doors'],
-        labels: true,
-        title: 'Elevator shaft: parts such as control boards and door operators',
-      }),
+      ...slidePhoto('assets/elevator-photos/parts.webp'),
       action: start('parts', 'Request a part'),
     },
   ];
@@ -724,17 +697,27 @@ window.TechouseElevators = (() => {
     },
   ];
 
-  // A type shows the photo staff uploaded (Website customizer > Elevator photos), else its drawing.
+  // The slide title already identifies each photo for assistive technology.
+  function slidePhoto(src, alt = '') {
+    return {
+      photo: true,
+      visual: `<img class="ev-slide-photo" src="${esc(src)}" alt="${esc(alt)}" loading="lazy">`,
+    };
+  }
+
+  // Staff uploads take precedence over the bundled photos.
   const withPhotos = (types) =>
     types.map((item) => {
       const src = window.TechouseContent?.snapshot().images['elevator-' + item.type];
-      return src
-        ? {
-            ...item,
-            photo: true,
-            visual: `<img class="ev-slide-photo" src="${esc(window.TechouseContent.imageURL(src))}" alt="${esc(item.title)} elevator" loading="lazy">`,
-          }
-        : item;
+      return {
+        ...item,
+        ...slidePhoto(
+          src ? window.TechouseContent.imageURL(src) : `assets/elevator-photos/${item.type}.webp`,
+          item.type === 'escalator' || item.type === 'walkway'
+            ? item.title
+            : item.title + ' elevator',
+        ),
+      };
     });
   // A brand shows the logo staff uploaded (supplied by the manufacturer), else its name.
   const logo = (b) => {
