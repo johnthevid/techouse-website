@@ -169,7 +169,9 @@ window.TechouseContent = (() => {
   function photoPicker() {
     const slot = (key, label, kind) => {
       const empty =
-        kind === 'logo' ? 'assets/placeholders/no-logo.svg' : 'assets/placeholders/no-photo.svg';
+        kind === 'logo'
+          ? 'assets/placeholders/no-logo.svg'
+          : `assets/elevator-photos/${key.slice('elevator-'.length)}.webp`;
       const src = data.images[key] ? imageURL(data.images[key]) : empty;
       return { key, label, kind, empty, src, set: Boolean(data.images[key]) };
     };
@@ -184,7 +186,7 @@ window.TechouseContent = (() => {
           : 'Your photo'
         : s.kind === 'logo'
           ? 'Name shown'
-          : 'Drawing shown';
+          : 'Default photo';
     const row = (s, i) =>
       `<button type="button" class="photo-pick" data-photo-select="${s.key}" aria-pressed="${!i}"><img src="${escape(s.src)}" alt="" data-photo-thumb class="${s.kind === 'logo' ? 'is-logo' : ''}"><span><strong>${s.label}</strong><small data-photo-status>${status(s)}</small></span></button>`;
     const list = (kind, heading) =>
@@ -192,7 +194,7 @@ window.TechouseContent = (() => {
         .map((s, i) => (s.kind === kind ? row(s, i) : ''))
         .join('')}</div></div>`;
     const editor = (s, i) =>
-      `<div class="content-field photo-editor${s.kind === 'logo' ? ' photo-editor-logo' : ''}" data-photo-editor="${s.key}"${i ? ' hidden' : ''}><label for="banner-upload-${s.key}">${s.label} ${s.kind === 'logo' ? 'logo' : 'elevator photo'}</label><img class="upload-preview${s.kind === 'logo' ? ' upload-preview-logo' : ''}" src="${escape(s.src)}" data-default-image="${s.empty}" alt="${s.label} ${s.kind} preview"><input id="banner-upload-${s.key}" type="file" accept="${s.kind === 'logo' ? 'image/png,image/webp,image/jpeg' : 'image/jpeg,image/png,image/webp'}" data-banner-upload="${s.key}" data-max-size="${s.kind === 'logo' ? 600 : 1000}"${s.kind === 'logo' ? ' data-format="png"' : ''}><small class="photo-editor-hint">${s.kind === 'logo' ? 'Use the logo file the manufacturer supplied. PNG with a transparent background works best.' : 'A landscape photo of this kind of elevator, ideally one of your own installations.'}</small><label class="restore-image"><input type="checkbox" name="remove-${s.key}"> ${s.kind === 'logo' ? 'Remove logo (show the name)' : 'Remove photo (show the drawing)'}</label></div>`;
+      `<div class="content-field photo-editor${s.kind === 'logo' ? ' photo-editor-logo' : ''}" data-photo-editor="${s.key}"${i ? ' hidden' : ''}><label for="banner-upload-${s.key}">${s.label} ${s.kind === 'logo' ? 'logo' : 'elevator photo'}</label><img class="upload-preview${s.kind === 'logo' ? ' upload-preview-logo' : ''}" src="${escape(s.src)}" data-default-image="${s.empty}" alt="${s.label} ${s.kind} preview"><input id="banner-upload-${s.key}" type="file" accept="${s.kind === 'logo' ? 'image/png,image/webp,image/jpeg' : 'image/jpeg,image/png,image/webp'}" data-banner-upload="${s.key}" data-max-size="${s.kind === 'logo' ? 600 : 1000}"${s.kind === 'logo' ? ' data-format="png"' : ''}><small class="photo-editor-hint">${s.kind === 'logo' ? 'Use the logo file the manufacturer supplied. PNG with a transparent background works best.' : 'A landscape photo of this kind of elevator, ideally one of your own installations.'}</small><label class="restore-image"><input type="checkbox" name="remove-${s.key}"> ${s.kind === 'logo' ? 'Remove logo (show the name)' : 'Remove upload (show the default photo)'}</label></div>`;
     return `<div class="photo-picker" data-photo-picker>${list('photo', 'Elevator types')}${list('logo', 'Brand logos')}<div class="photo-picker-editor">${slots.map(editor).join('')}</div></div>`;
   }
   // Division pages staff have closed for now. The division stays on the homepage, in menus and in

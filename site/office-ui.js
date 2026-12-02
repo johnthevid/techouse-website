@@ -176,7 +176,7 @@ window.TechouseOfficeUI = (() => {
           : 'Your photo'
         : logo
           ? 'Name shown'
-          : 'Drawing shown';
+          : 'Default photo';
       button.classList.toggle('is-set', Boolean(src));
     }
   }
