@@ -92,6 +92,12 @@
 }
 
 @media (max-width: 600px) {
+  #solar-start #solar-discovery .solar-location > small:first-of-type,
+  #solar-start #solar-discovery .solar-location-default-hint,
+  #solar-start #solar-bill-note {
+    display: none;
+  }
+
   #solar-start > .section-heading {
     margin-bottom: 18px;
   }

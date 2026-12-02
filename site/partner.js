@@ -24,16 +24,16 @@ window.TechousePartner = (() => {
       'Office corridor in the Biglite building, Makati',
     ],
     [
-      'Sign the agreement',
-      'Review the Solar Sales Agency Agreement together and sign before a notary.',
-      'solar-story/electricity-bill.jpg',
-      'Documents and a calculator on a desk',
-    ],
-    [
       'Get briefed',
       'Receive our pricing, warranty and product details so you can present them accurately.',
       'solar-story/lesson-equipment.jpg',
       'A solar inverter and battery mounted on a wall',
+    ],
+    [
+      'Sign the agreement',
+      'Review the Solar Sales Agency Agreement together and sign before a notary.',
+      'solar-story/electricity-bill.jpg',
+      'Documents and a calculator on a desk',
     ],
     [
       'Refer clients',
