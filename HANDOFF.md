@@ -1,5 +1,9 @@
 # Current handoff
 
+## Account security layout
+
+Grouped the four settings into Sign-in and recovery and Inquiry email. Desktop rows pair explanations with their forms, and mobile stacks each form beneath its explanation. Clarified which actions sign staff out and kept the authenticator recovery-code warning beside the removal instructions. The Impeccable layout scan reported no findings. Eight focused checks passed, including the signed-in Chromium flow, and desktop and mobile captures were reviewed. Local on main, pending release. No database migration is needed for this layout change.
+
 ## Back-office quote verification setting
 
 Added a password-confirmed setting under Account security. Migration 0007 stores the switch and migration 0006 supplies the codes table. The saved choice takes precedence over the Worker environment flag. The test sender cannot enable public verification. Local change, pending release.
