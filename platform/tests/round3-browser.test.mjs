@@ -725,7 +725,17 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   await page.goto(f.env.APP_ORIGIN + '/admin#security');
   await page.waitForSelector('#account-security');
   await page.setViewportSize({ width: 1440, height: 1100 });
-  assert.equal(await page.locator('.account-security-group > .security-panel').count(), 4);
+  const settings = page.getByRole('tablist', { name: 'Account security settings' });
+  assert.equal(await settings.getByRole('tab').count(), 4);
+  await settings.getByRole('tab', { name: 'Password', exact: true }).press('ArrowRight');
+  await page.getByRole('tabpanel', { name: 'Authenticator' }).waitFor();
+  await settings.getByRole('tab', { name: 'Email notifications' }).click();
+  await page.getByRole('tabpanel', { name: 'Email notifications' }).waitFor();
+  await settings.getByRole('tab', { name: 'Email notifications' }).press('End');
+  await page.getByRole('tabpanel', { name: 'Quote verification' }).waitFor();
+  assert.equal(await page.getByRole('tabpanel').count(), 1);
+  await settings.getByRole('tab', { name: 'Quote verification' }).press('Home');
+  await page.getByRole('tabpanel', { name: 'Password' }).waitFor();
   assert.equal(await page.locator('#change-password input').count(), 4);
   await page.screenshot({ path: '/tmp/techouse-account-security-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
