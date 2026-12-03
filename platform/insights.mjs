@@ -1,3 +1,4 @@
+import { consumeInquiryProof, emailInquiryTicket, inquiryEmailRequired } from './inquiry-email.mjs';
 /** Visitor analytics and stored inquiries.
  * Privacy: no cookies, no IP addresses. A visitor is a salted hash of the day, network address
  * and browser, so the same person counts once a day and cannot be followed across days.
@@ -337,7 +338,6 @@ export async function insightsRoute(request, env, path, tools) {
       fail(400, 'Add a mobile number so the team can call you.');
     if (record.phone && !/^[+\d][\d\s()\-.]{5,34}$/.test(record.phone))
       fail(400, 'Enter a valid mobile number, or leave it blank.');
-    await rate(env, 'inquiry-contact:' + (record.email || record.phone).toLowerCase(), 4, 3600);
     const sector = ['residential', 'commercial', 'industrial'].includes(input.solarSector)
       ? input.solarSector
       : '';
@@ -362,6 +362,10 @@ export async function insightsRoute(request, env, path, tools) {
         },
         201,
       );
+    const verifyEmail = topic === 'project' && inquiryEmailRequired(env);
+    if (verifyEmail && !(await consumeInquiryProof(env, query, record.email, input.emailProof)))
+      fail(403, 'Verify your email before sending this inquiry.');
+    await rate(env, 'inquiry-contact:' + (record.email || record.phone).toLowerCase(), 4, 3600);
     const source = attribution(input.attribution, ownHost);
     // The visitor's browser keeps this token so it alone can add a site-visit preference later.
     const token = crypto.randomUUID().replaceAll('-', '');
@@ -408,7 +412,10 @@ export async function insightsRoute(request, env, path, tools) {
         id,
         JSON.stringify(details),
       ).run();
-    return json({ id, token, createdAt: new Date(now).toISOString() }, 201);
+    const ticketEmailed = verifyEmail
+      ? await emailInquiryTicket(env, query, record.email, id, record.division)
+      : undefined;
+    return json({ id, token, createdAt: new Date(now).toISOString(), ticketEmailed }, 201);
   }
 
   if (path === '/api/inquiries/visit' && method === 'POST') {

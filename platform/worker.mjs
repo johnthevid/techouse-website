@@ -5,6 +5,7 @@ import { scrypt } from 'node:crypto';
 import { validateProducts } from './products.mjs';
 import { insightsRoute, pruneInsights } from './insights.mjs';
 import { mailProviders, mailReady, mailSettings, sendMail, sendInquiryDigest } from './mail.mjs';
+import { inquiryEmailRequired, inquiryEmailRoute } from './inquiry-email.mjs';
 const encoder = new TextEncoder();
 const json = (body, status = 200, headers = {}) =>
   new Response(JSON.stringify(body), {
@@ -426,10 +427,21 @@ async function route(request, env, context) {
     fail(503, 'Server security configuration is incomplete.');
   if (request.method === 'OPTIONS') return new Response(null, { status: 405 });
   if (path.startsWith('/api/') && !['GET', 'HEAD'].includes(request.method)) origin(request, env);
+  if (
+    request.method === 'POST' &&
+    ['/api/inquiry/otp/send', '/api/inquiry/otp/verify'].includes(path)
+  )
+    return inquiryEmailRoute(request, env, path.split('/').at(-1), {
+      query,
+      rate,
+      body,
+      fail,
+      json,
+    });
   if (path === '/api/bootstrap.js' && request.method === 'GET') {
     const { content } = await getContent(env, true);
     return new Response(
-      `window.TechouseBoot=${JSON.stringify(content).replace(/</g, '\\u003c')};`,
+      `window.TechouseBoot=${JSON.stringify(content).replace(/</g, '\\u003c')};window.TechouseInquiryOtp=${inquiryEmailRequired(env)};`,
       { headers: { 'Content-Type': 'application/javascript' } },
     );
   }
@@ -923,6 +935,8 @@ export default {
     await query(env, 'DELETE FROM limits WHERE expires<?', now).run();
     await query(env, 'DELETE FROM audit WHERE time<?', now - 90 * 86400000).run();
     await pruneInsights(env, query, now);
+    if (inquiryEmailRequired(env))
+      await query(env, 'DELETE FROM inquiry_email_codes WHERE expires<=?', now).run();
     if (env.MAIL_FROM) {
       await query(env, 'DELETE FROM password_resets WHERE expires<?', now).run();
       await sendInquiryDigest(env, query, event?.scheduledTime ?? now);

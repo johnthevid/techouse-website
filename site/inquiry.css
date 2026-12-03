@@ -1310,3 +1310,23 @@ html.inquiry-prompt-open {
     0% calc(100% - 8px)
   );
 }
+
+.inquiry-email-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.inquiry-email-row input {
+  min-width: 0;
+}
+
+.inquiry-email-row button {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+[data-inquiry-code-field] {
+  margin-top: 12px;
+}

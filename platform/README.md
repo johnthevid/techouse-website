@@ -101,3 +101,9 @@ In the back office, open **Account security → Email notifications**. Select Re
 The existing noon Philippine-time schedule sends a count and back-office link when the preceding Philippine calendar day has new non-spam inquiries. Account emails go to the employee’s sign-in email. A password reset link expires after 30 minutes, preserves the authenticator, and ends existing sessions. Keep the existing one-time invitation flow for accounts whose authenticator enrollment is still pending.
 
 For staff-only deployments, restrict the sign-in and office paths with an employee allowlist at the edge. If sign-in must remain public, consider a bot challenge on the login and forgot-password endpoints alongside the current per-account and network limits and TOTP.
+
+### Quote request email verification
+
+Apply migration `0006.sql` before setting `INQUIRY_OTP_ENABLED=true` on the production Worker. Enable it once the selected provider can send to external addresses from the verified `MAIL_FROM` sender. Resend's onboarding sender is limited to the account's signup inbox. Keep the setting in the deployment configuration if it should persist across Git builds.
+
+After enabling it, verify a quote email and submit one test inquiry on Solar and one on another division. Confirm the ticket email contains the same reference shown on-site. The code expires in ten minutes and the verified address can be used for one inquiry within 30 minutes. Partner applications use their existing flow. A ticket delivery error leaves the inquiry saved and shows the reference on the page.
