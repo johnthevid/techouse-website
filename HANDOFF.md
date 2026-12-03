@@ -1,5 +1,9 @@
 # Current handoff
 
+## Account security tabs
+
+Password, Authenticator, Email notifications, and Quote verification are visible as tabs above one active form. Tabs wrap to two columns on narrow screens and support arrow keys, Home, and End. The signed-in browser flow and asset-version checks passed. Verified all four panels from 320px through 1440px. This update is local on main and pending release.
+
 ## Account security layout
 
 Grouped the four settings into Sign-in and recovery and Inquiry email. Desktop rows pair explanations with their forms, and mobile stacks each form beneath its explanation. Clarified which actions sign staff out and kept the authenticator recovery-code warning beside the removal instructions. The Impeccable layout scan reported no findings. Eight focused checks passed, including the signed-in Chromium flow, and desktop and mobile captures were reviewed. Local on main, pending release. No database migration is needed for this layout change.

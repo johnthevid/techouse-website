@@ -1,6 +1,35 @@
 /** Protected CMS client: no credentials or session tokens are written to browser storage. */
 (() => {
   const $ = (s) => document.querySelector(s);
+  const securityTabList = $('.account-security-tabs');
+  const securityTabs = [...securityTabList.querySelectorAll('[role="tab"]')];
+  function selectSecurityTab(selectedTab) {
+    for (const tab of securityTabs) {
+      const selected = tab === selectedTab;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
+    }
+  }
+  securityTabList.addEventListener('click', (event) => {
+    const tab = event.target.closest('[role="tab"]');
+    if (tab) selectSecurityTab(tab);
+  });
+  securityTabList.addEventListener('keydown', (event) => {
+    const index = securityTabs.indexOf(event.target);
+    const offset = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (index === -1 || (!offset && event.key !== 'Home' && event.key !== 'End')) return;
+    event.preventDefault();
+    const last = securityTabs.length - 1;
+    const next =
+      event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? last
+          : (index + offset + last + 1) % (last + 1);
+    selectSecurityTab(securityTabs[next]);
+    securityTabs[next].focus();
+  });
   let csrf = '';
   const notice = (s) => ($('#notice').textContent = s);
   async function api(path, options = {}) {
