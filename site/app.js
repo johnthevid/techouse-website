@@ -673,6 +673,137 @@ window.TechouseInquiries = {
     return q;
   },
 };
+const inquiryEmailChecks = new WeakMap();
+
+function mountInquiryEmailCheck(form) {
+  if (!form || !window.TechousePlatformMode || !window.TechouseInquiryOtp) return;
+  const email = form.elements.email;
+  const submit = form.querySelector('[type="submit"]');
+  const emailRow = document.createElement('div');
+  emailRow.className = 'inquiry-email-row';
+  email.before(emailRow);
+  emailRow.append(email);
+  emailRow.insertAdjacentHTML(
+    'beforeend',
+    '<button class="button outline" type="button" data-send-email-code>Send code</button>',
+  );
+  emailRow.insertAdjacentHTML(
+    'afterend',
+    `
+    <div data-inquiry-code-field hidden>
+      <label for="inquiry-email-code">Six-digit email code</label>
+      <div class="inquiry-email-row">
+        <input id="inquiry-email-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-describedby="inquiry-email-status">
+        <button class="button outline" type="button" data-verify-email-code>Verify email</button>
+      </div>
+    </div>
+    <p class="form-note" id="inquiry-email-status" role="status">Verify your email to send the inquiry and receive your ticket.</p>`,
+  );
+  const send = form.querySelector('[data-send-email-code]');
+  const verify = form.querySelector('[data-verify-email-code]');
+  const codeField = form.querySelector('[data-inquiry-code-field]');
+  const code = form.querySelector('#inquiry-email-code');
+  const status = form.querySelector('#inquiry-email-status');
+  let challenge = '';
+  let proof = '';
+  let verifiedAddress = '';
+  let busy = false;
+  const address = () => email.value.trim().toLowerCase();
+  const sync = () => {
+    submit.disabled = busy || !proof || verifiedAddress !== address();
+    send.disabled = busy;
+    verify.disabled = busy;
+    email.readOnly = busy;
+  };
+  const reset = (message) => {
+    challenge = proof = verifiedAddress = '';
+    code.value = '';
+    codeField.hidden = true;
+    send.textContent = 'Send code';
+    status.textContent = message;
+    sync();
+  };
+  async function request(action, payload) {
+    busy = true;
+    sync();
+    try {
+      const response = await fetch('/api/inquiry/otp/' + action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      return result;
+    } catch (error) {
+      status.textContent =
+        error instanceof TypeError
+          ? 'Could not connect. Please try again.'
+          : error.message || 'Email verification is unavailable.';
+      return null;
+    } finally {
+      busy = false;
+      sync();
+    }
+  }
+  email.addEventListener('input', () => {
+    if (verifiedAddress && address() !== verifiedAddress)
+      reset('Email address changed. Send a code to verify the new address.');
+    else sync();
+  });
+  send.addEventListener('click', async () => {
+    if (busy || !email.reportValidity()) return;
+    const recipient = address();
+    status.textContent = 'Sending a code…';
+    const result = await request('send', { email: recipient });
+    if (!result?.challenge || !form.isConnected) return;
+    challenge = result.challenge;
+    verifiedAddress = recipient;
+    proof = '';
+    code.value = '';
+    codeField.hidden = false;
+    send.textContent = 'Resend code';
+    status.textContent =
+      'Check your inbox. The code expires in 10 minutes. Wait one minute before resending.';
+    sync();
+    code.focus();
+  });
+  verify.addEventListener('click', async () => {
+    if (busy || !challenge) return;
+    if (!/^\d{6}$/.test(code.value.trim())) {
+      status.textContent = 'Enter the six-digit code from your email.';
+      code.focus();
+      return;
+    }
+    status.textContent = 'Verifying your email…';
+    const result = await request('verify', {
+      email: address(),
+      challenge,
+      code: code.value.trim(),
+    });
+    if (!result?.proof || !form.isConnected) return;
+    proof = result.proof;
+    codeField.hidden = true;
+    send.textContent = 'Send new code';
+    status.textContent = 'Email verified. You can send your inquiry.';
+    sync();
+  });
+  code.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    verify.click();
+  });
+  inquiryEmailChecks.set(form, {
+    proof: () => (!busy && verifiedAddress === address() ? proof : ''),
+    reset,
+    lock: (value) => {
+      busy = value;
+      sync();
+    },
+  });
+  sync();
+}
+
 function inquiryPage(selected) {
   return `${breadcrumb('Start a project')}<section class="container page-hero"><h1>Your next project<br>starts here.</h1><p>Tell us what you have in mind. Choose a division and share the details that matter.</p></section><div class="container contact-grid"><div class="form-card" id="inquiry-form-area"><h2>Tell us about your project.</h2><p>Fields marked * are required.</p><form id="inquiry-form"><div class="field-grid"><div class="field"><label for="inquiry-name">Full name *</label><input id="inquiry-name" name="name" autocomplete="name" required maxlength="100" placeholder="Your full name"></div><div class="field"><label for="inquiry-company">Company <small>(optional)</small></label><input id="inquiry-company" name="company" autocomplete="organization" maxlength="150" placeholder="Company or organization"></div><div class="field"><label for="inquiry-email">Email address *</label><input id="inquiry-email" name="email" type="email" autocomplete="email" required maxlength="200" placeholder="you@example.com"></div><div class="field"><label for="inquiry-phone">Mobile number <small>(optional)</small></label><input id="inquiry-phone" name="phone" type="tel" autocomplete="tel" maxlength="35" placeholder="+63"></div><div class="field"><label for="inquiry-division">Division *</label><select id="inquiry-division" name="division" required>${divisionOptions(getDivision(selected) ? selected : '')}</select></div><div class="field"><label for="inquiry-location">Project location *</label><input id="inquiry-location" name="location" required maxlength="200" placeholder="City / province"></div><div class="field full"><label for="inquiry-capacity">Size or required capacity <small>(optional)</small></label><input id="inquiry-capacity" name="capacity" maxlength="150" placeholder="e.g. 100 sq m, 10 kW, or number of units"></div><div class="field full"><label for="inquiry-requirements">Project requirements *</label><textarea id="inquiry-requirements" name="requirements" required minlength="10" maxlength="5000" placeholder="Tell us about your project, timeline, and any specific requirements."></textarea></div></div>${window.TechousePlatformMode ? `<div class="form-trap" aria-hidden="true"><label>Leave this field empty<input name="website" tabindex="-1" autocomplete="off"></label></div><p class="form-note">Your details go only to the Techouse team, who use them to reply to this request.</p><p class="form-error" role="alert" hidden></p><div class="form-actions"><button class="button" type="submit">Send inquiry ${arrow}</button></div>` : `<p class="form-note">Demo only. This inquiry stays in your current browser and is not sent to Techouse. Use example details for the presentation.</p><div class="form-actions"><button class="button" type="submit">Save demo inquiry ${arrow}</button><small>No message will be sent.</small></div>`}</form></div><aside class="contact-aside"><h3>Prefer a direct conversation?</h3><p>Call or email the team directly.</p><div class="contact-item"><span>Email</span><a href="mailto:techouse889@gmail.com">techouse889@gmail.com</a></div><div class="contact-item"><span>Phone</span><a href="tel:+639855626888">+63 985 562 6888</a></div><div class="contact-item"><span>Helpful to have ready</span><p>A project location, a short brief, and any available plans or site details.</p></div></aside></div>`;
 }
@@ -965,7 +1096,10 @@ function render() {
   if (path === '/inquiry')
     window.TechouseInquiryDetails?.mount(document.querySelector('#inquiry-form'));
   window.TechouseElevators?.mount();
-  if (path === '/inquiry') mountInquiryHistory();
+  if (path === '/inquiry') {
+    mountInquiryHistory();
+    mountInquiryEmailCheck(document.querySelector('#inquiry-form'));
+  }
   window.TechouseReadability?.mount();
   window.TechouseExperience?.mount();
   window.TechouseSolarExtras?.mount();
@@ -1269,6 +1403,10 @@ document.addEventListener('submit', async (event) => {
       showToast('Add your name, location, and at least 10 characters of project details.');
       return;
     }
+    const emailCheck = inquiryEmailChecks.get(form);
+    const emailProof = emailCheck?.proof();
+    if (emailCheck && !emailProof) return;
+    let ticketEmailed;
     const solarSavings = data.division === 'solar' ? Number(form.dataset.solarSavings) : NaN;
     const trap = data.website;
     delete data.website;
@@ -1292,6 +1430,7 @@ document.addEventListener('submit', async (event) => {
     if (window.TechousePlatformMode) {
       const submit = form.querySelector('[type="submit"]'),
         error = form.querySelector('.form-error');
+      emailCheck?.lock(true);
       submit.disabled = true;
       error.hidden = true;
       submit.dataset.label ||= submit.innerHTML;
@@ -1303,15 +1442,20 @@ document.addEventListener('submit', async (event) => {
           body: JSON.stringify({
             ...q,
             website: trap || '',
+            ...(emailProof ? { emailProof } : {}),
             attribution: window.TechouseAnalytics?.attribution() || undefined,
           }),
         });
         const value = await response.json().catch(() => ({}));
-        if (!response.ok)
+        if (!response.ok) {
+          if (response.status === 403 && emailCheck)
+            emailCheck.reset('Send a new code to verify your email again.');
           throw Error(
             value.error ||
               'We could not send your inquiry. Please try again, or call or email the team.',
           );
+        }
+        ticketEmailed = value.ticketEmailed;
         Object.assign(q, { id: value.id, createdAt: value.createdAt, token: value.token });
       } catch (failure) {
         error.textContent =
@@ -1324,6 +1468,7 @@ document.addEventListener('submit', async (event) => {
       } finally {
         submit.disabled = false;
         submit.innerHTML = submit.dataset.label;
+        emailCheck?.lock(false);
       }
     }
     const next = [...inquiries, q];
@@ -1351,6 +1496,13 @@ document.addEventListener('submit', async (event) => {
           q.solarSavings,
           esc(q.id),
         );
+      }
+      if (typeof ticketEmailed === 'boolean') {
+        const receipt = document.createElement('p');
+        receipt.textContent = ticketEmailed
+          ? 'A copy of your ticket was sent to your email.'
+          : 'Your inquiry was saved. We could not email the ticket, so keep the reference shown here.';
+        $('.success').append(receipt);
       }
       $('.success').focus({ preventScroll: true });
       $('.success').scrollIntoView({ block: 'center', behavior: 'instant' });

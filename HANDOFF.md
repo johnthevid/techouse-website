@@ -1,5 +1,9 @@
 # Current handoff
 
+## Quote inquiry email verification
+
+Added email codes and emailed tickets for quote requests across divisions. The backend requires a single-use proof bound to the verified address when enabled. Production activation needs migration 0006, a verified sender that can reach customers, and INQUIRY_OTP_ENABLED=true. Changes are local.
+
 ## Inquiry digest and account email
 
 Added email settings and a test delivery action in Account security, a daily inquiry digest, successful sign-in alerts, and a password reset flow that preserves MFA. Production setup requires migration 0005, a verified sender, a Worker API key, and an inbox test. Changes are local.

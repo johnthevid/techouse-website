@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fixture } from './helpers.mjs';
+
+test('quote requests require single-use email verification and get a receipt', async (t) => {
+  const f = await fixture(t);
+  Object.assign(f.env, {
+    INQUIRY_OTP_ENABLED: 'true',
+    MAIL_FROM: 'alerts@example.test',
+    RESEND_API_KEY: 'fake',
+  });
+  f.db.prepare("INSERT INTO mail_settings VALUES(1,'resend','office@example.test',0)").run();
+  const messages = [];
+  let rejectTicket = false;
+  t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    const email = JSON.parse(options.body);
+    messages.push(email);
+    return new Response('{}', { status: rejectTicket ? 500 : 201 });
+  });
+  const quote = {
+    division: 'solar',
+    name: 'Sample customer',
+    email: 'customer@example.test',
+    location: 'Quezon City',
+    requirements: 'A residential solar quote',
+  };
+  assert.equal((await f.request('/api/inquiries', 'POST', quote)).status, 403);
+
+  async function verify(email) {
+    const sent = await f.request('/api/inquiry/otp/send', 'POST', { email });
+    assert.equal(sent.status, 201);
+    assert.deepEqual(messages.at(-1).to, [email]);
+    const code = messages.at(-1).text.match(/\b\d{6}\b/)[0];
+    const check = { email, challenge: sent.value.challenge, code };
+    const result = await f.request('/api/inquiry/otp/verify', 'POST', check);
+    assert.equal(result.status, 200);
+    assert.equal((await f.request('/api/inquiry/otp/verify', 'POST', check)).status, 400);
+    return result.value.proof;
+  }
+
+  const emailProof = await verify(quote.email);
+  assert.equal(
+    (
+      await f.request('/api/inquiries', 'POST', {
+        ...quote,
+        email: 'different@example.test',
+        emailProof,
+      })
+    ).status,
+    403,
+  );
+  const saved = await f.request('/api/inquiries', 'POST', { ...quote, emailProof });
+  assert.equal(saved.status, 201);
+  assert.equal(saved.value.ticketEmailed, true);
+  assert.ok(messages.at(-1).text.includes(saved.value.id));
+  assert.deepEqual(messages.at(-1).to, [quote.email]);
+  assert.equal((await f.request('/api/inquiries', 'POST', { ...quote, emailProof })).status, 403);
+
+  const email = 'second@example.test';
+  const secondProof = await verify(email);
+  rejectTicket = true;
+  const second = await f.request('/api/inquiries', 'POST', {
+    ...quote,
+    division: 'construction',
+    email,
+    emailProof: secondProof,
+  });
+  assert.equal(second.status, 201);
+  assert.equal(second.value.ticketEmailed, false);
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS total FROM inquiries').get().total, 2);
+});

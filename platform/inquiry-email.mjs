@@ -1,0 +1,117 @@
+import { createHmac, randomBytes, randomInt } from 'node:crypto';
+import { mailReady, mailSettings, sendMail } from './mail.mjs';
+
+export const inquiryEmailRequired = (env) => env.INQUIRY_OTP_ENABLED === 'true';
+const emailKey = (env, email) => digest(env, 'email', email.trim().toLowerCase());
+const digest = (env, purpose, value) =>
+  createHmac('sha256', Buffer.from(env.AUTH_KEY, 'hex'))
+    .update(`inquiry-email:${purpose}:${value}`)
+    .digest('hex');
+const identifier = () => randomBytes(32).toString('hex');
+const validIdentifier = (value) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+
+export async function inquiryEmailRoute(request, env, action, { query, rate, body, fail, json }) {
+  if (!inquiryEmailRequired(env)) fail(404, 'Email verification is unavailable.');
+  const address = request.headers.get('cf-connecting-ip') || 'local';
+  await rate(env, `inquiry-email:${action}:${address}`, action === 'send' ? 10 : 40);
+  const input = await body(request);
+  const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
+  if (
+    email.length > 200 ||
+    !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(email)
+  )
+    fail(400, 'Enter a valid email address.');
+  const key = emailKey(env, email);
+  if (action === 'verify') {
+    if (
+      !validIdentifier(input.challenge) ||
+      typeof input.code !== 'string' ||
+      !/^\d{6}$/.test(input.code)
+    )
+      fail(400, 'Enter the six-digit code from your email.');
+    const proof = identifier();
+    const codeDigest = digest(env, 'code', input.challenge + ':' + input.code);
+    const now = Date.now();
+    const result = await query(
+      env,
+      `UPDATE inquiry_email_codes SET attempts=attempts+1,
+       expires=CASE WHEN digest=? THEN ? ELSE expires END,
+       proof=CASE WHEN digest=? THEN ? ELSE NULL END
+       WHERE challenge=? AND email_key=? AND expires>? AND attempts<5 AND proof IS NULL
+       RETURNING proof`,
+      codeDigest,
+      now + 30 * 60000,
+      codeDigest,
+      digest(env, 'proof', proof),
+      input.challenge,
+      key,
+      now,
+    ).first();
+    if (!result?.proof)
+      fail(400, 'This code is incorrect or expired. Check it or request a new one.');
+    return json({ proof });
+  }
+  const settings = await mailSettings(env, query);
+  if (!settings || !mailReady(env, settings.provider))
+    fail(503, 'Email verification is unavailable. Please call or email Techouse for a quote.');
+  await rate(env, 'inquiry-email-resend:' + key, 1, 60);
+  await rate(env, 'inquiry-email-hour:' + key, 5, 3600);
+  await rate(env, 'inquiry-email-send-all', 75, 86400);
+  const code = String(randomInt(1000000)).padStart(6, '0');
+  const challenge = identifier();
+  await query(
+    env,
+    `INSERT INTO inquiry_email_codes(challenge,email_key,digest,expires) VALUES(?,?,?,?)
+     ON CONFLICT(email_key) DO UPDATE SET challenge=excluded.challenge,digest=excluded.digest,
+     expires=excluded.expires,attempts=0,proof=NULL`,
+    challenge,
+    key,
+    digest(env, 'code', challenge + ':' + code),
+    Date.now() + 10 * 60000,
+  ).run();
+  try {
+    await sendMail(
+      env,
+      settings.provider,
+      email,
+      'Your Techouse verification code',
+      `Your six-digit verification code is ${code}. It expires in 10 minutes. Ignore this email if you did not request a quote.`,
+    );
+  } catch {
+    await query(env, 'DELETE FROM inquiry_email_codes WHERE challenge=?', challenge).run();
+    fail(502, 'We could not send the code. Try again in a minute or contact Techouse.');
+  }
+  return json({ challenge }, 201);
+}
+
+export async function consumeInquiryProof(env, query, email, proof) {
+  if (!validIdentifier(proof)) return false;
+  return Boolean(
+    await query(
+      env,
+      'DELETE FROM inquiry_email_codes WHERE email_key=? AND proof=? AND expires>? RETURNING challenge',
+      emailKey(env, email),
+      digest(env, 'proof', proof),
+      Date.now(),
+    ).first(),
+  );
+}
+
+export async function emailInquiryTicket(env, query, email, id, division) {
+  try {
+    const settings = await mailSettings(env, query);
+    if (!settings) return false;
+    await sendMail(
+      env,
+      settings.provider,
+      email,
+      `Techouse inquiry ticket ${id}`,
+      `Techouse received your quote request.\n\nReference: ${id}\nDivision: ${division}\n\nKeep this reference if you contact our team. We will follow up using the details you supplied.`,
+      'techouse-inquiry-ticket-' + id,
+    );
+    return true;
+  } catch {
+    console.error('Techouse inquiry ticket delivery failed.');
+    return false;
+  }
+}
