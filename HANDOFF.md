@@ -1,5 +1,9 @@
 # Current handoff
 
+## Geoapify property pin
+
+Added a Geoapify street map for the solar quote pin using local Leaflet 1.9.4. Configure a website-restricted browser key under Website customizer → Solar calculator. The existing GPS submission, D1 property-pin records, and staff view are reused. A Geoapify key takes precedence for pinning and hides the satellite roof-outline offer. Local change pending deployment and live key verification.
+
 ## Account security tabs
 
 Password, Authenticator, Email notifications, and Quote verification are visible as tabs above one active form. Tabs wrap to two columns on narrow screens and support arrow keys, Home, and End. The signed-in browser flow and asset-version checks passed. Verified all four panels from 320px through 1440px. This update is local on main and pending release.

@@ -449,3 +449,13 @@
 .pin-offer.is-soon p {
   margin-bottom: 0;
 }
+
+.pin-sheet.is-street .pin-map {
+  isolation: isolate;
+}
+.pin-sheet.is-street .leaflet-top {
+  top: 96px;
+}
+.pin-sheet.is-street .pin-centre {
+  top: calc(50% + 4px);
+}
