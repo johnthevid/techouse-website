@@ -5,7 +5,12 @@ import { scrypt } from 'node:crypto';
 import { validateProducts } from './products.mjs';
 import { insightsRoute, pruneInsights } from './insights.mjs';
 import { mailProviders, mailReady, mailSettings, sendMail, sendInquiryDigest } from './mail.mjs';
-import { inquiryEmailRequired, inquiryEmailRoute } from './inquiry-email.mjs';
+import {
+  inquiryEmailReadiness,
+  inquiryEmailRequired,
+  inquiryEmailRoute,
+  inquiryEmailSettings,
+} from './inquiry-email.mjs';
 const encoder = new TextEncoder();
 const json = (body, status = 200, headers = {}) =>
   new Response(JSON.stringify(body), {
@@ -441,7 +446,7 @@ async function route(request, env, context) {
   if (path === '/api/bootstrap.js' && request.method === 'GET') {
     const { content } = await getContent(env, true);
     return new Response(
-      `window.TechouseBoot=${JSON.stringify(content).replace(/</g, '\\u003c')};window.TechouseInquiryOtp=${inquiryEmailRequired(env)};`,
+      `window.TechouseBoot=${JSON.stringify(content).replace(/</g, '\\u003c')};window.TechouseInquiryOtp=${await inquiryEmailRequired(env, query)};`,
       { headers: { 'Content-Type': 'application/javascript' } },
     );
   }
@@ -574,6 +579,40 @@ async function route(request, env, context) {
       'Your password was reset and existing sessions were signed out. Contact your Techouse administrator if this was unexpected.',
     );
     return json({ ok: true }, 200, { 'Set-Cookie': cookie(env, '', 0) });
+  }
+  if (path === '/api/admin/inquiry-verification') {
+    const active = await session(request, env, 'admin');
+    const settings = await inquiryEmailSettings(env, query);
+    if (request.method === 'GET') {
+      const blockedReason = !settings.available
+        ? 'Apply the inquiry verification settings migration before changing this setting.'
+        : await inquiryEmailReadiness(env, query);
+      return json({ ...settings, blockedReason });
+    }
+    if (request.method !== 'PUT') fail(405, 'Method not allowed.');
+    csrf(request, active);
+    if (!settings.available) fail(409, 'Apply the inquiry verification settings migration first.');
+    await rate(env, 'inquiry-verification-settings:' + active.email, 5);
+    const { required, password } = await body(request);
+    if (typeof required !== 'boolean') fail(400, 'Choose whether to require email verification.');
+    const user = await query(env, 'SELECT password FROM users WHERE email=?', active.email).first();
+    if (
+      typeof password !== 'string' ||
+      password.length > 256 ||
+      !(await verifyPassword(password, user.password))
+    )
+      fail(403, 'Confirm your current password.');
+    if (required) {
+      const blockedReason = await inquiryEmailReadiness(env, query);
+      if (blockedReason) fail(409, blockedReason);
+    }
+    await query(
+      env,
+      'INSERT INTO inquiry_email_settings(id,required) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET required=excluded.required',
+      Number(required),
+    ).run();
+    await audit(env, active.email, required ? 'inquiry_otp_enabled' : 'inquiry_otp_disabled');
+    return json({ required });
   }
   if (path === '/api/admin/mail' || path === '/api/admin/mail/test') {
     const active = await session(request, env, 'admin');
@@ -935,7 +974,7 @@ export default {
     await query(env, 'DELETE FROM limits WHERE expires<?', now).run();
     await query(env, 'DELETE FROM audit WHERE time<?', now - 90 * 86400000).run();
     await pruneInsights(env, query, now);
-    if (inquiryEmailRequired(env))
+    if (await inquiryEmailRequired(env, query))
       await query(env, 'DELETE FROM inquiry_email_codes WHERE expires<=?', now).run();
     if (env.MAIL_FROM) {
       await query(env, 'DELETE FROM password_resets WHERE expires<?', now).run();

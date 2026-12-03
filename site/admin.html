@@ -22,9 +22,9 @@
     />
     <link rel="stylesheet" href="/styles.css?v=b028ee1c5533" />
     <link rel="stylesheet" href="/design-system.css?v=3d4339841e0a" />
-    <link rel="stylesheet" href="/admin.css?v=a72879649e26" />
+    <link rel="stylesheet" href="/admin.css?v=5a426ef1eb37" />
     <script src="/vendor/qrcodegen.js?v=2511bc17f40a" defer></script>
-    <script src="/admin.js?v=e7ec1c357ea1" defer></script>
+    <script src="/admin.js?v=ed94347c21c7" defer></script>
   </head>
   <body class="account-page">
     <header id="header">
@@ -320,6 +320,31 @@
               <button class="button outline" type="button" id="mail-test">Send test email</button>
             </div>
             <p id="mail-result" role="status"></p>
+          </form>
+        </article>
+        <article class="entry security-panel">
+          <h2>Quote email verification</h2>
+          <p
+            >When enabled, customers verify their email before submitting a quote. When disabled,
+            customers can submit without a code.</p
+          >
+          <form id="inquiry-verification-settings">
+            <fieldset disabled>
+              <label class="account-checkbox"
+                ><input type="checkbox" name="required" /> Require an email code for quote
+                requests</label
+              >
+              <label
+                >Current password<input
+                  type="password"
+                  name="password"
+                  autocomplete="current-password"
+                  maxlength="256"
+                  required
+              /></label>
+              <button class="button" type="submit">Save verification setting</button>
+            </fieldset>
+            <p id="inquiry-verification-result" role="status">Loading verification setting…</p>
           </form>
         </article>
       </section>

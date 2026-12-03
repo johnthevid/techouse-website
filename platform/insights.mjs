@@ -362,7 +362,7 @@ export async function insightsRoute(request, env, path, tools) {
         },
         201,
       );
-    const verifyEmail = topic === 'project' && inquiryEmailRequired(env);
+    const verifyEmail = topic === 'project' && (await inquiryEmailRequired(env, query));
     if (verifyEmail && !(await consumeInquiryProof(env, query, record.email, input.emailProof)))
       fail(403, 'Verify your email before sending this inquiry.');
     await rate(env, 'inquiry-contact:' + (record.email || record.phone).toLowerCase(), 4, 3600);

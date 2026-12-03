@@ -438,3 +438,10 @@ code,
 #account-security > .security-panel {
   margin-top: 24px;
 }
+
+#inquiry-verification-settings fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}

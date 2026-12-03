@@ -1,7 +1,37 @@
 import { createHmac, randomBytes, randomInt } from 'node:crypto';
 import { mailReady, mailSettings, sendMail } from './mail.mjs';
 
-export const inquiryEmailRequired = (env) => env.INQUIRY_OTP_ENABLED === 'true';
+export async function inquiryEmailSettings(env, query) {
+  let saved;
+  try {
+    saved = await query(env, 'SELECT required FROM inquiry_email_settings WHERE id=1').first();
+  } catch (error) {
+    if (!/no such table: inquiry_email_settings\b/i.test(error.message)) throw error;
+    return { required: env.INQUIRY_OTP_ENABLED === 'true', available: false };
+  }
+  return {
+    required: saved ? saved.required === 1 : env.INQUIRY_OTP_ENABLED === 'true',
+    available: true,
+  };
+}
+
+export async function inquiryEmailRequired(env, query) {
+  return (await inquiryEmailSettings(env, query)).required;
+}
+
+export async function inquiryEmailReadiness(env, query) {
+  const schema = await query(
+    env,
+    "SELECT name FROM sqlite_master WHERE type='table' AND name='inquiry_email_codes'",
+  ).first();
+  if (!schema) return 'Apply the inquiry email code migration before enabling verification.';
+  const settings = await mailSettings(env, query);
+  if (!settings || !mailReady(env, settings.provider))
+    return 'Configure an email provider and sender before enabling verification.';
+  if (settings.provider === 'resend' && /@resend\.dev(?:>|\s|$)/i.test(env.MAIL_FROM))
+    return 'Use a verified Resend sender that can reach customer inboxes before enabling verification.';
+  return '';
+}
 const emailKey = (env, email) => digest(env, 'email', email.trim().toLowerCase());
 const digest = (env, purpose, value) =>
   createHmac('sha256', Buffer.from(env.AUTH_KEY, 'hex'))
@@ -11,7 +41,7 @@ const identifier = () => randomBytes(32).toString('hex');
 const validIdentifier = (value) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 
 export async function inquiryEmailRoute(request, env, action, { query, rate, body, fail, json }) {
-  if (!inquiryEmailRequired(env)) fail(404, 'Email verification is unavailable.');
+  if (!(await inquiryEmailRequired(env, query))) fail(404, 'Email verification is unavailable.');
   const address = request.headers.get('cf-connecting-ip') || 'local';
   await rate(env, `inquiry-email:${action}:${address}`, action === 'send' ? 10 : 40);
   const input = await body(request);

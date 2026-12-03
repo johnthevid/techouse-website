@@ -1,5 +1,9 @@
 # Current handoff
 
+## Back-office quote verification setting
+
+Added a password-confirmed setting under Account security. Migration 0007 stores the switch and migration 0006 supplies the codes table. The saved choice takes precedence over the Worker environment flag. The test sender cannot enable public verification. Local change, pending release.
+
 ## Quote inquiry email verification
 
 Added email codes and emailed tickets for quote requests across divisions. The backend requires a single-use proof bound to the verified address when enabled. Production activation needs migration 0006, a verified sender that can reach customers, and INQUIRY_OTP_ENABLED=true. Changes are local.
