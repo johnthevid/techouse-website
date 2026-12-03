@@ -1,5 +1,9 @@
 # Current handoff
 
+## Internal site-visit calendar
+
+Hosted inquiries reserve one weekday slot in D1. The calendar checks availability by date and disables reserved slots. Atomic writes and the unique slot index prevent double booking. Existing preferences retain their original status. Staff still confirm visits with the customer. External calendar sync and confirmation emails are pending. Local change pending release. Apply D1 migration 0008 before production activation.
+
 ## Geoapify property pin
 
 Added a Geoapify street map for the solar quote pin using local Leaflet 1.9.4. Configure a website-restricted browser key under Website customizer → Solar calculator. The existing GPS submission, D1 property-pin records, and staff view are reused. A Geoapify key takes precedence for pinning and hides the satellite roof-outline offer. Local change pending deployment and live key verification.

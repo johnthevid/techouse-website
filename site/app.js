@@ -468,9 +468,10 @@ function mountInquiryHistory(showCurrent = true) {
         commercial: 'Commercial',
         industrial: 'Industrial',
       }[q.solarSector];
-      const visit =
-        Array.isArray(visits) &&
-        visits.some((v) => v.inquiryId === q.id && v.status === 'requested');
+      const visit = Array.isArray(visits)
+        ? visits.find((v) => v?.inquiryId === q.id && ['requested', 'reserved'].includes(v.status))
+        : null;
+      const visitLabel = visit?.status === 'reserved' ? 'site visit reserved' : 'site visit requested';
       const date = new Date(q.createdAt);
       const dateLabel = Number.isFinite(+date)
         ? date.toLocaleDateString('en-PH', {
@@ -479,7 +480,7 @@ function mountInquiryHistory(showCurrent = true) {
             timeZone: 'Asia/Manila',
           })
         : '';
-      return `<li><button class="saved-reference-button" type="button" data-review-inquiry="${esc(q.id)}" aria-controls="inquiry-expanded-details" aria-expanded="false" aria-pressed="false"><span class="saved-card-kicker">Inquiry ${String(saved.length - index).padStart(2, '0')}${dateLabel ? ' · ' + esc(dateLabel) : ''}</span><span class="saved-card-title">${esc(sector && q.division === 'solar' ? sector + ' solar' : getDivision(q.division)?.short || 'Project inquiry')}</span><span class="saved-card-location">${esc(q.location || 'Location not provided')}</span><span class="saved-card-status">${q.token ? (visit ? 'Sent · site visit requested' : 'Sent to Techouse') : visit ? 'Site visit requested · demo' : 'Saved · demo'}</span><strong>${esc(q.id)}</strong><span class="saved-card-open">View inquiry ${arrow}</span></button></li>`;
+      return `<li><button class="saved-reference-button" type="button" data-review-inquiry="${esc(q.id)}" aria-controls="inquiry-expanded-details" aria-expanded="false" aria-pressed="false"><span class="saved-card-kicker">Inquiry ${String(saved.length - index).padStart(2, '0')}${dateLabel ? ' · ' + esc(dateLabel) : ''}</span><span class="saved-card-title">${esc(sector && q.division === 'solar' ? sector + ' solar' : getDivision(q.division)?.short || 'Project inquiry')}</span><span class="saved-card-location">${esc(q.location || 'Location not provided')}</span><span class="saved-card-status">${q.token ? (visit ? 'Sent · ' + visitLabel : 'Sent to Techouse') : visit ? 'Site visit requested · demo' : 'Saved · demo'}</span><strong>${esc(q.id)}</strong><span class="saved-card-open">View inquiry ${arrow}</span></button></li>`;
     })
     .join(
       '',

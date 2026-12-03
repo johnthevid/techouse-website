@@ -251,7 +251,7 @@ test('the analytics summary joins traffic, sources and leads for the selected ra
   assert.equal((await f.request('/api/admin/analytics?days=13')).value.days, 30);
 });
 
-test('only the browser that sent an inquiry can attach a site-visit preference', async (t) => {
+test('only the submitting browser can reserve a site-visit slot', async (t) => {
   const f = await fixture(t);
   const sent = await f.request('/api/inquiries', 'POST', inquiry, { headers: browser });
   assert.match(sent.value.token, /^[0-9a-f]{32}$/);
@@ -262,6 +262,16 @@ test('only the browser that sent an inquiry can attach a site-visit preference',
     if (![0, 6].includes(d.getUTCDay())) date = d.toISOString().slice(0, 10);
   }
   const visit = { id: sent.value.id, token: sent.value.token, date, time: '11:00' };
+  f.db
+    .prepare('UPDATE inquiries SET visit=? WHERE id=?')
+    .run(JSON.stringify({ date, time: '09:00', timezone: 'Asia/Manila' }), sent.value.id);
+  assert.deepEqual((await f.request('/api/inquiries/visit?date=' + date)).value.available, [
+    '09:00',
+    '11:00',
+    '14:00',
+    '16:00',
+  ]);
+
   assert.equal(
     (
       await f.request(
@@ -288,10 +298,41 @@ test('only the browser that sent an inquiry can attach a site-visit preference',
     (await f.request('/api/inquiries/visit', 'POST', visit, { headers: browser })).status,
     200,
   );
+  const availability = await f.request('/api/inquiries/visit?date=' + date);
+  assert.deepEqual(availability.value, { available: ['09:00', '14:00', '16:00'] });
+
+  const other = await f.request(
+    '/api/inquiries',
+    'POST',
+    { ...inquiry, email: 'other@example.com' },
+    { headers: browser },
+  );
+  const otherVisit = { ...visit, id: other.value.id, token: other.value.token };
+  assert.equal(
+    (await f.request('/api/inquiries/visit', 'POST', otherVisit, { headers: browser })).status,
+    409,
+  );
+  assert.equal(
+    (await f.request('/api/inquiries/visit', 'POST', visit, { headers: browser })).status,
+    200,
+  );
+  const racing = await Promise.all([
+    f.request('/api/inquiries/visit', 'POST', { ...visit, time: '14:00' }, { headers: browser }),
+    f.request(
+      '/api/inquiries/visit',
+      'POST',
+      { ...otherVisit, time: '14:00' },
+      { headers: browser },
+    ),
+  ]);
+  assert.deepEqual(racing.map((r) => r.status).sort(), [200, 409]);
   assert.notEqual(f.db.prepare('SELECT token FROM inquiries').get().token, sent.value.token);
   await f.login();
-  const listed = (await f.request('/api/admin/inquiries')).value.inquiries[0];
-  assert.deepEqual([listed.visit.date, listed.visit.time], [date, '11:00']);
+  const listed = (await f.request('/api/admin/inquiries')).value.inquiries.find(
+    (q) => q.id === visit.id,
+  );
+  assert.equal(listed.visit.date, date);
+  assert.equal(listed.visit.status, 'reserved');
   assert.equal(listed.token, undefined);
 });
 
