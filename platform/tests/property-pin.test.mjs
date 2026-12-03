@@ -318,5 +318,38 @@ test('property pin: pin on the map, outline the roof and send it with a solar in
     /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=14\.07202/,
   );
   assert.equal(await page.locator('.ix-site img').count(), 1);
+  // Save the street-map key and verify the real Leaflet flow with fixture tiles.
+  const street = await f.request('/api/admin/content');
+  const geoapifyKey = 'a'.repeat(32);
+  street.value.content.settings.geoapifyKey = geoapifyKey;
+  assert.equal(
+    (
+      await f.request('/api/admin/content', 'PUT', {
+        content: street.value.content,
+        version: street.value.version,
+      })
+    ).status,
+    200,
+  );
+  await page.route('https://maps.geoapify.com/**', (route) => {
+    assert.equal(new URL(route.request().url()).searchParams.get('apiKey'), geoapifyKey);
+    return route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>',
+    });
+  });
+  await page.goto(f.env.APP_ORIGIN + '/#/inquiry?division=solar&new=1');
+  await page.selectOption('#inquiry-division', 'solar');
+  await page.locator('[data-pin-map]').click();
+  await page.locator('.pin-sheet.is-street [data-pin-confirm]').click();
+  await page.waitForSelector('.pin-sheet', { state: 'detached' });
+  assert.equal(await page.locator('[data-pin-outline]').count(), 0);
+  assert.equal((await page.locator('.pin-status').textContent()).includes('Pinned'), true);
+  assert.equal(
+    await page.evaluate(
+      () => window.TechousePropertyPin.value(document.querySelector('#inquiry-form')).source,
+    ),
+    'map',
+  );
   assert.deepEqual(errors, []);
 });

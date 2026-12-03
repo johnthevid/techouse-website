@@ -284,7 +284,7 @@ export function validateContent(input) {
       fail(400, 'Invalid settings.');
     for (const key of Object.keys(settings))
       if (
-        !['electricityRate', 'electricityRateNote', 'googleMapsKey', 'closedDivisions'].includes(
+        !['electricityRate', 'electricityRateNote', 'googleMapsKey', 'geoapifyKey', 'closedDivisions'].includes(
           key,
         )
       )
@@ -307,6 +307,14 @@ export function validateContent(input) {
       )
         fail(400, 'Enter a Google Maps API key (it starts with AIza).');
       content.settings.googleMapsKey = settings.googleMapsKey;
+    }
+    if (settings.geoapifyKey !== undefined) {
+      if (
+        typeof settings.geoapifyKey !== 'string' ||
+        !/^[a-zA-Z0-9_-]{16,128}$/.test(settings.geoapifyKey)
+      )
+        fail(400, 'Enter a valid Geoapify API key.');
+      content.settings.geoapifyKey = settings.geoapifyKey;
     }
     // Division pages closed to visitors for now (the division itself stays listed).
     if (settings.closedDivisions !== undefined) {
@@ -957,7 +965,7 @@ export default {
       'Content-Security-Policy',
       // Google Maps (solar inquiry property pin) needs its documented script, image, data and
       // worker sources; everything else stays on this origin.
-      "default-src 'self'; script-src 'self' https://*.googleapis.com https://*.gstatic.com *.google.com https://*.ggpht.com *.googleusercontent.com blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.googleapis.com https://*.gstatic.com *.google.com *.googleusercontent.com; connect-src 'self' https://*.googleapis.com *.google.com https://*.gstatic.com data: blob:; worker-src blob:; frame-src 'self' *.google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'",
+      "default-src 'self'; script-src 'self' https://*.googleapis.com https://*.gstatic.com *.google.com https://*.ggpht.com *.googleusercontent.com blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://maps.geoapify.com https://*.googleapis.com https://*.gstatic.com *.google.com *.googleusercontent.com; connect-src 'self' https://*.googleapis.com *.google.com https://*.gstatic.com data: blob:; worker-src blob:; frame-src 'self' *.google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'",
     );
     if (env.COOKIE_SECURE !== 'false') headers.set('Strict-Transport-Security', 'max-age=31536000');
     if (
