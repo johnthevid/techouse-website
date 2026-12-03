@@ -25,6 +25,18 @@ const socialHosts =
 
 export const dayKey = (time) => new Date(time + MANILA).toISOString().slice(0, 10);
 
+const visitTimes = ['09:00', '11:00', '14:00', '16:00'];
+const reservedVisits = "json_valid(visit) AND json_extract(visit, '$.status') = 'reserved'";
+
+function validVisitDate(date, now) {
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const start = Date.parse(dayKey(now) + 'T00:00:00Z');
+  const when = Date.parse(date + 'T00:00:00Z');
+  return when > start && when <= start + 90 * DAY &&
+    new Date(when).toISOString().slice(0, 10) === date &&
+    ![0, 6].includes(new Date(when).getUTCDay());
+}
+
 function clean(value, limit) {
   return typeof value === 'string' ? value.trim().slice(0, limit) : '';
 }
@@ -418,40 +430,51 @@ export async function insightsRoute(request, env, path, tools) {
     return json({ id, token, createdAt: new Date(now).toISOString(), ticketEmailed }, 201);
   }
 
+  if (path === '/api/inquiries/visit' && method === 'GET') {
+    const date = new URL(request.url).searchParams.get('date') || '';
+    if (!validVisitDate(date, Date.now())) fail(400, 'Choose a future weekday.');
+    const { results } = await query(
+      env,
+      `SELECT json_extract(visit, '$.time') AS time FROM inquiries
+       WHERE ${reservedVisits} AND json_extract(visit, '$.date') = ?`,
+      date,
+    ).all();
+    return json({ available: visitTimes.filter((time) => !results.some((row) => row.time === time)) });
+  }
+
   if (path === '/api/inquiries/visit' && method === 'POST') {
     await rate(env, 'visit-ip:' + address, 20, 3600);
     const input = await body(request);
-    const date = clean(input.date, 10),
-      time = clean(input.time, 5);
-    const start = Date.parse(dayKey(Date.now()) + 'T00:00:00Z');
-    const when = Date.parse(date + 'T00:00:00Z');
-    if (
-      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-      !(when > start && when <= start + 120 * DAY) ||
-      [0, 6].includes(new Date(when).getUTCDay()) ||
-      !['09:00', '11:00', '14:00', '16:00'].includes(time)
-    )
-      fail(400, 'Choose a future weekday and a preferred time.');
+    const { date, time } = input;
+    const now = Date.now();
+    if (!validVisitDate(date || '', now) || !visitTimes.includes(time))
+      fail(400, 'Choose a future weekday and an available time.');
     const row = await query(
       env,
-      'SELECT id, token FROM inquiries WHERE id=?',
+      'SELECT id, token, visit FROM inquiries WHERE id=? AND topic=? AND status<>?',
       clean(input.id, 40),
+      'project',
+      'spam',
     ).first();
     if (!row || !row.token || !tools.equal(row.token, await hash(clean(input.token, 64))))
       fail(404, 'We could not find this inquiry. Please call or email the team instead.');
-    await query(
+
+    const previous = row.visit ? JSON.parse(row.visit) : null;
+    if (previous?.status === 'reserved' && previous.date === date && previous.time === time)
+      return json({ ok: true, visit: previous });
+
+    const visit = { date, time, timezone: 'Asia/Manila', status: 'reserved', requestedAt: new Date(now).toISOString() };
+    const result = await query(
       env,
-      'UPDATE inquiries SET visit=?, updated=? WHERE id=?',
-      JSON.stringify({
-        date,
-        time,
-        timezone: 'Asia/Manila',
-        requestedAt: new Date().toISOString(),
-      }),
-      Date.now(),
-      row.id,
+      `UPDATE OR IGNORE inquiries SET visit=?, updated=?
+       WHERE id=? AND token=? AND status<>'spam' AND NOT EXISTS (
+         SELECT 1 FROM inquiries WHERE id<>? AND ${reservedVisits}
+         AND json_extract(visit, '$.date')=? AND json_extract(visit, '$.time')=?
+       )`,
+      JSON.stringify(visit), now, row.id, row.token, row.id, date, time,
     ).run();
-    return json({ ok: true });
+    if (!result.meta.changes) fail(409, 'That time is no longer available. Choose another time.');
+    return json({ ok: true, visit });
   }
 
   if (path === '/api/admin/inquiries' && method === 'GET') {

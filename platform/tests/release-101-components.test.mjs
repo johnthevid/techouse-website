@@ -152,7 +152,9 @@ test('1.0.1 component integration: calendar, storage and restored visits', async
     await load();
     await openCalendar();
     await page.locator('[data-date]:enabled').first().click();
-    await page.locator('.visit-card [name=time]').first().check();
+    assert.equal(await page.locator('.visit-card [name=time][value="09:00"]').isDisabled(), true);
+    await page.locator('.visit-card [name=time][value="11:00"]').check();
+    assert.equal(await page.locator('.visit-card [name=time][value="09:00"]').isDisabled(), true);
     await page.route('**/api/inquiries/visit', (route) =>
       route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }),
     );
@@ -160,10 +162,7 @@ test('1.0.1 component integration: calendar, storage and restored visits', async
     await page.waitForFunction(
       () => document.querySelector('.visit-card [data-error]').textContent.length > 0,
     );
-    assert.match(
-      await page.locator('[data-error]').innerText(),
-      /could not send your preferred time/,
-    );
+    assert.match(await page.locator('[data-error]').innerText(), /could not reserve this time/);
     assert.equal(await page.locator('.visit-card [type=submit]').isEnabled(), true);
     assert.equal(await page.locator('.visit-card').count(), 1);
   });

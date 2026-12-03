@@ -1,6 +1,4 @@
-/** Site-visit preferences. On the hosted site the preference is attached to the sent inquiry so staff see it;
- * in the static demo it stays in this browser. Preferred times are not reservations: no staff calendar is connected.
- */
+/** Hosted site-visit reservations and browser-only demo preferences. */
 window.TechouseVisits = (() => {
   let currentInquiry = null;
   let currentVisit = null;
@@ -11,7 +9,7 @@ window.TechouseVisits = (() => {
     );
   const key = 'techouse-demo-site-visits-v1';
   const timezone = 'Asia/Manila';
-  const slots = ['09:00', '11:00', '14:00', '16:00']; // Illustrative preferences, not staff availability.
+  const slots = ['09:00', '11:00', '14:00', '16:00'];
   const today = () => {
     const parts = new Intl.DateTimeFormat('en', {
       timeZone: timezone,
@@ -47,6 +45,7 @@ window.TechouseVisits = (() => {
         throw Error('Your saved visit requests could not be read. Please try again.');
       }
       if (!Array.isArray(records)) throw Error('Your saved visit requests could not be read.');
+      let reserved;
       if (window.TechousePlatformMode) {
         let sent;
         try {
@@ -65,19 +64,24 @@ window.TechouseVisits = (() => {
         }).catch(() => null);
         const value = await response?.json().catch(() => ({}));
         if (!response?.ok)
-          throw Error(
-            value?.error ||
-              'We could not send your preferred time. Please try again, or call the team.',
+          throw Object.assign(
+            Error(
+              value?.error || 'We could not reserve this time. Please try again, or call the team.',
+            ),
+            { status: response?.status },
           );
+        reserved = value?.visit?.status === 'reserved';
       }
-      const existing = records.find((r) => r?.inquiryId === inquiryId && r.status === 'requested');
+      const existing = records.find(
+        (r) => r?.inquiryId === inquiryId && ['requested', 'reserved'].includes(r.status),
+      );
       const record = {
         id: existing?.id || crypto.randomUUID(),
         inquiryId,
         date,
         time,
         timezone,
-        status: 'requested',
+        status: reserved ? 'reserved' : 'requested',
         demo: !window.TechousePlatformMode,
         createdAt: existing?.createdAt || new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -104,7 +108,8 @@ window.TechouseVisits = (() => {
     const card = document.createElement('section');
     card.className = 'visit-card';
     card.tabIndex = -1;
-    card.innerHTML = `<h3>Request a site visit</h3><p>Choose a day and time that suit you. The team will need to confirm your visit.</p><p class="solar-confirmation-note">${window.TechousePlatformMode ? 'Philippine time (UTC+8). Choose a preferred time; the team confirms the final schedule.' : 'Demo calendar · sample times · Philippine time (UTC+8). No live availability.'}</p><form><div class="visit-month"><button type="button" data-month="-1" aria-label="Previous month">←</button><strong aria-live="polite"></strong><button type="button" data-month="1" aria-label="Next month">→</button></div><div class="visit-calendar" role="group" aria-label="Preferred visit date"></div><fieldset><legend>Preferred time</legend><div class="visit-times">${slots.map((s) => `<label><input type="radio" name="time" value="${s}" required><span>${s}</span></label>`).join('')}</div></fieldset><p data-selected aria-live="polite">Select a future weekday, then a time.</p><p data-error role="alert"></p><div class="modal-actions"><button class="button" type="submit">Done · save visit request</button><button class="button outline" type="button" data-cancel-visit>Cancel</button></div></form>`;
+    const hosted = Boolean(window.TechousePlatformMode);
+    card.innerHTML = `<h3>Request a site visit</h3><p>${hosted ? 'Reserve an available time. Techouse will contact you to confirm the visit.' : 'Choose a day and time to try the calendar.'}</p><p class="solar-confirmation-note">${window.TechousePlatformMode ? 'All times are Philippine time (UTC+8).' : 'Demo calendar · sample times · Philippine time (UTC+8). No live availability.'}</p><form><div class="visit-month"><button type="button" data-month="-1" aria-label="Previous month">←</button><strong aria-live="polite"></strong><button type="button" data-month="1" aria-label="Next month">→</button></div><div class="visit-calendar" role="group" aria-label="Preferred visit date"></div><fieldset><legend>${hosted ? 'Available times' : 'Preferred time'}</legend><div class="visit-times">${slots.map((s) => `<label><input type="radio" name="time" value="${s}" required><span>${s}</span></label>`).join('')}</div></fieldset><p data-selected aria-live="polite">Select a future weekday, then a time.</p><p data-error role="alert"></p><div class="modal-actions"><button class="button" type="submit">${hosted ? 'Reserve site visit' : 'Done · save visit request'}</button><button class="button outline" type="button" data-cancel-visit>Cancel</button></div></form>`;
     // Keep the confirmation intact in the left column while the calendar opens beside it.
     let confirmation = host.querySelector('.visit-confirmation-column');
     if (!confirmation) {
@@ -148,6 +153,45 @@ window.TechouseVisits = (() => {
     month.setUTCDate(1);
     let selected = '';
     const form = card.querySelector('form');
+    const timeInputs = [...form.querySelectorAll('[name="time"]')];
+    const submit = form.querySelector('[type="submit"]');
+    const selection = card.querySelector('[data-selected]');
+    let availabilityRequest = 0;
+    let saving = false;
+    async function refreshTimes(date) {
+      const request = ++availabilityRequest;
+      const label = day(date).toLocaleDateString('en-PH', { dateStyle: 'long', timeZone: 'UTC' });
+      for (const input of timeInputs) {
+        input.checked = false;
+        input.disabled = hosted;
+      }
+      if (!hosted) {
+        selection.textContent = 'Preferred date: ' + label;
+        return;
+      }
+      submit.disabled = true;
+      selection.textContent = 'Checking times for ' + label + '…';
+      try {
+        const response = await fetch('/api/inquiries/visit?date=' + encodeURIComponent(date), {
+          cache: 'no-store',
+        });
+        if (!response.ok) throw Error('Availability request failed');
+        const { available } = await response.json();
+        if (request !== availabilityRequest || !card.isConnected) return;
+        for (const input of timeInputs) input.disabled = !available.includes(input.value);
+        selection.textContent = available.length
+          ? 'Available times for ' + label
+          : 'All times are reserved for ' + label + '. Choose another date.';
+        submit.disabled = !available.length;
+      } catch {
+        if (request !== availabilityRequest || !card.isConnected) return;
+        selection.textContent = 'Availability could not load. Select the date again to retry.';
+      }
+    }
+    if (hosted) {
+      submit.disabled = true;
+      for (const input of timeInputs) input.disabled = true;
+    }
     function render() {
       card.querySelector('.visit-month strong').textContent = month.toLocaleDateString('en-PH', {
         month: 'long',
@@ -176,6 +220,7 @@ window.TechouseVisits = (() => {
     card.addEventListener('click', (e) => {
       const nav = e.target.closest('[data-month]'),
         date = e.target.closest('[data-date]');
+      if (saving) return;
       if (nav) {
         month.setUTCMonth(month.getUTCMonth() + Number(nav.dataset.month));
         render();
@@ -185,9 +230,8 @@ window.TechouseVisits = (() => {
         render();
         // Rendering replaces the date buttons; retain the user's keyboard position.
         card.querySelector(`[data-date="${selected}"]`)?.focus({ preventScroll: true });
-        card.querySelector('[data-selected]').textContent =
-          'Preferred date: ' +
-          day(selected).toLocaleDateString('en-PH', { dateStyle: 'long', timeZone: 'UTC' });
+        card.querySelector('[data-error]').textContent = '';
+        void refreshTimes(selected);
       }
       if (e.target.closest('[data-cancel-visit]')) closeCalendar();
     });
@@ -221,8 +265,10 @@ window.TechouseVisits = (() => {
     }
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const submit = form.querySelector('[type="submit"]');
+      if (saving || submit.disabled) return;
+      saving = true;
       submit.disabled = true;
+      card.querySelector('[data-error]').textContent = '';
       try {
         const record = await adapter.request({
           inquiryId: button.dataset.inquiryId,
@@ -242,7 +288,10 @@ window.TechouseVisits = (() => {
         showTicket(button);
       } catch (error) {
         card.querySelector('[data-error]').textContent = error.message;
-        submit.disabled = false;
+        if (error.status === 409) await refreshTimes(selected);
+        else submit.disabled = false;
+      } finally {
+        saving = false;
       }
     });
     render();
@@ -301,7 +350,7 @@ window.TechouseVisits = (() => {
     const visit = currentVisit?.inquiryId === q.id ? currentVisit : null;
     host.classList.remove('has-visit-card');
     host.classList.add('ticket-only');
-    host.innerHTML = `${host.tagName === 'DIALOG' ? '<button type="button" class="modal-close" aria-label="Close request ticket">×</button>' : ''}<article class="request-ticket" tabindex="-1"><p class="ticket-reference">Reference <strong>${escape(q.id)}</strong></p><h2 id="${host.tagName === 'DIALOG' ? 'modal-title' : 'request-ticket-title'}">${escape(callbackTiming(q.createdAt))}</h2>${visit ? `<p class="ticket-visit"><strong>Preferred site visit</strong><br>${escape(visit.date)} · ${escape(visit.time)} Philippine time<br><small>Awaiting confirmation</small></p>` : ''}<p class="ticket-demo">${window.TechousePlatformMode ? (visit ? 'Sent to the Techouse team. Your visit time is a preference until the team confirms it.' : 'Sent to the Techouse team. Keep this reference if you call us.') : 'Demo only — saved in this browser. No inquiry sent or call booked.'}</p><div class="modal-actions">${host.tagName === 'DIALOG' ? '<button type="button" class="button" data-stay>Close ticket</button>' : '<a class="button" href="#/divisions/solar">Back to solar</a>'}<a class="button outline" href="#/divisions/solar?section=projects">See how much others are saving ↗</a></div></article>`;
+    host.innerHTML = `${host.tagName === 'DIALOG' ? '<button type="button" class="modal-close" aria-label="Close request ticket">×</button>' : ''}<article class="request-ticket" tabindex="-1"><p class="ticket-reference">Reference <strong>${escape(q.id)}</strong></p><h2 id="${host.tagName === 'DIALOG' ? 'modal-title' : 'request-ticket-title'}">${escape(callbackTiming(q.createdAt))}</h2>${visit ? `<p class="ticket-visit"><strong>${visit.status === 'reserved' ? 'Reserved site visit' : 'Preferred site visit'}</strong><br>${escape(visit.date)} · ${escape(visit.time)} Philippine time<br><small>Awaiting confirmation</small></p>` : ''}<p class="ticket-demo">${window.TechousePlatformMode ? (visit ? (visit.status === 'reserved' ? 'Your time is reserved. Techouse will contact you to confirm the visit.' : 'Sent to the Techouse team. Your visit time is a preference until the team confirms it.') : 'Sent to the Techouse team. Keep this reference if you call us.') : 'Demo only — saved in this browser. No inquiry sent or call booked.'}</p><div class="modal-actions">${host.tagName === 'DIALOG' ? '<button type="button" class="button" data-stay>Close ticket</button>' : '<a class="button" href="#/divisions/solar">Back to solar</a>'}<a class="button outline" href="#/divisions/solar?section=projects">See how much others are saving ↗</a></div></article>`;
     syncCompletedPage(q, host.querySelector('.request-ticket'));
     const ticket = host.querySelector('.request-ticket');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -476,7 +525,9 @@ window.TechouseVisits = (() => {
       );
       if (card)
         card.querySelector('.saved-card-status').textContent = window.TechousePlatformMode
-          ? 'Site visit requested'
+          ? currentVisit.status === 'reserved'
+            ? 'Site visit reserved'
+            : 'Site visit requested'
           : 'Site visit requested · demo';
       const note = document.createElement('section');
       note.className = 'ticket-visit';
@@ -489,7 +540,7 @@ window.TechouseVisits = (() => {
             timeZone: 'UTC',
           })
         : currentVisit.date;
-      note.innerHTML = `<h3>${escape(dateLabel)} <span>· ${escape(currentVisit.time)}</span></h3><p>Philippine time · preferred schedule</p><p class="visit-saved-note">${window.TechousePlatformMode ? 'Sent as your preferred time. The team will confirm the visit.' : 'Saved as a demo preference. No visit is booked or confirmed.'}</p>`;
+      note.innerHTML = `<h3>${escape(dateLabel)} <span>· ${escape(currentVisit.time)}</span></h3><p>Philippine time · ${currentVisit.status === 'reserved' ? 'reserved time' : 'preferred schedule'}</p><p class="visit-saved-note">${window.TechousePlatformMode ? (currentVisit.status === 'reserved' ? 'Your time is reserved. Techouse will contact you to confirm the visit.' : 'Sent as your preferred time. The team will confirm the visit.') : 'Saved as a demo preference. No visit is booked or confirmed.'}</p>`;
       (host.querySelector('.inquiry-ticket-body') || host).append(note);
     },
     setInquiry(q) {
@@ -497,7 +548,9 @@ window.TechouseVisits = (() => {
       try {
         const visits = JSON.parse(localStorage.getItem(key) || '[]');
         currentVisit = Array.isArray(visits)
-          ? visits.find((v) => v?.inquiryId === q.id && v.status === 'requested') || null
+          ? visits.find(
+              (v) => v?.inquiryId === q.id && ['requested', 'reserved'].includes(v.status),
+            ) || null
           : null;
       } catch {
         currentVisit = null;

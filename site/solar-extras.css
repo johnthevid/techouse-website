@@ -707,6 +707,9 @@
   gap: 6px;
   padding: 10px 4px;
 }
+.visit-times label:has(input:disabled) {
+  opacity: 0.6;
+}
 .visit-times input {
   width: auto;
   accent-color: #224d3c;
