@@ -22,7 +22,7 @@
     />
     <link rel="stylesheet" href="/styles.css?v=b028ee1c5533" />
     <link rel="stylesheet" href="/design-system.css?v=3d4339841e0a" />
-    <link rel="stylesheet" href="/admin.css?v=5a426ef1eb37" />
+    <link rel="stylesheet" href="/admin.css?v=8379e3d22e71" />
     <script src="/vendor/qrcodegen.js?v=2511bc17f40a" defer></script>
     <script src="/admin.js?v=ed94347c21c7" defer></script>
   </head>
@@ -207,15 +207,19 @@
       <section id="account-security" hidden>
         <a class="back-link" href="/office.html#/office">← Back to overview</a>
         <div class="account-page-heading"
-          ><h1>Account security</h1><p>Manage your password and authenticator.</p></div
+          ><h1>Account security</h1><p>Manage sign-in security and inquiry email settings.</p></div
         >
-        <div class="account-security-note"
-          >For your protection, changes require your current password and a fresh authenticator or
-          unused recovery code. You’ll be signed out on every device.</div
-        >
-        <div class="account-security-grid">
-          <article class="entry security-panel">
-            <h2>Change password</h2><p>Choose a unique password with at least 16 characters.</p>
+        <section class="account-security-group" aria-labelledby="sign-in-security">
+          <h2 id="sign-in-security" class="security-group-heading">Sign-in and recovery</h2>
+          <p class="account-security-note"
+            >Changing your password or removing your authenticator requires your current password
+            and a fresh authenticator code or unused recovery code. Both actions sign you out on
+            every device.</p
+          >
+          <article class="security-panel">
+            <div class="security-description"
+              ><h3>Change password</h3><p>Choose a unique password with at least 16 characters.</p>
+            </div>
             <form id="change-password">
               <label
                 >Current password<input
@@ -253,13 +257,15 @@
               <button class="button">Update password</button>
             </form>
           </article>
-          <article class="entry security-panel security-panel-sensitive">
-            <h2>Remove authenticator</h2
-            ><p>Disconnect your current authenticator before setting up a replacement.</p>
-            <div class="account-caution"
-              >Your recovery codes will also be removed. You must enroll an authenticator again
-              before returning to the back office.</div
-            >
+          <article class="security-panel">
+            <div class="security-description"
+              ><h3>Remove authenticator</h3
+              ><p>Disconnect your current authenticator before setting up a replacement.</p>
+              <div class="account-caution"
+                >Your recovery codes will also be removed. You must enroll an authenticator again
+                before returning to the back office.</div
+              >
+            </div>
             <form id="remove-mfa">
               <label
                 >Current password<input
@@ -284,56 +290,33 @@
               <button class="button account-sensitive-action">Remove authenticator</button>
             </form>
           </article>
-        </div>
-        <article class="entry security-panel">
-          <h2>Email notifications</h2>
-          <p
-            >The daily digest goes to this address when there are new inquiries. Account emails go
-            to each employee’s sign-in address.</p
-          >
-          <form id="mail-settings">
-            <label
-              >Inquiry digest destination<input
-                type="email"
-                name="recipient"
-                maxlength="254"
-                required
-            /></label>
-            <label
-              >Email service<select name="provider"
-                ><option value="resend">Resend</option
-                ><option value="postmark">Postmark</option
-                ><option value="brevo">Brevo</option></select
-              ></label
-            >
-            <p id="mail-provider-status" role="status"></p>
-            <label
-              >Current password<input
-                type="password"
-                name="password"
-                autocomplete="current-password"
-                maxlength="256"
-                required
-            /></label>
-            <div class="account-form-actions">
-              <button class="button" type="submit">Save email settings</button>
-              <button class="button outline" type="button" id="mail-test">Send test email</button>
-            </div>
-            <p id="mail-result" role="status"></p>
-          </form>
-        </article>
-        <article class="entry security-panel">
-          <h2>Quote email verification</h2>
-          <p
-            >When enabled, customers verify their email before submitting a quote. When disabled,
-            customers can submit without a code.</p
-          >
-          <form id="inquiry-verification-settings">
-            <fieldset disabled>
-              <label class="account-checkbox"
-                ><input type="checkbox" name="required" /> Require an email code for quote
-                requests</label
+        </section>
+        <section class="account-security-group" aria-labelledby="inquiry-email-heading">
+          <h2 id="inquiry-email-heading" class="security-group-heading">Inquiry email</h2>
+          <article class="security-panel">
+            <div class="security-description"
+              ><h3>Email notifications</h3>
+              <p
+                >The daily digest goes to this address when there are new inquiries. Account emails
+                go to each employee’s sign-in address.</p
               >
+            </div>
+            <form id="mail-settings">
+              <label
+                >Inquiry digest destination<input
+                  type="email"
+                  name="recipient"
+                  maxlength="254"
+                  required
+              /></label>
+              <label
+                >Email service<select name="provider"
+                  ><option value="resend">Resend</option
+                  ><option value="postmark">Postmark</option
+                  ><option value="brevo">Brevo</option></select
+                ></label
+              >
+              <p id="mail-provider-status" class="security-form-status" role="status"></p>
               <label
                 >Current password<input
                   type="password"
@@ -342,11 +325,43 @@
                   maxlength="256"
                   required
               /></label>
-              <button class="button" type="submit">Save verification setting</button>
-            </fieldset>
-            <p id="inquiry-verification-result" role="status">Loading verification setting…</p>
-          </form>
-        </article>
+              <div class="account-form-actions">
+                <button class="button" type="submit">Save email settings</button>
+                <button class="button outline" type="button" id="mail-test">Send test email</button>
+              </div>
+              <p id="mail-result" class="security-form-status" role="status"></p>
+            </form>
+          </article>
+          <article class="security-panel">
+            <div class="security-description"
+              ><h3>Quote email verification</h3>
+              <p
+                >When enabled, customers verify their email before submitting a quote. When
+                disabled, customers can submit without a code.</p
+              >
+            </div>
+            <form id="inquiry-verification-settings">
+              <fieldset disabled>
+                <label class="account-checkbox"
+                  ><input type="checkbox" name="required" /> Require an email code for quote
+                  requests</label
+                >
+                <label
+                  >Current password<input
+                    type="password"
+                    name="password"
+                    autocomplete="current-password"
+                    maxlength="256"
+                    required
+                /></label>
+                <button class="button" type="submit">Save verification setting</button>
+              </fieldset>
+              <p id="inquiry-verification-result" class="security-form-status" role="status"
+                >Loading verification setting…</p
+              >
+            </form>
+          </article>
+        </section>
       </section>
     </main>
     <footer class="account-footer"

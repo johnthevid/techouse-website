@@ -725,7 +725,7 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   await page.goto(f.env.APP_ORIGIN + '/admin#security');
   await page.waitForSelector('#account-security');
   await page.setViewportSize({ width: 1440, height: 1100 });
-  assert.equal(await page.locator('.account-security-grid > .security-panel').count(), 2);
+  assert.equal(await page.locator('.account-security-group > .security-panel').count(), 4);
   assert.equal(await page.locator('#change-password input').count(), 4);
   await page.screenshot({ path: '/tmp/techouse-account-security-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
