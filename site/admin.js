@@ -112,6 +112,45 @@
       busy(form, false);
     }
   };
+  const inquiryVerificationForm = $('#inquiry-verification-settings');
+  const inquiryVerificationFields = inquiryVerificationForm.querySelector('fieldset');
+  const inquiryVerificationResult = $('#inquiry-verification-result');
+  async function loadInquiryVerification() {
+    try {
+      const settings = await api('admin/inquiry-verification');
+      inquiryVerificationForm.elements.required.checked = settings.required;
+      inquiryVerificationFields.disabled = !settings.available;
+      const status = settings.required
+        ? 'Email codes are required.'
+        : 'Customers can submit without an email code.';
+      inquiryVerificationResult.textContent = [status, settings.blockedReason]
+        .filter(Boolean)
+        .join(' ');
+    } catch (error) {
+      inquiryVerificationFields.disabled = true;
+      inquiryVerificationResult.textContent = error.message;
+    }
+  }
+  inquiryVerificationForm.onsubmit = async (event) => {
+    event.preventDefault();
+    const { required, password } = inquiryVerificationForm.elements;
+    const payload = { required: required.checked, password: password.value };
+    inquiryVerificationFields.disabled = true;
+    try {
+      const settings = await api('admin/inquiry-verification', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+      inquiryVerificationResult.textContent = settings.required
+        ? 'Email codes are now required for quote requests.'
+        : 'Customers can now submit quote requests without a code.';
+    } catch (error) {
+      inquiryVerificationResult.textContent = error.message;
+    } finally {
+      password.value = '';
+      inquiryVerificationFields.disabled = false;
+    }
+  };
   const mailForm = $('#mail-settings');
   let mailConfig;
   function showProviderStatus() {
@@ -137,6 +176,7 @@
         body: JSON.stringify(Object.fromEntries(new FormData(mailForm))),
       });
       await loadMail();
+      void loadInquiryVerification();
       $('#mail-result').textContent = 'Email settings saved.';
     } catch (error) {
       $('#mail-result').textContent = error.message;
@@ -311,6 +351,7 @@
     $('#auth').hidden = true;
     $('#logout').hidden = false;
     $('#account-security').hidden = false;
+    void loadInquiryVerification();
     loadMail().catch(() => {
       $('#mail-result').textContent = 'Email settings could not load.';
       showProviderStatus();

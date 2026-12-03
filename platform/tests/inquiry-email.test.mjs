@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fixture } from './helpers.mjs';
+import { credentials, fixture } from './helpers.mjs';
 
 test('quote requests require single-use email verification and get a receipt', async (t) => {
   const f = await fixture(t);
@@ -68,4 +68,41 @@ test('quote requests require single-use email verification and get a receipt', a
   assert.equal(second.status, 201);
   assert.equal(second.value.ticketEmailed, false);
   assert.equal(f.db.prepare('SELECT COUNT(*) AS total FROM inquiries').get().total, 2);
+});
+
+test('an authenticated admin can turn inquiry verification on and off', async (t) => {
+  const f = await fixture(t);
+  const path = '/api/admin/inquiry-verification';
+  const change = (required, password = credentials.password, options) =>
+    f.request(path, 'PUT', { required, password }, options);
+  assert.equal((await f.request(path)).status, 401);
+  await f.login();
+  assert.equal((await f.request(path)).value.required, false);
+  assert.equal(
+    (await change(true, credentials.password, { headers: { 'X-CSRF-Token': '' } })).status,
+    403,
+  );
+  Object.assign(f.env, { MAIL_FROM: 'onboarding@resend.dev', RESEND_API_KEY: 'fake' });
+  f.db.prepare("INSERT INTO mail_settings VALUES(1,'resend','office@example.test',0)").run();
+  assert.equal((await change(true)).status, 409);
+  f.env.MAIL_FROM = 'alerts@example.test';
+  assert.deepEqual((await change(true)).value, { required: true });
+  assert.match((await f.request('/api/bootstrap.js')).value, /TechouseInquiryOtp=true/);
+
+  f.env.INQUIRY_OTP_ENABLED = 'true';
+  const quote = {
+    division: 'solar',
+    name: 'Sample',
+    email: 'sample@example.test',
+    location: 'Quezon City',
+    requirements: 'A residential solar quote',
+  };
+  assert.equal((await f.request('/api/inquiries', 'POST', quote)).status, 403);
+  assert.deepEqual((await change(false)).value, { required: false });
+  assert.match((await f.request('/api/bootstrap.js')).value, /TechouseInquiryOtp=false/);
+  assert.equal(
+    (await f.request('/api/inquiry/otp/send', 'POST', { email: quote.email })).status,
+    404,
+  );
+  assert.equal((await f.request('/api/inquiries', 'POST', quote)).status, 201);
 });
