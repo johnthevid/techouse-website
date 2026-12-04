@@ -1,5 +1,5 @@
 import { createHmac, randomBytes, randomInt } from 'node:crypto';
-import { mailReady, mailSettings, sendMail } from './mail.mjs';
+import { mailSettings, sendMail } from './mail.mjs';
 
 export async function inquiryEmailSettings(env, query) {
   let saved;
@@ -26,9 +26,9 @@ export async function inquiryEmailReadiness(env, query) {
   ).first();
   if (!schema) return 'Apply the inquiry email code migration before enabling verification.';
   const settings = await mailSettings(env, query);
-  if (!settings || !mailReady(env, settings.provider))
+  if (!settings?.connection.fingerprint)
     return 'Configure an email provider and sender before enabling verification.';
-  if (settings.provider === 'resend' && /@resend\.dev(?:>|\s|$)/i.test(env.MAIL_FROM))
+  if (settings.provider === 'resend' && /@resend\.dev(?:>|\s|$)/i.test(settings.connection.from))
     return 'Use a verified Resend sender that can reach customer inboxes before enabling verification.';
   return '';
 }
@@ -82,7 +82,7 @@ export async function inquiryEmailRoute(request, env, action, { query, rate, bod
     return json({ proof });
   }
   const settings = await mailSettings(env, query);
-  if (!settings || !mailReady(env, settings.provider))
+  if (!settings?.connection.fingerprint)
     fail(503, 'Email verification is unavailable. Please call or email Techouse for a quote.');
   await rate(env, 'inquiry-email-resend:' + key, 1, 60);
   await rate(env, 'inquiry-email-hour:' + key, 5, 3600);
@@ -101,8 +101,7 @@ export async function inquiryEmailRoute(request, env, action, { query, rate, bod
   ).run();
   try {
     await sendMail(
-      env,
-      settings.provider,
+      settings.connection,
       email,
       'Your Techouse verification code',
       `Your six-digit verification code is ${code}. It expires in 10 minutes. Ignore this email if you did not request a quote.`,
@@ -132,8 +131,7 @@ export async function emailInquiryTicket(env, query, email, id, division) {
     const settings = await mailSettings(env, query);
     if (!settings) return false;
     await sendMail(
-      env,
-      settings.provider,
+      settings.connection,
       email,
       `Techouse inquiry ticket ${id}`,
       `Techouse received your quote request.\n\nReference: ${id}\nDivision: ${division}\n\nKeep this reference if you contact our team. We will follow up using the details you supplied.`,

@@ -1,3 +1,5 @@
+import { createCipheriv, createDecipheriv, createHmac, randomBytes } from 'node:crypto';
+
 const providers = {
   resend: {
     key: 'RESEND_API_KEY',
@@ -30,30 +32,88 @@ const providers = {
 
 export const mailProviders = Object.keys(providers);
 
-export function mailReady(env, provider) {
-  return mailProviders.includes(provider) && Boolean(env.MAIL_FROM && env[providers[provider].key]);
+export const validMailAddress = (value) =>
+  typeof value === 'string' && value.length <= 254 && /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(value);
+
+const mailKey = (env) =>
+  createHmac('sha256', Buffer.from(env.AUTH_KEY, 'hex')).update('techouse mail credentials').digest();
+
+export function encryptMailKey(env, provider, value) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', mailKey(env), iv);
+  cipher.setAAD(Buffer.from(provider));
+  const data = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
+  return [iv, cipher.getAuthTag(), data].map((part) => part.toString('hex')).join('.');
+}
+
+function decryptMailKey(env, provider, sealed) {
+  const [iv, tag, data] = sealed.split('.').map((part) => Buffer.from(part, 'hex'));
+  const cipher = createDecipheriv('aes-256-gcm', mailKey(env), iv);
+  cipher.setAAD(Buffer.from(provider));
+  cipher.setAuthTag(tag);
+  return Buffer.concat([cipher.update(data), cipher.final()]).toString('utf8');
+}
+
+export async function mailConnection(env, query, provider) {
+  let stored;
+  let canConfigure = true;
+  try {
+    stored = await query(env, 'SELECT * FROM mail_connections WHERE provider=?', provider).first();
+  } catch (error) {
+    if (!/no such table: mail_connections\b/i.test(error.message)) throw error;
+    canConfigure = false;
+  }
+  const from = stored?.sender || env.MAIL_FROM || '';
+  let key = env[providers[provider].key] || '';
+  if (stored?.encrypted_key) {
+    try {
+      key = decryptMailKey(env, provider, stored.encrypted_key);
+    } catch {
+      key = '';
+    }
+  }
+  const fingerprint = key && from
+    ? createHmac('sha256', mailKey(env)).update(JSON.stringify([provider, from, key])).digest('hex')
+    : '';
+  return {
+    provider, from, key, canConfigure, fingerprint,
+    keySource: stored?.encrypted_key ? 'backoffice' : key ? 'worker' : null,
+    lastTest: fingerprint && stored?.test_fingerprint === fingerprint
+      ? { at: stored.test_at, recipient: stored.test_recipient, status: stored.test_status }
+      : null,
+  };
 }
 
 export async function mailSettings(env, query) {
-  return query(env, 'SELECT provider,recipient,since FROM mail_settings WHERE id=1').first();
+  let settings;
+  try {
+    settings = await query(env, 'SELECT provider,recipient,since FROM mail_settings WHERE id=1').first();
+  } catch (error) {
+    if (!/no such table: mail_settings\b/i.test(error.message)) throw error;
+  }
+  if (!settings) return null;
+  return { ...settings, connection: await mailConnection(env, query, settings.provider) };
 }
 
-export async function sendMail(env, provider, to, subject, text, idempotencyKey) {
-  if (!mailReady(env, provider)) throw new Error('Email provider is not configured.');
-  const { key, url, request } = providers[provider];
-  const { headers, body } = request(env[key], env.MAIL_FROM, to, subject, text, idempotencyKey);
+export async function sendMail(connection, to, subject, text, idempotencyKey) {
+  if (!connection?.fingerprint) throw Error('Email provider is not configured.');
+  const { key, from, provider } = connection;
+  const { url, request } = providers[provider];
+  const { headers, body } = request(key, from, to, subject, text, idempotencyKey);
   const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(body),
+    redirect: 'error',
     signal: AbortSignal.timeout(8000),
   });
-  if (!response.ok) throw new Error('Email provider rejected delivery.');
+  if (!response.ok) throw Object.assign(Error('Email provider rejected delivery.'), {
+    providerStatus: response.status,
+  });
 }
 
-export async function sendInquiryDigest(env, query, now) {
-  const settings = await mailSettings(env, query);
-  if (!settings?.recipient || !mailReady(env, settings.provider)) return;
+export async function sendInquiryDigest(env, query, now, settings) {
+  if (!settings?.recipient || !settings.connection.fingerprint) return;
   const dayLength = 86400000;
   const offset = 8 * 3600000;
   // The noon Manila run reports the previous complete calendar day.
@@ -75,8 +135,7 @@ export async function sendInquiryDigest(env, query, now) {
   ).first();
   if (!claim) return;
   await sendMail(
-    env,
-    settings.provider,
+    settings.connection,
     settings.recipient,
     `Techouse inquiry digest · ${day}`,
     `${total} new ${total === 1 ? 'inquiry' : 'inquiries'} on ${day} (Philippine time). Open the back office to review them:\n${new URL('/office.html#/office/inquiries', env.APP_ORIGIN)}`,

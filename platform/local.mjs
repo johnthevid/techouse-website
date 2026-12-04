@@ -8,6 +8,7 @@ import { randomBytes } from 'node:crypto';
 import worker from './worker.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 export function d1(db) {
+  const run = Symbol('run');
   return {
     prepare(sql) {
       let args = [];
@@ -22,11 +23,25 @@ export function d1(db) {
         async all() {
           return { results: db.prepare(sql).all(...args) };
         },
+        [run]() {
+          const result = db.prepare(sql).run(...args);
+          return { meta: { changes: Number(result.changes) } };
+        },
         async run() {
-          const r = db.prepare(sql).run(...args);
-          return { meta: { changes: Number(r.changes) } };
+          return this[run]();
         },
       };
+    },
+    async batch(statements) {
+      db.exec('BEGIN');
+      try {
+        const results = statements.map((statement) => statement[run]());
+        db.exec('COMMIT');
+        return results;
+      } catch (error) {
+        db.exec('ROLLBACK');
+        throw error;
+      }
     },
   };
 }

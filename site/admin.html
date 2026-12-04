@@ -22,9 +22,9 @@
     />
     <link rel="stylesheet" href="/styles.css?v=b028ee1c5533" />
     <link rel="stylesheet" href="/design-system.css?v=3d4339841e0a" />
-    <link rel="stylesheet" href="/admin.css?v=9f77b034e03c" />
+    <link rel="stylesheet" href="/admin.css?v=a80e55df5bea" />
     <script src="/vendor/qrcodegen.js?v=2511bc17f40a" defer></script>
-    <script src="/admin.js?v=479a44469d28" defer></script>
+    <script src="/admin.js?v=cb5b292540ae" defer></script>
   </head>
   <body class="account-page">
     <header id="header">
@@ -353,36 +353,54 @@
               to each employee’s sign-in address.</p
             >
           </div>
-          <form id="mail-settings">
-            <label
-              >Inquiry digest destination<input
-                type="email"
-                name="recipient"
-                maxlength="254"
-                required
-            /></label>
-            <label
-              >Email service<select name="provider"
-                ><option value="resend">Resend</option
-                ><option value="postmark">Postmark</option
-                ><option value="brevo">Brevo</option></select
-              ></label
-            >
-            <p id="mail-provider-status" class="security-form-status" role="status"></p>
-            <label
-              >Current password<input
-                type="password"
-                name="password"
-                autocomplete="current-password"
-                maxlength="256"
-                required
-            /></label>
-            <div class="account-form-actions">
+          <div class="account-mail-controls">
+            <form id="mail-settings">
+              <label
+                >Inquiry digest destination<input type="email" name="recipient" maxlength="254" required
+              /></label>
+              <label
+                >Email service<select name="provider"
+                  ><option value="resend">Resend</option>
+                  <option value="postmark">Postmark</option>
+                  <option value="brevo">Brevo</option></select
+                ></label
+              >
+              <p id="mail-provider-status" class="security-form-status" role="status"></p>
+              <fieldset class="account-mail-connection" aria-describedby="mail-credentials-help">
+                <legend>Sender and credentials</legend>
+                <p id="mail-credentials-help" class="security-form-status">
+                  Leave fields blank to keep the current values. Saved API keys are encrypted.
+                </p>
+                <label>Sender email<input type="email" name="sender" maxlength="254" /></label>
+                <label
+                  >New API key<input type="password" name="apiKey" maxlength="512" autocomplete="new-password"
+                /></label>
+                <label class="account-checkbox"
+                  ><input type="checkbox" name="useWorkerSettings" /> Use the Worker sender and API key</label
+                >
+              </fieldset>
+              <label
+                >Current password<input
+                  type="password"
+                  name="password"
+                  autocomplete="current-password"
+                  maxlength="256"
+                  required
+              /></label>
               <button class="button" type="submit">Save email settings</button>
-              <button class="button outline" type="button" id="mail-test">Send test email</button>
-            </div>
+            </form>
+            <form id="mail-test-settings" aria-label="Test email delivery">
+              <label
+                >Test recipient<input type="email" name="testRecipient" maxlength="254"
+                aria-describedby="mail-test-help" /></label
+              >
+              <p id="mail-test-help" class="security-form-status">
+                Choose any inbox to test. Leave it blank to use the saved digest destination.
+              </p>
+              <button class="button outline" type="submit" id="mail-test">Send test email</button>
+            </form>
             <p id="mail-result" class="security-form-status" role="status"></p>
-          </form>
+          </div>
         </article>
         <article
           class="security-panel"

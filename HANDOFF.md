@@ -1,8 +1,16 @@
 # Current handoff
 
+## Email connection and test delivery
+
+Account Security can save provider-specific sender addresses and encrypted API keys, or revert to the Worker settings. The test recipient is separate from the digest address. The connection shows the latest provider acceptance or failure for the active sender and key. Apply D1 migration 0009 before using in-app credential editing. Release approved for main and deploy/techouse. Production migration and rollout verification are pending.
+
+## Quote verification save feedback
+
+The back-office checkbox distinguishes pending edits from server-confirmed settings. Rejected saves reload the saved setting and keep the readiness or password error visible. The save request may finish if staff navigate away during it. Resend delivery still requires a verified sender and a working API key. Local change pending release.
+
 ## Site-visit approvals and staff calendar
 
-Back office → Visit calendar shows a live weekly view of requested and approved slots, with approve and release actions. Pending requests and approved visits both block the customer-facing availability list. Approval keeps the existing reserved status and records an approval timestamp, so the same unique D1 index prevents double booking. Released slots reopen. The configured external calendar is shown separately and read-only. Staff still contact the customer to confirm. No migration is required. Release requested for deploy/techouse.
+Back office → Visit calendar shows a live weekly view of requested and approved slots, with approve and release actions. Pending requests and approved visits both block the customer-facing availability list. Approval keeps the existing reserved status and records an approval timestamp, so the same unique D1 index prevents double booking. Released slots reopen. The configured external calendar is shown separately and read-only. Staff still contact the customer to confirm. No migration is required. Local change pending release.
 
 ## Read-only team calendar backend
 

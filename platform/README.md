@@ -119,3 +119,9 @@ Configure one company-owned team calendar in the Worker variables. Set `CALENDAR
 For Google, obtain a delegated offline grant using `https://www.googleapis.com/auth/calendar.events.readonly`. For Microsoft, obtain a delegated grant in the company tenant with `Calendars.ReadBasic` and `offline_access`, using a calendar the consenting account can read. Reauthorize the connection if the grant or refresh token becomes invalid. An unset provider returns `configured: false`.
 
 The back-office Visit calendar lists internal site visits and shows the connected calendar’s events separately. A customer’s request holds the slot pending staff approval. Staff can approve the visit or release the slot without a migration. External events are read-only and do not affect the availability of appointments in D1.
+
+### Back-office sender configuration and delivery checks
+
+Apply `0009.sql` to enable editing credentials under **Account security → Email notifications**. Saving a sender or a replacement API key requires the current admin password. The key is encrypted with a key derived from the Worker’s `AUTH_KEY` and is never returned to the browser. Back up the existing Worker authentication secret with the database. Choose **Use the Worker sender and API key** to restore the environment-variable configuration for that provider.
+
+A test email can go to any recipient your provider permits. Leaving **Test recipient** blank uses the saved digest address. The status records the latest test for the current sender and key. Provider acceptance means the provider queued the message, so confirm actual delivery in the test inbox. Resend’s onboarding sender still only reaches the signup inbox. Verify a sending domain to test external addresses.
