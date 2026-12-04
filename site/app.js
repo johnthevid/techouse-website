@@ -861,6 +861,7 @@ function adminTabs(active, className = 'admin-tabs') {
   const items = [
     ['dashboard', 'Overview', '/office'],
     ['inquiries', 'Inquiries', '/office/inquiries'],
+    ['calendar', 'Visit calendar', '/office/calendar'],
     ['traffic', 'Traffic & leads', '/office/traffic'],
     ['projects', 'Projects', '/office/projects'],
     ['products', 'Solar products', '/office/products'],
@@ -1085,6 +1086,9 @@ function render() {
   } else if (path === '/office/inquiries') {
     title = 'Inquiries · Back office';
     html = adminInquiries();
+  } else if (path === '/office/calendar') {
+    title = 'Visit calendar · Back office';
+    html = `<section class="container admin-shell office-wide">${adminTop('Visit calendar', 'Review pending requests and approved site visits in Philippine time.')}${adminTabs('calendar')}<div id="office-visit-calendar" class="ix"></div></section>`;
   } else if (path === '/office/products') {
     title = 'Solar products · Back office';
     html = adminProducts();

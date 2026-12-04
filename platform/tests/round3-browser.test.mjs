@@ -125,6 +125,48 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   await page.locator('.office-menu-nav [data-tab="inquiries"]').click();
   await page.waitForURL('**/office.html#/office/inquiries');
   assert.equal(await officeMenu.getAttribute('aria-expanded'), 'false');
+  await officeMenu.click();
+  await page.locator('.office-menu-nav [data-tab="calendar"]').click();
+  await page.waitForURL('**/office.html#/office/calendar');
+  await page.locator('.visit-calendar-day').first().waitFor();
+  assert.equal(await page.locator('.visit-calendar-day').count(), 7);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const week = await page.locator('[data-calendar-range]').innerText();
+  const manilaToday = new Date(Date.now() + 8 * 3600000);
+  const daysUntilMonday = ((8 - manilaToday.getUTCDay()) % 7) || 7;
+  const visitDate = new Date(+manilaToday + daysUntilMonday * 86400000).toISOString().slice(0, 10);
+  const reserved = {
+    date: visitDate,
+    time: '11:00',
+    timezone: 'Asia/Manila',
+    status: 'reserved',
+    requestedAt: new Date().toISOString(),
+  };
+  f.db
+    .prepare(
+      'INSERT INTO inquiries(id,created,updated,topic,division,name,email,location,requirements,visit) VALUES(?,?,?,?,?,?,?,?,?,?)',
+    )
+    .run(
+      'TEST-VISIT',
+      Date.now(),
+      Date.now(),
+      'project',
+      'solar',
+      'Visit test',
+      'calendar@example.test',
+      'Quezon City',
+      'Test reservation',
+      JSON.stringify(reserved),
+    );
+  await page.getByRole('button', { name: 'Next week' }).click();
+  assert.notEqual(await page.locator('[data-calendar-range]').innerText(), week);
+  const slot = page.locator('.visit-calendar-entry').filter({ hasText: 'Visit test' });
+  await slot.getByRole('button', { name: 'Approve visit' }).click();
+  await slot.getByText('Approved', { exact: false }).waitFor();
+  page.once('dialog', (dialog) => dialog.accept());
+  await slot.getByRole('button', { name: 'Release slot' }).click();
+  await slot.waitFor({ state: 'detached' });
+  f.db.prepare('DELETE FROM inquiries WHERE id=?').run('TEST-VISIT');
   await page.goto(f.env.APP_ORIGIN + '/office.html#/office');
   await page.waitForSelector('.office-dashboard');
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -763,7 +805,53 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   await settings.getByRole('tab', { name: 'Email notifications' }).press('End');
   await page.getByRole('tabpanel', { name: 'Quote verification' }).waitFor();
   assert.equal(await page.getByRole('tabpanel').count(), 1);
-  await settings.getByRole('tab', { name: 'Quote verification' }).press('Home');
+  const verification = page.locator('#inquiry-verification-settings');
+  const required = verification.getByRole('checkbox');
+  const verificationResult = page.locator('#inquiry-verification-result');
+  await required.check();
+  assert.match(await verificationResult.textContent(), /Unsaved change/);
+  await verification.locator('[name="password"]').fill(credentials.password);
+  await verification.getByRole('button', { name: 'Save verification setting' }).click();
+  await page.waitForFunction(() => document.querySelector('#inquiry-verification-result').textContent.includes('Save could not be confirmed'));
+  assert.equal(await required.isChecked(), false);
+  assert.match(await verificationResult.textContent(), /Configure an email provider and sender/);
+
+  Object.assign(f.env, { MAIL_FROM: 'no-reply@example.test', RESEND_API_KEY: 'fixture-key' });
+  f.db.prepare("INSERT INTO mail_settings VALUES(1,'resend','office@example.test',0)").run();
+  await required.check();
+  await verification.locator('[name="password"]').fill(credentials.password);
+  await verification.getByRole('button', { name: 'Save verification setting' }).click();
+  await page.waitForFunction(() => document.querySelector('#inquiry-verification-result').textContent.startsWith('Saved.'));
+  await page.getByRole('link', { name: 'Back to overview' }).click();
+  await page.waitForURL('**/office.html#/office');
+  await page.goto(f.env.APP_ORIGIN + '/admin#security');
+  await settings.getByRole('tab', { name: 'Quote verification' }).click();
+  await page.waitForFunction(() => document.querySelector('#inquiry-verification-settings [name="required"]').checked);
+  assert.match(await verificationResult.textContent(), /Email codes are required/);
+  const deliveries = [];
+  const originalFetch = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (url !== 'https://api.resend.com/emails') return originalFetch(url, options);
+    deliveries.push(JSON.parse(options.body));
+    return Response.json({});
+  });
+  await settings.getByRole('tab', { name: 'Email notifications' }).click();
+  const mail = page.getByRole('tabpanel', { name: 'Email notifications' });
+  await mail.getByLabel('Sender email').fill('alerts@notify.example.test');
+  await mail.getByLabel('New API key').fill('re_fixture_key');
+  await mail.getByLabel('Current password').fill(credentials.password);
+  await mail.getByRole('button', { name: 'Save email settings' }).click();
+  await page.getByText('Email settings saved.', { exact: true }).waitFor();
+  assert.equal(await mail.getByLabel('New API key').inputValue(), '');
+  await mail.getByLabel('Test recipient').fill('separate-inbox@example.test');
+  await mail.getByRole('button', { name: 'Send test email' }).click();
+  await page.getByText('The provider accepted the test. Check separate-inbox@example.test.').waitFor();
+  assert.deepEqual(deliveries.at(-1).to, ['separate-inbox@example.test']);
+  assert.equal(await mail.getByLabel('Inquiry digest destination').inputValue(), 'office@example.test');
+  await page.reload();
+  await settings.getByRole('tab', { name: 'Email notifications' }).click();
+  await mail.getByText(/Last test accepted by the provider/).waitFor();
+  await settings.getByRole('tab', { name: 'Email notifications' }).press('Home');
   await page.getByRole('tabpanel', { name: 'Password' }).waitFor();
   assert.equal(await page.locator('#change-password input').count(), 4);
   await page.screenshot({ path: '/tmp/techouse-account-security-desktop.png', fullPage: true });

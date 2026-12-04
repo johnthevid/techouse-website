@@ -144,88 +144,175 @@
   const inquiryVerificationForm = $('#inquiry-verification-settings');
   const inquiryVerificationFields = inquiryVerificationForm.querySelector('fieldset');
   const inquiryVerificationResult = $('#inquiry-verification-result');
-  async function loadInquiryVerification() {
+  const { required: verificationCheckbox, password: verificationPassword } =
+    inquiryVerificationForm.elements;
+  let savedVerification;
+
+  function showVerification(message = '') {
+    verificationCheckbox.checked = savedVerification.required;
+    inquiryVerificationResult.textContent = [
+      message,
+      savedVerification.required ? 'Email codes are required.' : 'Email codes are off.',
+      savedVerification.blockedReason,
+    ]
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  async function loadInquiryVerification(message = '') {
     try {
-      const settings = await api('admin/inquiry-verification');
-      inquiryVerificationForm.elements.required.checked = settings.required;
-      inquiryVerificationFields.disabled = !settings.available;
-      const status = settings.required
-        ? 'Email codes are required.'
-        : 'Customers can submit without an email code.';
-      inquiryVerificationResult.textContent = [status, settings.blockedReason]
+      savedVerification = await api('admin/inquiry-verification');
+      showVerification(message);
+    } catch (error) {
+      if (savedVerification) verificationCheckbox.checked = savedVerification.required;
+      savedVerification = undefined;
+      inquiryVerificationResult.textContent = [
+        message,
+        'Could not confirm the saved setting.',
+        error.message,
+      ]
         .filter(Boolean)
         .join(' ');
-    } catch (error) {
-      inquiryVerificationFields.disabled = true;
-      inquiryVerificationResult.textContent = error.message;
+    } finally {
+      inquiryVerificationFields.disabled = !savedVerification?.available;
     }
   }
+  verificationCheckbox.addEventListener('change', () => {
+    if (!savedVerification) return;
+    if (verificationCheckbox.checked === savedVerification.required) {
+      showVerification();
+    } else {
+      inquiryVerificationResult.textContent = [
+        'Unsaved change. Enter your current password and save.',
+        verificationCheckbox.checked && savedVerification.blockedReason,
+      ]
+        .filter(Boolean)
+        .join(' ');
+    }
+  });
   inquiryVerificationForm.onsubmit = async (event) => {
     event.preventDefault();
-    const { required, password } = inquiryVerificationForm.elements;
-    const payload = { required: required.checked, password: password.value };
+    if (inquiryVerificationFields.disabled || !savedVerification?.available) return;
+    const payload = {
+      required: verificationCheckbox.checked,
+      password: verificationPassword.value,
+    };
     inquiryVerificationFields.disabled = true;
+    inquiryVerificationResult.textContent = 'Saving verification setting…';
     try {
       const settings = await api('admin/inquiry-verification', {
         method: 'PUT',
+        keepalive: true,
         body: JSON.stringify(payload),
       });
-      inquiryVerificationResult.textContent = settings.required
-        ? 'Email codes are now required for quote requests.'
-        : 'Customers can now submit quote requests without a code.';
-    } catch (error) {
-      inquiryVerificationResult.textContent = error.message;
-    } finally {
-      password.value = '';
+      savedVerification = {
+        ...savedVerification,
+        required: settings.required,
+        blockedReason: settings.required ? '' : savedVerification.blockedReason,
+      };
+      showVerification('Saved.');
       inquiryVerificationFields.disabled = false;
+    } catch (error) {
+      await loadInquiryVerification('Save could not be confirmed. ' + error.message);
+    } finally {
+      verificationPassword.value = '';
     }
   };
   const mailForm = $('#mail-settings');
+  const mailTestForm = $('#mail-test-settings');
+  const mailTest = $('#mail-test');
+  const mailResult = $('#mail-result');
+  const testMessages = {
+    accepted: 'Last test accepted by the provider.',
+    limited: 'Last test blocked by a provider rate limit or quota.',
+    rejected: 'Last test rejected. Check sender, API key and recipient.',
+    failed: 'Last test failed. Check the provider logs.',
+  };
   let mailConfig;
+  let mailWorking = false;
+
   function showProviderStatus() {
-    const provider = mailForm.elements.provider.value;
-    $('#mail-provider-status').textContent = mailConfig?.ready[provider]
-      ? 'Sender and API key are configured.'
-      : 'This provider needs a verified sender and an API key in the server settings.';
-    $('#mail-test').disabled = !mailConfig?.recipient || !mailConfig.ready[mailConfig.provider];
+    const { provider, sender, apiKey, useWorkerSettings } = mailForm.elements;
+    const connection = mailConfig?.connections[provider.value];
+    sender.placeholder = connection?.sender || 'no-reply@example.com';
+    apiKey.placeholder = connection?.keySource === 'backoffice'
+      ? 'Encrypted key saved'
+      : connection?.keySource === 'worker' ? 'Using Worker key' : 'Enter a provider API key';
+    mailForm.querySelector('fieldset').disabled = !connection?.canConfigure;
+    const test = connection?.lastTest;
+    $('#mail-provider-status').textContent = [
+      connection?.ready ? 'Sender and API key configured.' : 'A sender and API key are required.',
+      test
+        ? [testMessages[test.status], test.recipient, new Date(test.at).toLocaleString()].join(' · ')
+        : 'Delivery has not been tested for this configuration.',
+      provider.value === 'resend' && /@resend\.dev(?:>|\s|$)/i.test(connection?.sender || '')
+        && 'Resend’s test sender is restricted to the account signup inbox.',
+      connection && !connection.canConfigure && 'Apply the mail connection migration to edit credentials here.',
+    ].filter(Boolean).join(' ');
+    mailTest.disabled =
+      mailWorking || !connection?.ready || provider.value !== mailConfig?.provider ||
+      Boolean(sender.value || apiKey.value || useWorkerSettings.checked);
   }
+
   async function loadMail() {
     mailConfig = await api('admin/mail');
     mailForm.elements.recipient.value = mailConfig.recipient;
     mailForm.elements.provider.value = mailConfig.provider;
+    mailTestForm.elements.testRecipient.placeholder = mailConfig.recipient;
     showProviderStatus();
   }
-  mailForm.elements.provider.onchange = showProviderStatus;
+  mailForm.elements.provider.onchange = () => {
+    mailForm.elements.sender.value = '';
+    mailForm.elements.apiKey.value = '';
+    mailForm.elements.useWorkerSettings.checked = false;
+    showProviderStatus();
+  };
+  mailForm.addEventListener('input', showProviderStatus);
+  function mailBusy(active) {
+    mailWorking = active;
+    busy(mailForm, active);
+    showProviderStatus();
+  }
   mailForm.onsubmit = async (event) => {
     event.preventDefault();
-    busy(mailForm, true);
+    if (mailWorking) return;
+    const form = new FormData(mailForm);
+    const payload = Object.fromEntries(form);
+    payload.useWorkerSettings = form.has('useWorkerSettings');
+    mailBusy(true);
     try {
-      await api('admin/mail', {
-        method: 'PUT',
-        body: JSON.stringify(Object.fromEntries(new FormData(mailForm))),
-      });
+      await api('admin/mail', { method: 'PUT', body: JSON.stringify(payload) });
+      mailForm.elements.sender.value = '';
+      mailForm.elements.useWorkerSettings.checked = false;
       await loadMail();
       void loadInquiryVerification();
-      $('#mail-result').textContent = 'Email settings saved.';
+      mailResult.textContent = 'Email settings saved.';
     } catch (error) {
-      $('#mail-result').textContent = error.message;
+      mailResult.textContent = error.message;
     } finally {
       mailForm.elements.password.value = '';
-      busy(mailForm, false);
-      showProviderStatus();
+      mailForm.elements.apiKey.value = '';
+      mailBusy(false);
     }
   };
-  $('#mail-test').onclick = async () => {
-    busy(mailForm, true);
+  mailTestForm.onsubmit = async (event) => {
+    event.preventDefault();
+    if (mailTest.disabled) return;
+    const recipient = mailTestForm.elements.testRecipient.value.trim();
+    mailBusy(true);
+    mailResult.textContent = 'Sending test email…';
     try {
-      await api('admin/mail/test', { method: 'POST', body: '{}' });
-      $('#mail-result').textContent =
-        'The email provider accepted the test. Check ' + mailConfig.recipient + '.';
+      const { test } = await api('admin/mail/test', {
+        method: 'POST',
+        body: JSON.stringify(recipient ? { recipient } : {}),
+      });
+      mailConfig.connections[mailConfig.provider].lastTest = test;
+      mailResult.textContent = 'The provider accepted the test. Check ' + test.recipient + '.';
     } catch (error) {
-      $('#mail-result').textContent = error.message;
+      mailResult.textContent = error.message;
+      await loadMail().catch(() => {});
     } finally {
-      busy(mailForm, false);
-      showProviderStatus();
+      mailBusy(false);
     }
   };
   function authStage(stage, email = '') {

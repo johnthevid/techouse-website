@@ -680,3 +680,23 @@ code,
     margin: 8px 16px;
   }
 }
+
+.account-mail-controls,
+.account-mail-connection {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.account-mail-connection {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+}
+.account-mail-connection legend {
+  padding-inline: 4px;
+  font-weight: 600;
+}
+#mail-test-settings {
+  padding-block-start: 12px;
+  border-top: 1px solid var(--line);
+}

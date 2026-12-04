@@ -3,8 +3,9 @@
  */
 import { scrypt } from 'node:crypto';
 import { validateProducts } from './products.mjs';
+import { calendarView } from './calendar-view.mjs';
 import { insightsRoute, pruneInsights } from './insights.mjs';
-import { mailProviders, mailReady, mailSettings, sendMail, sendInquiryDigest } from './mail.mjs';
+import { encryptMailKey, mailConnection, mailProviders, mailSettings, sendMail, sendInquiryDigest, validMailAddress } from './mail.mjs';
 import {
   inquiryEmailReadiness,
   inquiryEmailRequired,
@@ -424,10 +425,9 @@ async function getContent(env, published = false) {
 }
 async function notifyAccount(env, context, email, subject, message) {
   const delivery = (async () => {
-    if (!env.MAIL_FROM) return;
     const settings = await mailSettings(env, query);
-    if (settings && mailReady(env, settings.provider))
-      await sendMail(env, settings.provider, email, subject, message);
+    if (settings?.connection.fingerprint)
+      await sendMail(settings.connection, email, subject, message);
   })().catch(() => console.error('Techouse account notification failed.'));
   if (context?.waitUntil) context.waitUntil(delivery);
   else await delivery;
@@ -505,7 +505,6 @@ async function route(request, env, context) {
       if (error.status !== 429) throw error;
       return json({ ok: true });
     }
-    if (!env.MAIL_FROM) return json({ ok: true });
     const reset = async () => {
       const user = await query(
         env,
@@ -513,7 +512,7 @@ async function route(request, env, context) {
         email,
       ).first();
       const settings = await mailSettings(env, query);
-      if (!user || !settings || !mailReady(env, settings.provider)) return;
+      if (!user || !settings?.connection.fingerprint) return;
       const token = random();
       const digest = await hash(token);
       const now = Date.now();
@@ -528,8 +527,7 @@ async function route(request, env, context) {
       if (!inserted) return;
       try {
         await sendMail(
-          env,
-          settings.provider,
+          settings.connection,
           email,
           'Reset your Techouse password',
           `This link expires in 30 minutes. You will still need your authenticator to sign in. If you did not request a reset, ignore this email.\n${new URL('/admin#reset=' + token, env.APP_ORIGIN)}`,
@@ -627,27 +625,54 @@ async function route(request, env, context) {
     if (path.endsWith('/test') && request.method === 'POST') {
       csrf(request, active);
       await rate(env, 'mail-test:' + active.email, 3, 3600);
+      const { recipient: testRecipient } = await body(request);
       const settings = await mailSettings(env, query);
-      if (!settings || !mailReady(env, settings.provider))
-        fail(409, 'Save a configured email provider and destination first.');
+      const connection = settings?.connection;
+      if (!connection?.fingerprint)
+        fail(409, 'Save a configured email provider first.');
+      const recipient = testRecipient === undefined ? settings.recipient : testRecipient;
+      if (!validMailAddress(recipient)) fail(400, 'Enter one valid test email address.');
+      const at = Date.now();
+      let status = 'accepted';
       try {
         await sendMail(
-          env,
-          settings.provider,
-          settings.recipient,
+          connection,
+          recipient,
           'Techouse test inquiry digest',
           `This is a test email. No inquiry record was created.\n${new URL('/office.html#/office/inquiries', env.APP_ORIGIN)}`,
         );
-      } catch {
-        fail(502, 'Email delivery failed. Check the provider credentials and verified sender.');
+      } catch (error) {
+        status = error.providerStatus === 429
+          ? 'limited'
+          : error.providerStatus === 401 || error.providerStatus === 403
+            ? 'rejected'
+            : 'failed';
+      }
+      if (connection.canConfigure)
+        await query(
+          env,
+          `INSERT INTO mail_connections(provider,test_fingerprint,test_at,test_recipient,test_status)
+           VALUES(?,?,?,?,?) ON CONFLICT(provider) DO UPDATE
+           SET test_fingerprint=excluded.test_fingerprint,test_at=excluded.test_at,
+               test_recipient=excluded.test_recipient,test_status=excluded.test_status
+           WHERE mail_connections.test_at IS NULL OR mail_connections.test_at<=excluded.test_at`,
+          settings.provider, connection.fingerprint, at, recipient, status,
+        ).run();
+      if (status !== 'accepted') {
+        const messages = {
+          limited: 'The provider rate limit or sending quota blocked this test.',
+          rejected: 'The provider rejected the test. Check the API key, verified sender and allowed recipients.',
+          failed: 'The provider did not accept the test. Try again or check the provider logs.',
+        };
+        return json({ error: messages[status], test: { at, recipient, status } }, 502);
       }
       await audit(env, active.email, 'mail_test_sent');
-      return json({ ok: true });
+      return json({ ok: true, test: { at, recipient, status } });
     }
     if (path === '/api/admin/mail' && request.method === 'PUT') {
       csrf(request, active);
       await rate(env, 'mail-settings:' + active.email, 5, 900);
-      const { provider, recipient, password } = await body(request);
+      const { provider, recipient, password, sender, apiKey, useWorkerSettings } = await body(request);
       const user = await query(
         env,
         'SELECT password FROM users WHERE email=?',
@@ -659,31 +684,69 @@ async function route(request, env, context) {
         !(await verifyPassword(password, user.password))
       )
         fail(403, 'Confirm your current password.');
-      if (
-        !mailProviders.includes(provider) ||
-        typeof recipient !== 'string' ||
-        recipient.length > 254 ||
-        !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(recipient)
-      )
+      if (!mailProviders.includes(provider) || !validMailAddress(recipient))
         fail(400, 'Choose a provider and enter one valid destination email.');
-      await query(
+      if (sender !== undefined && sender !== '' && !validMailAddress(sender))
+        fail(400, 'Enter a valid sender email address.');
+      if (apiKey !== undefined && (typeof apiKey !== 'string' || apiKey.length > 512 || /[^!-~]/.test(apiKey)))
+        fail(400, 'Enter a valid provider API key.');
+      if (useWorkerSettings !== undefined && typeof useWorkerSettings !== 'boolean')
+        fail(400, 'Choose whether to use the Worker settings.');
+      if (useWorkerSettings && (sender || apiKey))
+        fail(400, 'Clear the sender and API key fields to switch to the Worker settings.');
+      const saveSettings = query(
         env,
         'INSERT INTO mail_settings(id,provider,recipient,since) VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET provider=excluded.provider,recipient=excluded.recipient',
         provider,
         recipient,
         Date.now(),
-      ).run();
+      );
+      if (sender || apiKey || useWorkerSettings) {
+        const connection = await mailConnection(env, query, provider);
+        if (!connection.canConfigure) fail(409, 'Apply the mail connection migration first.');
+        const saveConnection = useWorkerSettings
+          ? query(
+              env,
+              'UPDATE mail_connections SET sender=NULL,encrypted_key=NULL,test_fingerprint=NULL,test_at=NULL,test_recipient=NULL,test_status=NULL WHERE provider=?',
+              provider,
+            )
+          : query(
+              env,
+              `INSERT INTO mail_connections(provider,sender,encrypted_key) VALUES(?,?,?)
+               ON CONFLICT(provider) DO UPDATE SET
+                 sender=COALESCE(excluded.sender,mail_connections.sender),
+                 encrypted_key=COALESCE(excluded.encrypted_key,mail_connections.encrypted_key),
+                 test_fingerprint=NULL,test_at=NULL,test_recipient=NULL,test_status=NULL`,
+              provider,
+              sender || null,
+              apiKey ? encryptMailKey(env, provider, apiKey) : null,
+            );
+        await env.DB.batch([saveConnection, saveSettings]);
+      } else {
+        await saveSettings.run();
+      }
       await audit(env, active.email, 'mail_settings_changed');
       return json({ ok: true });
     }
     if (path === '/api/admin/mail' && request.method === 'GET') {
       const settings = await mailSettings(env, query);
+      const connections = await Promise.all(mailProviders.map(async (provider) => {
+        const connection = settings?.provider === provider
+          ? settings.connection
+          : await mailConnection(env, query, provider);
+        return [provider, {
+          sender: connection.from,
+          keySource: connection.keySource,
+          ready: Boolean(connection.fingerprint),
+          canConfigure: connection.canConfigure,
+          lastTest: connection.lastTest,
+        }];
+      }));
       return json({
         provider: settings?.provider || 'resend',
         recipient: settings?.recipient || '',
-        ready: Object.fromEntries(
-          mailProviders.map((provider) => [provider, mailReady(env, provider)]),
-        ),
+        ready: Object.fromEntries(connections.map(([provider, connection]) => [provider, connection.ready])),
+        connections: Object.fromEntries(connections),
       });
     }
     fail(405, 'Method not allowed.');
@@ -916,6 +979,8 @@ async function route(request, env, context) {
     }
     fail(405, 'Method not allowed.');
   }
+  if (path === '/api/admin/calendar')
+    return calendarView(request, env, { session, rate, json, fail });
   const insight = await insightsRoute(request, env, path, {
     query,
     rate,
@@ -990,9 +1055,10 @@ export default {
     await pruneInsights(env, query, now);
     if (await inquiryEmailRequired(env, query))
       await query(env, 'DELETE FROM inquiry_email_codes WHERE expires<=?', now).run();
-    if (env.MAIL_FROM) {
+    const settings = await mailSettings(env, query);
+    if (settings?.connection.fingerprint) {
       await query(env, 'DELETE FROM password_resets WHERE expires<?', now).run();
-      await sendInquiryDigest(env, query, event?.scheduledTime ?? now);
+      await sendInquiryDigest(env, query, event?.scheduledTime ?? now, settings);
     }
   },
 };

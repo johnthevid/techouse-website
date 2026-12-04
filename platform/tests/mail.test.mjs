@@ -109,3 +109,61 @@ test('back office can select Brevo and send a transactional test email', async (
   assert.equal((await f.request('/api/admin/mail/test', 'POST', {})).status, 200);
   assert.equal(send.mock.callCount(), 1);
 });
+
+test('staff can save encrypted provider credentials and test different inboxes independently of the digest', async (t) => {
+  const f = await fixture(t);
+  await f.login();
+  const secret = 're_test_mail_key';
+  const settings = {
+    provider: 'resend',
+    recipient: 'office@example.test',
+    password: credentials.password,
+    sender: 'alerts@notify.example.test',
+    apiKey: secret,
+  };
+  assert.equal((await f.request('/api/admin/mail', 'PUT', { ...settings, password: 'wrong' })).status, 403);
+  assert.equal((await f.request('/api/admin/mail', 'PUT', settings)).status, 200);
+  const stored = f.db.prepare('SELECT encrypted_key FROM mail_connections').get().encrypted_key;
+  assert.ok(stored && !stored.includes(secret));
+  const initial = (await f.request('/api/admin/mail')).value;
+  assert.equal(initial.connections.resend.keySource, 'backoffice');
+  assert.equal(initial.connections.resend.lastTest, null);
+  assert.doesNotMatch(JSON.stringify(initial), /re_test_mail_key|encrypted_key/);
+
+  const sent = [];
+  let upstreamStatus = 201;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://api.resend.com/emails');
+    assert.equal(options.headers.Authorization, 'Bearer ' + secret);
+    sent.push(JSON.parse(options.body));
+    return new Response('{}', { status: upstreamStatus });
+  });
+  for (const recipient of ['preview@gmail.test', 'preview@outlook.test']) {
+    const test = await f.request('/api/admin/mail/test', 'POST', { recipient });
+    assert.equal(test.status, 200);
+    assert.equal(test.value.test.status, 'accepted');
+    assert.equal(test.value.test.recipient, recipient);
+    assert.deepEqual(sent.at(-1).to, [recipient]);
+    assert.equal(sent.at(-1).from, settings.sender);
+  }
+  assert.equal((await f.request('/api/admin/mail')).value.recipient, settings.recipient);
+
+  upstreamStatus = 429;
+  const limited = await f.request('/api/admin/mail/test', 'POST', { recipient: 'preview@third.test' });
+  assert.equal(limited.status, 502);
+  assert.match(limited.value.error, /quota/);
+  assert.equal((await f.request('/api/admin/mail')).value.connections.resend.lastTest.status, 'limited');
+
+  assert.equal((await f.request('/api/admin/mail', 'PUT', {
+    ...settings, apiKey: 're_new_key', sender: '',
+  })).status, 200);
+  const rotated = (await f.request('/api/admin/mail')).value.connections.resend;
+  assert.equal(rotated.lastTest, null);
+  assert.equal(rotated.sender, settings.sender);
+  assert.equal(rotated.ready, true);
+
+  assert.equal((await f.request('/api/admin/mail', 'PUT', {
+    provider: 'resend', recipient: settings.recipient, password: settings.password, useWorkerSettings: true,
+  })).status, 200);
+  assert.equal((await f.request('/api/admin/mail')).value.connections.resend.ready, false);
+});
