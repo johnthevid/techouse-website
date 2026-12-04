@@ -82,7 +82,9 @@ window.TechouseBanner = (() => {
       color.classList.add('banner-color-layer');
       background.prepend(base);
     });
-    const media = matchMedia('(max-width: 1100px), (hover: none)');
+    const media = matchMedia(
+      '(width < 800px), (hover: none), (max-width: 1100px) and (height < 600px) and (orientation: landscape)',
+    );
     const controller = new AbortController();
     const options = { signal: controller.signal };
     let scrollFrame = 0;

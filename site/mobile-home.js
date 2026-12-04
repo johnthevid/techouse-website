@@ -9,7 +9,7 @@
 'use strict';
 window.TechouseMobileHome = (() => {
   const COMPACT =
-    '(width < 600px), (height < 600px) and (hover: none), (max-width: 1100px) and (orientation: landscape) and (hover: hover)';
+    '(width < 600px), (width < 800px) and (hover: hover), (height < 600px) and (hover: none), (max-width: 1100px) and (height < 600px) and (orientation: landscape) and (hover: hover)';
   const SHORT = {
     solar: 'Solar',
     construction: 'Construction',
@@ -52,7 +52,7 @@ window.TechouseMobileHome = (() => {
             `<div class="mh-chapter ${i ? 'is-after' : 'is-on'}" ${i ? 'aria-hidden="true" inert' : ''}><h2 class="mh-title">${d.title}</h2><p class="mh-label">${d.icon}<span>${esc(d.label)}</span></p><a class="mh-cta" href="${esc(d.href)}">${esc(d.cta)} ${arrow}</a></div>`,
         )
         .join('')}</div>
-      <nav class="mh-pick" aria-label="Choose a division">${items
+      <nav class="mh-pick" aria-label="Choose a division"><p class="mh-swipe-hint">${window.TechouseIcons.icon('arrow_back')} Swipe left or right ${window.TechouseIcons.icon('arrow_forward')}</p>${items
         .map(
           (d, i) =>
             `<button type="button" data-index="${i}" aria-pressed="${!i}" aria-label="${esc(d.label)}"><span class="mh-ring">${d.icon}</span><span class="mh-pick-name">${esc(SHORT[d.id] || d.label)}</span></button>`,
@@ -70,18 +70,59 @@ window.TechouseMobileHome = (() => {
     return `<div class="mh-menu" id="mh-menu" aria-hidden="true" inert><nav class="mh-menu-list" aria-label="Main navigation"><a href="#/divisions">Our divisions ${arrow}</a><a href="#/about">About Techouse ${arrow}</a><a href="#/updates">News ${arrow}</a><a class="mh-menu-partner" href="#/partnership"><span>Be a partner<small>Earn 5% referring solar clients</small></span>${arrow}</a></nav><div class="mh-menu-foot"><a class="mh-menu-cta" href="#/inquiry">Start a project ${arrow}</a><a href="mailto:techouse889@gmail.com">techouse889@gmail.com</a><a href="tel:+639855626888">+63 985 562 6888</a></div></div>`;
   }
 
-  function mount(host) {
+  function mount(host, restoreIndex) {
     teardown();
-    if (!host || !matchMedia(COMPACT).matches) {
-      const media = matchMedia(COMPACT);
-      const later = () => {
-        if (media.matches && document.body.classList.contains('landing'))
-          mount(document.querySelector('.division-landing'));
-      };
-      media.addEventListener('change', later);
-      teardown = () => media.removeEventListener('change', later);
-      return;
+    if (!host) return;
+    const media = matchMedia(COMPACT);
+    const compact = media.matches;
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    const focusIndex = (element) => {
+      const panel = element?.closest('.division-banner, .tp-panel');
+      const pick = element?.closest('.mh-pick button');
+      if (pick) return Number(pick.dataset.index);
+      if (panel?.matches('.tp-panel')) return Number(panel.dataset.index);
+      if (panel && !element.closest('.banner-scroll-cue'))
+        return [...host.querySelectorAll('.division-banner')].indexOf(panel);
+      if (element?.closest('.mh-cta'))
+        return [...host.querySelectorAll('.mh-chapter')].indexOf(element.closest('.mh-chapter'));
+      return -1;
+    };
+    let focused = focusIndex(document.activeElement);
+    document.addEventListener(
+      'focusin',
+      (event) => {
+        focused = focusIndex(event.target);
+      },
+      options,
+    );
+    document.addEventListener(
+      'focusout',
+      () => {
+        // CSS can hide the focused control before the media query change is delivered.
+        if (media.matches === compact) focused = -1;
+      },
+      options,
+    );
+    if (restoreIndex >= 0) {
+      requestAnimationFrame(() => {
+        const active = document.activeElement;
+        if (
+          controller.signal.aborted ||
+          (active !== document.body && focusIndex(active) !== restoreIndex)
+        )
+          return;
+        const selectors = compact
+          ? '.mh-pick button'
+          : host.classList.contains('tp-active')
+            ? '.tp-hit'
+            : '.banner-trigger';
+        host.querySelectorAll(selectors)[restoreIndex]?.focus({ preventScroll: true });
+      });
     }
+    media.addEventListener('change', () => mount(host, focused), options);
+    teardown = () => controller.abort();
+    if (!compact) return;
     const arrow = window.TechouseIcons.icon('arrow_outward');
     const items = read(host);
     if (items.length < 2) return;
@@ -91,8 +132,6 @@ window.TechouseMobileHome = (() => {
     const track = hero.querySelector('.mh-photos');
     const chapters = [...hero.querySelectorAll('.mh-chapter')];
     const picks = [...hero.querySelectorAll('.mh-pick button')];
-    const controller = new AbortController();
-    const options = { signal: controller.signal };
     const last = items.length - 1;
     let on = 0;
     document.body.insertAdjacentHTML('beforeend', barMarkup(arrow));
@@ -205,7 +244,7 @@ window.TechouseMobileHome = (() => {
       options,
     );
     addEventListener('resize', () => place(), options);
-    place();
+    show(restoreIndex >= 0 ? restoreIndex : 0);
 
     // Menu: a button after the call icon; the bars turn into a close mark and a panel drops in.
     const actions = document.querySelector('#header .banner-nav-right');
@@ -272,19 +311,6 @@ window.TechouseMobileHome = (() => {
         options,
       );
     }
-
-    // Leaving phone width: remove the phone hero and show the regular layout again
-    const media = matchMedia(COMPACT);
-    media.addEventListener(
-      'change',
-      () => {
-        if (!media.matches) {
-          teardown();
-          mount(host);
-        }
-      },
-      options,
-    );
 
     teardown = () => {
       controller.abort();
