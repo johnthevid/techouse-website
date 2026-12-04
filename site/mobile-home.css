@@ -10,8 +10,9 @@
 }
 
 @media (width < 600px),
+  (width < 800px) and (hover: hover),
   (height < 600px) and (hover: none),
-  (max-width: 1100px) and (orientation: landscape) and (hover: hover) {
+  (max-width: 1100px) and (height < 600px) and (orientation: landscape) and (hover: hover) {
   .landing {
     --mh-ease: cubic-bezier(0.22, 0.7, 0.2, 1);
     --mh-ink: #12221e;
@@ -20,7 +21,7 @@
     --mh-paper-line: #dfe2d8;
     --mh-gold-light: #d4af68;
     --mh-gold-sheen: linear-gradient(120deg, #b89657 0%, #e6cf8e 48%, #c7a35c 100%);
-    --mh-pick-h: 108px;
+    --mh-pick-h: 120px;
     --mh-bar-h: calc(72px + env(safe-area-inset-bottom));
   }
   /* The header sits over the photo; it already scrolls away with the page */
@@ -207,27 +208,51 @@
     height: var(--mh-pick-h);
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    padding: 14px 4px 0;
+    grid-template-rows: auto 1fr;
+    align-content: start;
+    gap: 5px 0;
+    padding: 8px 4px 0;
     background: var(--mh-paper);
     border-top: 1px solid var(--mh-paper-line);
+  }
+  .mh-swipe-hint {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: var(--mh-green);
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .mh-swipe-hint svg {
+    width: 14px;
+    height: 14px;
   }
   .mh-pick button {
     display: grid;
     justify-items: center;
     align-content: start;
-    gap: 8px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
     min-width: 0;
     padding: 0;
     border: 0;
     background: none;
     color: #66746e;
     font:
-      500 13px/18px 'DM Sans',
+      500 13px/15px 'DM Sans',
       Arial,
       sans-serif;
-    white-space: nowrap;
+    text-align: center;
     cursor: pointer;
     transition: color 300ms ease;
+  }
+  .mh-pick-name {
+    max-width: 100%;
+    padding-inline: 2px;
+    overflow-wrap: anywhere;
   }
   .mh-ring {
     display: grid;
@@ -519,8 +544,9 @@
 }
 
 @media (width < 600px) and (prefers-reduced-motion: reduce),
+  (width < 800px) and (hover: hover) and (prefers-reduced-motion: reduce),
   (height < 600px) and (hover: none) and (prefers-reduced-motion: reduce),
-  (max-width: 1100px) and (orientation: landscape) and (hover: hover) and (prefers-reduced-motion: reduce) {
+  (max-width: 1100px) and (height < 600px) and (orientation: landscape) and (hover: hover) and (prefers-reduced-motion: reduce) {
   .mh *,
   .mh-bar,
   .mh-menu,

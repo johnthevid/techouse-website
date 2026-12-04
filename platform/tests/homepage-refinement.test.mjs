@@ -35,8 +35,8 @@ test('Homepage refinement preserves navigation, responsive layout and image reco
     });
     await page.goto(f.env.APP_ORIGIN + '/');
     // Phones show the mobile hero; the banners stay in the page as its source
-    await page.waitForSelector(width <= 1100 ? '[data-mobile-home]' : '.division-banner');
-    if (width <= 1100) {
+    await page.waitForSelector(width < 800 ? '[data-mobile-home]' : '.division-banner');
+    if (width < 800) {
       assert.equal(await page.locator('.division-banners').isVisible(), false);
       assert.equal(await page.locator('.mh-pick button').count(), 5);
       assert.equal(await page.locator('.mh-bar a').count(), 2);
@@ -78,6 +78,41 @@ test('Homepage refinement preserves navigation, responsive layout and image reco
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       true,
     );
+    if (width === 1024) {
+      const panel = page.locator('.division-banner').first();
+      for (const [width, height] of [
+        [830, 828],
+        [900, 828],
+        [1024, 828],
+        [1100, 828],
+        [830, 900],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await page.mouse.move(0, 0);
+        assert.equal(await page.locator('[data-mobile-home], [data-tablet-home]').count(), 0);
+        assert.equal(
+          await page.locator('.division-banners').evaluate((el) => getComputedStyle(el).display),
+          'flex',
+        );
+        const { x, y, width: panelWidth } = await panel.boundingBox();
+        await page.mouse.move(x + panelWidth / 2, y + 240);
+        await page.mouse.move(x + panelWidth / 2, y + 260);
+        await page.waitForSelector('.division-banner:first-child.is-open');
+        await page.mouse.move(0, 0);
+        await page.waitForSelector('.division-banner:first-child.is-open', { state: 'detached' });
+      }
+      const construction = page.locator('.division-banner').nth(1).locator('.banner-trigger');
+      await construction.focus();
+      await page.setViewportSize({ width: 799, height: 900 });
+      await page.waitForSelector('.mh-pick button[data-index="1"]:focus[aria-pressed="true"]');
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForSelector('.division-banner:nth-child(2).is-open .banner-trigger:focus');
+      await construction.blur();
+      await page.setViewportSize({ width, height: 500 });
+      await page.waitForSelector('[data-mobile-home]');
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForSelector('.division-banners');
+    }
     if (width > 1100) {
       const initialMetrics = await page
         .locator('.banner-content')

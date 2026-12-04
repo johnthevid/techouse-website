@@ -52,6 +52,28 @@ test('Compact touch homepage keeps one focused story and landscape calculator re
       await page.waitForSelector('[data-mobile-home]');
       const picks = page.locator('.mh-pick button');
       assert.equal(await picks.count(), 5);
+      assert.equal(await page.locator('.mh-swipe-hint').innerText(), 'Swipe left or right');
+      if (width === 375) {
+        for (const narrow of [320, 390, width]) {
+          await page.setViewportSize({ width: narrow, height });
+          await page.evaluate(() => document.fonts.ready.then(() => true));
+          const fits = await picks.evaluateAll((buttons) =>
+            buttons.every((button) => {
+              const label = button.querySelector('.mh-pick-name');
+              const range = document.createRange();
+              range.selectNodeContents(label);
+              const bounds = button.getBoundingClientRect();
+              return [...range.getClientRects()].every(
+                (line) =>
+                  line.left >= bounds.left - 1 &&
+                  line.right <= bounds.right + 1 &&
+                  line.bottom <= bounds.bottom + 1,
+              );
+            }),
+          );
+          assert.equal(fits, true, `Selector labels fit at ${narrow}px`);
+        }
+      }
       const tops = await picks.evaluateAll(
         (els) => new Set(els.map((el) => Math.round(el.getBoundingClientRect().top))).size,
       );
@@ -87,6 +109,15 @@ test('Compact touch homepage keeps one focused story and landscape calculator re
         document.querySelectorAll('.mh-chapter')[2].classList.contains('is-on'),
       );
       assert.equal(await picks.nth(2).getAttribute('aria-pressed'), 'true');
+      await page.mouse.move(stage.x + 40, y);
+      await page.mouse.down();
+      for (let x = stage.x + 40; x < stage.x + stage.width - 40; x += 30)
+        await page.mouse.move(x, y);
+      await page.mouse.up();
+      await page.waitForFunction(() =>
+        document.querySelectorAll('.mh-chapter')[1].classList.contains('is-on'),
+      );
+      assert.equal(await picks.nth(1).getAttribute('aria-pressed'), 'true');
       await page.locator('.mh-menu-button').click();
       assert.equal(await page.locator('.mh-menu-button').getAttribute('aria-expanded'), 'true');
       assert.deepEqual(

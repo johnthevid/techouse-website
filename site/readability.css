@@ -322,7 +322,7 @@ textarea {
 .larger-text .division-landing {
   min-height: 900px;
 }
-@media (max-width: 900px), (hover: none) {
+@media (width < 800px), (hover: none) {
   .landing-company {
     grid-template-columns: 1fr;
     gap: 55px;
@@ -443,7 +443,7 @@ textarea {
   outline: 3px solid #efc492;
   outline-offset: 4px;
 }
-@media (max-width: 900px), (hover: none) {
+@media (width < 800px), (hover: none) {
   .company-scroll-cue {
     right: 12px;
     top: auto;
@@ -485,7 +485,7 @@ textarea {
     font-size: 18px;
   }
 }
-@media (max-width: 900px), (hover: none) {
+@media (width < 800px), (hover: none) {
   .landing-kicker {
     font-size: 16px;
     max-width: 530px;

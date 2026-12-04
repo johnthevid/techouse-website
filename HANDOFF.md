@@ -1,5 +1,15 @@
 # Current handoff
 
+## Compact homepage swipe and keyboard controls
+
+The compact slideshow shows a “Swipe left or right” cue above the division selectors. Selector labels wrap within their buttons at narrow widths. Focus follows the same division when a resize swaps between compact and desktop or tablet controls. Verified desktop and touch-emulated tablet focus transfers in Chromium. Release requested for main and deploy/techouse. Verify the Cloudflare rollout after the branch push.
+
+## Homepage hover on laptop windows
+
+Mouse and trackpad windows 800px and wider keep the desktop division banners, with the compact homepage retained for short landscape windows up to 1100px wide. Touch tablets still tap to open and use the close button. Chromium checks cover the reported 830–1100px range, a portrait mouse window, the short-window transition, and touch layouts. Included in the same release as the swipe cue.
+
+Follow-up Chromium QA passed all five homepage and asset tests and a 30-case mouse/touch viewport sweep. At 320px the Construction and Real estate selector labels extend past their buttons, and at 390px Construction does. Tab focus returns to the document when a focused desktop division disappears at the compact breakpoint. The compact homepage update above addresses both findings. Safari and physical devices remain unverified.
+
 ## Search indexing on the official domain
 
 The Worker now emits an indexable homepage with a canonical URL only for the configured production origin at https://techouseph.com. The preview and admin pages retain noindex. The production build is tracked through deploy/techouse. The www redirect is managed separately in Cloudflare and was not verified from the workspace.
