@@ -37,6 +37,36 @@ test('Partner page and application flow', async (t) => {
 
     // Partner page: calculator and slideshow.
     await page.goto(f.env.APP_ORIGIN + '/#/partnership');
+    const nav = page.getByRole('navigation', { name: 'Partner sections' });
+    const menu = nav.locator('.division-subnav-toggle');
+    const questionsLink = nav.getByRole('link', { name: 'Questions' });
+    if (width === 390) {
+      assert.equal(await menu.isVisible(), true);
+      assert.equal(await questionsLink.isVisible(), false);
+      await menu.click();
+      await questionsLink.waitFor();
+      await page.keyboard.press('Escape');
+      assert.equal(await menu.getAttribute('aria-expanded'), 'false');
+      assert.equal(await menu.evaluate((button) => button === document.activeElement), true);
+      await menu.click();
+      await questionsLink.click();
+      await page.waitForFunction(
+        () =>
+          document.querySelector('.partner-subnav [data-subnav-current]').textContent ===
+          'Questions',
+      );
+      assert.equal(await menu.getAttribute('aria-expanded'), 'false');
+      const question = page.locator('#partner-questions details').first();
+      await question.locator('summary').click();
+      assert.equal(await question.locator('p').isVisible(), true);
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        true,
+      );
+    } else {
+      assert.equal(await menu.isVisible(), false);
+      assert.equal(await questionsLink.isVisible(), true);
+    }
     await page.locator('#partner-value').fill('2000000');
     await page.locator('#partner-count').fill('3');
     await page.waitForFunction(

@@ -496,10 +496,10 @@ window.TechouseDivisions = (() => {
       .slice(1)
       .split('?')[0]
       .match(/^\/divisions\/([a-z-]+)$/)?.[1];
-    const bar = document.querySelector('.construction-subnav');
+    const bar = document.querySelector('.construction-subnav, .partner-subnav');
     if (!bar || bar.querySelector('.division-subnav-toggle')) return;
     mountBarMenu(bar);
-    if (!CTA[id]) return;
+    if (!bar.matches('.construction-subnav') || !CTA[id]) return;
     const cta = document.createElement('a');
     cta.className = 'button small division-subnav-cta';
     cta.href = '#/inquiry?division=' + id;

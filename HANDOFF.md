@@ -1,8 +1,12 @@
 # Current handoff
 
+## Refer Solar mobile layout
+
+The partner page uses the shared section menu at 900px and under. At phone widths, the earnings calculator, seven-step journey, and FAQ use tighter type and spacing. The journey places its progress controls beside the step count. Chromium verified the menu, calculator, slideshow, FAQ, and application flow. Prepared for deploy/techouse. Verify the Cloudflare rollout after the branch push.
+
 ## Compact homepage swipe and keyboard controls
 
-The compact slideshow shows a “Swipe left or right” cue above the division selectors. Selector labels wrap within their buttons at narrow widths. Focus follows the same division when a resize swaps between compact and desktop or tablet controls. Verified desktop and touch-emulated tablet focus transfers in Chromium. Release requested for main and deploy/techouse. Verify the Cloudflare rollout after the branch push.
+The compact slideshow shows a “Swipe left or right” cue above the division selectors. Selector labels wrap within their buttons at narrow widths. Focus follows the same division when a resize swaps between compact and desktop or tablet controls. Verified desktop and touch-emulated tablet focus transfers in Chromium. Pushed as 5c3333f on main and b3d049d on deploy/techouse. Cloudflare rollout remains unverified from this workspace.
 
 ## Homepage hover on laptop windows
 
