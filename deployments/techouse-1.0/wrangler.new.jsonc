@@ -23,7 +23,7 @@
     }
   ],
   "vars": {
-    "APP_ORIGIN": "https://techouse.johndavidceasar.workers.dev",
+    "APP_ORIGIN": "https://techouseph.com",
     "COOKIE_SECURE": "true"
   },
   "triggers": {
