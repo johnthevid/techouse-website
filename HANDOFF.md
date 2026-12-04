@@ -1,5 +1,9 @@
 # Current handoff
 
+## Search indexing on the official domain
+
+The Worker now emits an indexable homepage with a canonical URL only for the configured production origin at https://techouseph.com. The preview and admin pages retain noindex. The production build is tracked through deploy/techouse. The www redirect is managed separately in Cloudflare and was not verified from the workspace.
+
 ## Internal site-visit calendar
 
 Hosted inquiries reserve one weekday slot in D1. The calendar checks availability by date and disables reserved slots. Atomic writes and the unique slot index prevent double booking. Existing preferences retain their original status. Staff still confirm visits with the customer. External calendar sync and confirmation emails are pending. Local change pending release. Apply D1 migration 0008 before production activation.
