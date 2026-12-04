@@ -2,7 +2,7 @@
 
 ## Email connection and test delivery
 
-Account Security can save provider-specific sender addresses and encrypted API keys, or revert to the Worker settings. The test recipient is separate from the digest address. The connection shows the latest provider acceptance or failure for the active sender and key. Apply D1 migration 0009 before using in-app credential editing. Release approved for main and deploy/techouse. Production migration and rollout verification are pending.
+Account Security can save provider-specific sender addresses and encrypted API keys, or revert to the Worker settings. The test recipient is separate from the digest address. The connection shows the latest provider acceptance or failure for the active sender and key. Apply D1 migration 0009 before using in-app credential editing. The email update was pushed to main and deploy/techouse. Production migration and rollout verification are pending.
 
 ## Quote verification save feedback
 
@@ -15,6 +15,10 @@ Back office → Visit calendar shows a live weekly view of requested and approve
 ## Read-only team calendar backend
 
 The staff-only calendar endpoint fetches a bounded, uncached date range from a configured Google or Microsoft team calendar. It normalizes event dates and masks private titles. Provider credentials are pending. The staff calendar above can show the connected feed. The internal visit calendar still uses D1. No migration is required. Provider requests were tested against mock responses. Local change pending release.
+
+## Inquiry text screening
+
+New submissions are screened server-side for combined placeholder-name and description signals or link-heavy promotional content. Flagged submissions are stored with the existing Spam status and an editable staff note. Staff can return an inquiry to New. Flagged submissions skip the quote-ticket email, and the existing OTP requirement still applies where enabled. No migration is needed. Approved for main and deploy/techouse. Production rollout verification is pending.
 
 ## Mobile back office redesign
 
