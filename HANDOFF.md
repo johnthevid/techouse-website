@@ -1,8 +1,20 @@
 # Current handoff
 
+## Mobile back office redesign
+
+The phone sign-in form centers between the header and footer and can scroll on short screens. The mobile staff header folds the seven office destinations, Account Security, appearance, website link, and sign-out into one keyboard-accessible menu. It includes the current section and unread inquiry count. Desktop retains the section tabs and header actions. Overview actions use compact clickable rows, and sign-in, invitation setup, and security panels share the phone layout. The public site and authentication behavior are unchanged. Approved for main and deploy/techouse. Cloudflare rollout verification is pending.
+
+## Back office mobile layout
+
+The phone layout brings sign-in, invitation setup, verification, and recovery forms forward with a smaller header and less vertical spacing. Account Security keeps its four tabs in a compact grid with full-width actions. The shared staff header, dashboard cards, and section tabs use less space on phones. Browser coverage includes 320px login, invitation setup, the dashboard header, and all four Security tabs. Authentication and permissions are unchanged. Included in the mobile back office release.
+
+## Refer Solar mobile layout
+
+The partner page uses the shared section menu at 900px and under. At phone widths, the earnings calculator, seven-step journey, and FAQ use tighter type and spacing. The journey places its progress controls beside the step count. Chromium verified the menu, calculator, slideshow, FAQ, and application flow. Previously pushed to deploy/techouse as 34ca056. This release also brings it to main.
+
 ## Compact homepage swipe and keyboard controls
 
-The compact slideshow shows a “Swipe left or right” cue above the division selectors. Selector labels wrap within their buttons at narrow widths. Focus follows the same division when a resize swaps between compact and desktop or tablet controls. Verified desktop and touch-emulated tablet focus transfers in Chromium. Release requested for main and deploy/techouse. Verify the Cloudflare rollout after the branch push.
+The compact slideshow shows a “Swipe left or right” cue above the division selectors. Selector labels wrap within their buttons at narrow widths. Focus follows the same division when a resize swaps between compact and desktop or tablet controls. Verified desktop and touch-emulated tablet focus transfers in Chromium. Pushed as 5c3333f on main and b3d049d on deploy/techouse. Cloudflare rollout remains unverified from this workspace.
 
 ## Homepage hover on laptop windows
 

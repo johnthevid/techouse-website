@@ -566,11 +566,11 @@ article.construction-type:hover {
 .division-subnav-toggle {
   display: none;
 }
-.construction-subnav .division-subnav-links {
+:is(.construction-subnav, .partner-subnav) .division-subnav-links {
   display: contents;
 }
 @media (max-width: 900px) {
-  .construction-subnav {
+  :is(.construction-subnav, .partner-subnav) {
     position: sticky;
     overflow: visible;
     justify-content: space-between;
@@ -602,7 +602,7 @@ article.construction-type:hover {
     outline: 3px solid #a85d2c;
     outline-offset: -3px;
   }
-  .construction-subnav .division-subnav-links {
+  :is(.construction-subnav, .partner-subnav) .division-subnav-links {
     position: absolute;
     top: 100%;
     left: 0;
@@ -627,17 +627,17 @@ article.construction-type:hover {
       transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
       visibility 0s linear 120ms;
   }
-  .construction-subnav.is-menu-open .division-subnav-links {
+  :is(.construction-subnav, .partner-subnav).is-menu-open .division-subnav-links {
     opacity: 1;
     visibility: visible;
     transform: none;
     transition-duration: 200ms, 200ms, 0s;
     transition-delay: 0s;
   }
-  .construction-subnav.is-menu-open {
+  :is(.construction-subnav, .partner-subnav).is-menu-open {
     background: #fff;
   }
-  .construction-subnav .division-subnav-links a {
+  :is(.construction-subnav, .partner-subnav) .division-subnav-links a {
     display: flex;
     align-items: center;
     min-height: 48px;
@@ -645,15 +645,15 @@ article.construction-type:hover {
     border-top: 1px solid #e6e9e1;
     color: #182522;
   }
-  .construction-subnav .division-subnav-links a:first-child {
+  :is(.construction-subnav, .partner-subnav) .division-subnav-links a:first-child {
     border-top: 0;
   }
-  .construction-subnav .division-subnav-links a[aria-current] {
+  :is(.construction-subnav, .partner-subnav) .division-subnav-links a[aria-current] {
     background: #eef1e8;
     font-weight: 600;
     color: #1c352a;
   }
-  .construction-subnav .division-subnav-links a:active {
+  :is(.construction-subnav, .partner-subnav) .division-subnav-links a:active {
     background: #e2e8dc;
   }
   .construction-subnav .division-subnav-cta {
@@ -665,12 +665,12 @@ article.construction-type:hover {
   }
 }
 @media (max-width: 900px) and (prefers-reduced-motion: reduce) {
-  .construction-subnav .division-subnav-links {
+  :is(.construction-subnav, .partner-subnav) .division-subnav-links {
     transform: none;
     transition: none;
   }
 }
-.construction-subnav .division-subnav-links a:focus-visible {
+:is(.construction-subnav, .partner-subnav) .division-subnav-links a:focus-visible {
   outline: 2px solid #b99258;
   outline-offset: -2px;
 }

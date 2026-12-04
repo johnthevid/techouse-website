@@ -291,8 +291,30 @@ function syncInquiryCta() {
 }
 function renderHeader(path) {
   if (path === '/office' || path.startsWith('/office/')) {
-    $('#header').innerHTML =
-      `<div class="container office-header-bar"><a href="#/office" aria-label="Techouse back office">${brand}</a><span class="office-header-title">Back office</span><div class="office-header-controls"><a class="button outline small" href="/" target="_blank" rel="noopener">View website ↗</a><div class="office-theme-switch" role="group" aria-label="Back office theme"><button type="button" data-theme-choice="light" aria-pressed="true">Light</button><button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button><button type="button" data-theme-choice="grey" aria-pressed="false">Grey</button></div>${window.TechouseAdmin ? '<button class="office-signout" type="button" data-secure-signout>Sign out</button>' : ''}</div></div>`;
+    const active =
+      path === '/office/new' || path.startsWith('/office/edit/')
+        ? 'posts'
+        : path.split('/')[2] || 'dashboard';
+    const header = $('#header');
+    header.innerHTML =
+      `<div class="container office-header-bar"><a href="#/office" aria-label="Techouse back office">${brand}</a><span class="office-header-title">Back office</span><button class="office-menu-toggle" type="button" aria-controls="office-menu" aria-expanded="false">${window.TechouseIcons.icon('menu')} Menu</button><div class="office-header-controls" id="office-menu">${adminTabs(active, 'office-menu-nav')}<div class="office-menu-tools">${window.TechouseAdmin ? '<a class="office-menu-security" href="/admin#security">Account security</a>' : ''}<a class="button outline small" href="/" target="_blank" rel="noopener">View website ↗</a><div class="office-theme-switch" role="group" aria-label="Back office theme"><button type="button" data-theme-choice="light" aria-pressed="true">Light</button><button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button><button type="button" data-theme-choice="grey" aria-pressed="false">Grey</button></div>${window.TechouseAdmin ? '<button class="office-signout" type="button" data-secure-signout>Sign out</button>' : ''}</div></div></div>`;
+    const menu = header.querySelector('.office-menu-toggle');
+    const panel = header.querySelector('#office-menu');
+    const setMenu = (open) => {
+      menu.setAttribute('aria-expanded', String(open));
+      menu.querySelector('svg').outerHTML = window.TechouseIcons.icon(open ? 'close' : 'menu');
+    };
+    menu.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') === 'false'));
+    panel.querySelector('.office-menu-nav').addEventListener('click', (event) => {
+      if (!event.target.closest('a')) return;
+      setMenu(false);
+      menu.focus({ preventScroll: true });
+    });
+    header.querySelector('.office-header-bar').addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || menu.getAttribute('aria-expanded') !== 'true') return;
+      setMenu(false);
+      menu.focus({ preventScroll: true });
+    });
     return;
   }
   if (path === '/') {
@@ -835,7 +857,7 @@ function adminTop(title, description, action = '') {
     return `<div class="admin-top"><div><h1>${title}</h1><p>${description}</p></div>${action}</div><div class="admin-disclosure">${officeIcon}<span>Secure workspace · Changes publish to the shared website.</span><a href="/admin#security">Account security</a></div>`;
   return `<div class="admin-top"><div><h1>${title}</h1><p>${description}</p></div>${action}</div><div class="admin-disclosure">${officeIcon}<span>Local workspace · Changes save in this browser only.</span></div>${!storageAvailable ? '<div class="save-error" role="alert">Browser storage is unavailable or contains unreadable data. Saving may fail; existing saved records will not be overwritten unless you save changes.</div>' : ''}`;
 }
-function adminTabs(active) {
+function adminTabs(active, className = 'admin-tabs') {
   const items = [
     ['dashboard', 'Overview', '/office'],
     ['inquiries', 'Inquiries', '/office/inquiries'],
@@ -845,7 +867,7 @@ function adminTabs(active) {
     ['customizer', 'Website & company info', '/office/customizer'],
     ['posts', 'Updates', '/office/posts'],
   ];
-  return `<nav class="admin-tabs" aria-label="Back office sections">${items.map(([id, label, path]) => `<a href="#${path}" data-tab="${id}" class="${active === id ? 'active' : ''}"${active === id ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('')}</nav>`;
+  return `<nav class="${className}" aria-label="Back office sections">${items.map(([id, label, path]) => `<a href="#${path}" data-tab="${id}" class="${active === id ? 'active' : ''}"${active === id ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('')}</nav>`;
 }
 function postRow(p) {
   return `<div class="post-row"><div class="row-title"><strong>${esc(p.title)}</strong><small>${esc(category(p.division))}${p.sample ? ' · Example content' : ''}</small></div><span class="status ${p.status === 'draft' ? 'draft' : ''}">${p.status === 'published' ? 'Published' : 'Draft'}</span><span class="row-date">${dateText(p.updatedAt)}</span><div class="row-actions">${p.status === 'published' ? `<a href="#/updates/${encodeURIComponent(p.id)}" aria-label="View ${esc(p.title)}">View</a>` : ''}<a href="#/office/edit/${encodeURIComponent(p.id)}" aria-label="Edit ${esc(p.title)}">Edit</a><button class="danger" data-delete-post="${esc(p.id)}" aria-label="Delete ${esc(p.title)}">Delete</button></div></div>`;
@@ -873,7 +895,7 @@ function adminDashboard() {
       'solar_power',
     ],
   ];
-  return `<section class="container admin-shell office-dashboard" id="office-overview-live">${adminTop('Overview', 'New requests and how the website is doing this week.')}${adminTabs('dashboard')}<div class="office-overview-stats office-stats-four"><a href="#/office/traffic"><span>Visitors, last 7 days</span><strong data-stat="visitors">…</strong><small data-stat="visitors-note"></small></a><a href="#/office/inquiries"><span>Inquiries, last 7 days</span><strong data-stat="recent">…</strong><small>Spam excluded</small></a><a href="#/office/inquiries"><span>Not opened yet</span><strong data-stat="awaiting">…</strong><small>Open to mark as seen</small></a><a href="#/office/projects"><span>Published projects</span><strong>${published}</strong><small>${posts.filter((p) => p.status === 'draft').length} draft updates</small></a></div><p class="office-delivery-note">${window.TechouseAdmin ? 'New inquiries appear here and in Inquiries. Email alerts are not connected yet, so check the back office each working day.' : 'Local workspace: inquiry counts cover demo requests saved in this browser.'}</p><section class="office-recent-inquiries"><div class="office-section-heading"><h2>Latest inquiries</h2><a class="text-link" href="#/office/inquiries">All inquiries ${arrow}</a></div><div class="ix-latest"></div></section><div class="office-tool-grid office-three-tasks">${tasks.map(([title, description, path, icon]) => `<article class="office-tool-card">${window.TechouseIcons.icon(icon)}<h2>${esc(title)}</h2><p>${description}</p><div class="office-task-actions"><a class="button outline" href="#${path}">Open ${esc(title.toLowerCase())} ${arrow}</a></div></article>`).join('')}</div></section>`;
+  return `<section class="container admin-shell office-dashboard" id="office-overview-live">${adminTop('Overview', 'New requests and how the website is doing this week.')}${adminTabs('dashboard')}<div class="office-overview-stats office-stats-four"><a href="#/office/traffic"><span>Visitors, last 7 days</span><strong data-stat="visitors">…</strong><small data-stat="visitors-note"></small></a><a href="#/office/inquiries"><span>Inquiries, last 7 days</span><strong data-stat="recent">…</strong><small>Spam excluded</small></a><a href="#/office/inquiries"><span>Not opened yet</span><strong data-stat="awaiting">…</strong><small>Open to mark as seen</small></a><a href="#/office/projects"><span>Published projects</span><strong>${published}</strong><small>${posts.filter((p) => p.status === 'draft').length} draft updates</small></a></div><p class="office-delivery-note">${window.TechouseAdmin ? 'New inquiries appear here and in Inquiries. Email alerts are not connected yet, so check the back office each working day.' : 'Local workspace: inquiry counts cover demo requests saved in this browser.'}</p><section class="office-recent-inquiries"><div class="office-section-heading"><h2>Latest inquiries</h2><a class="text-link" href="#/office/inquiries">All inquiries ${arrow}</a></div><div class="ix-latest"></div></section><div class="office-tool-grid office-three-tasks">${tasks.map(([title, description, path, icon]) => `<article class="office-tool-card">${window.TechouseIcons.icon(icon)}<h2>${esc(title)}</h2><p>${description}</p><div class="office-task-actions"><a class="button outline" href="#${path}"><span class="office-task-action-label">Open ${esc(title.toLowerCase())}</span> ${arrow}</a></div></article>`).join('')}</div></section>`;
 }
 function adminPosts() {
   return `<section class="container admin-shell">${adminTop('Website posts', 'Create a post, choose a division, and publish it to Updates. You can edit or remove it at any time.', `<a class="button" href="#/office/new">+ Create a post</a>`)}${adminTabs('posts')}<div class="admin-tools"><div class="filter-buttons" aria-label="Filter posts"><button class="active" data-post-filter="all" aria-pressed="true">All posts (${posts.length})</button><button data-post-filter="published" aria-pressed="false">Published (${publishedPosts().length})</button><button data-post-filter="draft" aria-pressed="false">Drafts (${posts.filter((p) => p.status === 'draft').length})</button></div><input class="search-input" id="post-search" type="search" placeholder="Search posts…" aria-label="Search posts"></div><div class="post-table"><div class="table-heading"><span>Post</span><span>Status</span><span>Updated</span><span style="text-align:right">Actions</span></div><div id="post-rows">${

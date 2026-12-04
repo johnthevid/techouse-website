@@ -1256,38 +1256,89 @@ body.partner-apply-page {
   .partner-cover .cover-copy h1 {
     font-size: 58px;
   }
+  .partner-content > :is(.partner-earn, .partner-journey, .partner-questions) {
+    padding-block: 34px;
+  }
+  .partner-content :is(.partner-earn, .partner-journey, .partner-questions) .section-heading {
+    margin-bottom: 16px;
+  }
+  .partner-content :is(.partner-earn, .partner-journey, .partner-questions) .section-heading h2 {
+    margin: 0;
+    font-size: clamp(28px, 7.5vw, 40px);
+  }
+  .partner-content :is(.partner-earn, .partner-journey, .partner-questions) .section-heading br {
+    display: none;
+  }
   .partner-calc-result {
-    padding: 28px 24px;
+    padding: 18px 16px;
+    gap: 6px;
   }
   .partner-calc-result output {
-    font-size: clamp(48px, 15vw, 64px);
+    font-size: clamp(36px, 10vw, 50px);
+  }
+  .partner-calc-result p {
+    margin-top: 2px;
   }
   .partner-calc-controls {
-    padding: 28px 24px;
-    gap: 26px;
+    padding: 16px;
+    gap: 14px;
+  }
+  .partner-range > div:first-child {
+    margin-bottom: 2px;
   }
   .partner-slides {
     min-height: 0;
   }
   .partner-slide-media {
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 2 / 1;
   }
   .partner-slide-copy {
-    padding: 24px;
-    gap: 18px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    padding: 12px 16px 16px;
+    gap: 6px 14px;
+  }
+  .partner-count {
+    gap: 4px;
   }
   .partner-count strong {
-    font-size: 56px;
+    font-size: 25px;
+  }
+  .partner-count span {
+    font-size: 15px;
+  }
+  .partner-slide-list,
+  .partner-slide-nav {
+    grid-column: 1 / -1;
   }
   .partner-slide-list h3 {
-    font-size: 30px;
-    margin-bottom: 8px;
+    font-size: 24px;
+    margin: 0 0 4px;
   }
   .partner-slide-list p {
-    font-size: 16px;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .partner-slide-nav {
+    margin-top: 6px;
   }
   .partner-slide-nav .partner-next {
     flex: 1;
+  }
+  .partner-questions details {
+    padding: 0;
+  }
+  .partner-questions summary {
+    padding-block: 8px;
+    gap: 12px;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  .partner-questions details p {
+    margin: 0 0 12px;
+    font-size: 15px;
+    line-height: 1.5;
   }
   .partner-termsheet {
     gap: 0 20px;

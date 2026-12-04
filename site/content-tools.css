@@ -4351,3 +4351,281 @@ html[data-office-theme='dark'] body.office-page .photo-editor input[type='file']
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 650px) {
+  body.office-page .office-header-bar {
+    min-height: 0;
+    gap: 6px 10px;
+    padding-block: 8px;
+  }
+  body.office-page .office-header-bar .brand-logo {
+    width: 110px;
+  }
+  body.office-page .office-header-title {
+    font-size: 15px;
+  }
+  body.office-page .office-header-controls {
+    gap: 4px;
+  }
+  body.office-page .office-header-controls .button,
+  body.office-page .office-signout {
+    padding: 6px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  body.office-page .office-theme-switch {
+    gap: 0;
+    padding: 0;
+  }
+  body.office-page .office-theme-switch button {
+    min-width: 40px;
+    min-height: 44px;
+    padding: 4px;
+    font-size: 13px;
+  }
+  body.office-page .admin-shell {
+    padding-block: 16px 28px;
+  }
+  body.office-page .admin-top {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  body.office-page .admin-top h1 {
+    margin-top: 0;
+    font-size: 28px;
+    line-height: 1.15;
+  }
+  body.office-page .admin-top p {
+    margin: 6px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  body.office-page .admin-tabs {
+    margin-bottom: 14px;
+  }
+  body.office-page .admin-tabs a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-block: 8px;
+  }
+  body.office-page .office-overview-stats > a,
+  body.office-page .office-tool-card,
+  body.office-page .office-empty-note {
+    padding: 12px;
+  }
+  body.office-page .office-three-tasks {
+    gap: 10px;
+    margin-top: 14px;
+  }
+  body.office-page .office-three-tasks h2 {
+    margin-block: 6px;
+    font-size: 18px;
+  }
+  body.office-page .office-three-tasks small {
+    margin-bottom: 8px;
+  }
+  body.office-page .office-section-heading {
+    margin-top: 20px;
+  }
+  body.office-page .office-footer {
+    padding-block: 12px;
+  }
+}
+
+.office-menu-toggle,
+.office-menu-nav,
+.office-menu-security {
+  display: none;
+}
+.office-menu-tools {
+  display: contents;
+}
+
+@media (max-width: 760px) {
+  body.office-page .office-header-bar {
+    min-height: 56px;
+    padding-block: 6px;
+    gap: 0 10px;
+    flex-wrap: wrap;
+  }
+  body.office-page .office-header-title {
+    font-size: 14px;
+    padding-left: 10px;
+  }
+  body.office-page .office-header-bar .brand-logo {
+    width: 104px;
+  }
+  .office-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    margin-left: auto;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .office-menu-toggle svg {
+    width: 20px;
+    height: 20px;
+  }
+  body.office-page .office-header-controls {
+    display: none;
+    width: 100%;
+    padding-block: 8px 4px;
+  }
+  body.office-page .office-menu-toggle[aria-expanded='true'] + .office-header-controls {
+    display: block;
+  }
+  .office-menu-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+  }
+  .office-menu-nav a,
+  .office-menu-security {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 8px 10px;
+    font-size: 14px;
+    line-height: 1.3;
+    color: inherit;
+    background: var(--office-menu-surface, #f7f7ef);
+    text-decoration: none;
+  }
+  .office-menu-nav a[aria-current] {
+    color: var(--office-menu-selected-ink, #18372b);
+    background: var(--office-menu-selected, #dde9db);
+    font-weight: 700;
+    box-shadow: inset 0 -2px currentColor;
+  }
+  .office-menu-toggle:focus-visible,
+  .office-menu-nav a:focus-visible,
+  .office-menu-security:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+  }
+  .office-menu-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .office-menu-security {
+    min-height: 44px;
+    flex-basis: 100%;
+    border: 1px solid var(--line);
+  }
+  html[data-office-theme='dark'] .office-header-bar {
+    --office-menu-surface: #24332c;
+    --office-menu-selected: #3b5647;
+    --office-menu-selected-ink: #f3f7ef;
+  }
+  html[data-office-theme='grey'] .office-header-bar {
+    --office-menu-surface: #eff0ee;
+    --office-menu-selected: #d4dad4;
+  }
+  body.office-page .admin-tabs {
+    display: none;
+  }
+  body.office-page .admin-disclosure {
+    gap: 8px;
+    padding: 9px 10px;
+    margin-bottom: 12px;
+    font-size: 12px;
+  }
+  body.office-page .admin-disclosure > span {
+    flex: 1 1 0;
+  }
+  body.office-page .admin-disclosure > a {
+    display: none;
+  }
+  body.office-page :is(.ix-panel, .ix-detail, .office-tool-card) {
+    min-width: 0;
+  }
+  body.office-page :is(.ix-toolbar, .project-manager-browser, .customizer-panels, .px-layout)
+    :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) {
+    font-size: 16px;
+  }
+  body.office-page .office-overview-stats {
+    gap: 1px;
+    border: 1px solid var(--line);
+    background: var(--line);
+  }
+  body.office-page .office-overview-stats > a {
+    border: 0;
+    min-width: 0;
+  }
+  .office-menu-nav .tab-count {
+    margin-left: auto;
+    padding: 2px 5px;
+    border: 1px solid var(--line);
+    font-variant-numeric: tabular-nums;
+  }
+  body.office-page .office-overview-stats strong {
+    font-size: 26px;
+    font-variant-numeric: tabular-nums;
+  }
+  body.office-page .office-three-tasks .office-tool-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) 44px;
+    column-gap: 10px;
+    align-items: start;
+  }
+  .office-three-tasks .office-tool-card > svg {
+    grid-area: 1 / 1;
+    margin-top: 3px;
+  }
+  body.office-page .office-three-tasks .office-tool-card h2 {
+    grid-area: 1 / 2;
+    margin: 0 0 4px;
+  }
+  body.office-page .office-three-tasks .office-tool-card p {
+    grid-area: 2 / 2;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .office-three-tasks .office-task-actions {
+    grid-area: 1 / 3 / 3 / 4;
+    align-self: center;
+  }
+  .office-three-tasks .office-task-actions .button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+  }
+  .office-three-tasks .office-task-actions .button::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+  .office-three-tasks .office-task-actions .button:focus-visible::after {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+  }
+  .office-task-action-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+}
