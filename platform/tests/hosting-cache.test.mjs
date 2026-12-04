@@ -46,3 +46,18 @@ test('Hosted caching reuses fingerprinted assets and keeps private responses unc
   assert.equal(missing.status, 404);
   assert.ok(!missing.headers.get('cache-control')?.includes('immutable'));
 });
+
+test('Only the official Techouse homepage is indexable', async (t) => {
+  const { env } = await fixture(t);
+  env.APP_ORIGIN = 'https://techouseph.com';
+  const read = async (url) => {
+    const response = await hostedWorker.fetch(new Request(url), env);
+    assert.equal(response.status, 200);
+    return response.text();
+  };
+  const official = await read('https://techouseph.com/');
+  assert.match(official, /rel="canonical" href="https:\/\/techouseph\.com\/"/);
+  assert.doesNotMatch(official, /name="robots" content="noindex/);
+  assert.match(await read('https://techouse.johndavidceasar.workers.dev/'), /noindex,nofollow/);
+  assert.match(await read('https://techouseph.com/admin'), /noindex,nofollow/);
+});

@@ -935,10 +935,16 @@ async function route(request, env, context) {
     return env.ASSETS.fetch(new Request(new URL('/admin.html', url), request));
   const asset = await env.ASSETS.fetch(request);
   if (path === '/' || path === '/index.html') {
-    const html = (await asset.text()).replace(
+    let html = (await asset.text()).replace(
       '<script src="icons.js',
       '<script src="/platform-mode.js"></script><script src="/api/bootstrap.js"></script><script src="icons.js',
     );
+    if (asset.ok && url.origin === 'https://techouseph.com' && url.origin === env.APP_ORIGIN) {
+      html = html.replace(
+        '<meta name="robots" content="noindex,nofollow,noarchive" />',
+        '<link rel="canonical" href="https://techouseph.com/" />',
+      );
+    }
     return new Response(html, { status: asset.status, headers: asset.headers });
   }
   return asset;
