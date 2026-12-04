@@ -69,6 +69,14 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   await page.setViewportSize({ width: 390, height: 844 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.screenshot({ path: '/tmp/techouse-login-mobile.png' });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(f.env.APP_ORIGIN + '/admin?layout=setup#setup=layout-preview');
+  await page.locator('#setup').waitFor();
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert((await page.locator('#setup .button').boundingBox()).y < 580);
+  await page.goto(f.env.APP_ORIGIN + '/admin');
+  await page.locator('#login').waitFor();
+  assert((await page.locator('#login .auth-primary').boundingBox()).y < 580);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.locator('.auth-password-toggle').click();
   assert.equal(await page.locator('#login-password').getAttribute('type'), 'text');
@@ -102,6 +110,24 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   assert.equal(await page.locator('#header [data-secure-signout]').count(), 1);
   assert.equal(await page.locator('.admin-disclosure [data-secure-signout]').count(), 0);
   await page.waitForSelector('.office-dashboard');
+  await page.setViewportSize({ width: 320, height: 640 });
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const officeMenu = page.getByRole('button', { name: 'Menu', exact: true });
+  await officeMenu.click();
+  assert.equal(await officeMenu.getAttribute('aria-expanded'), 'true');
+  assert(await page.locator('.office-header-controls [data-secure-signout]').isVisible());
+  assert.equal(await page.locator('.office-menu-nav a[aria-current]').innerText(), 'Overview');
+  await page.locator('.office-menu-nav [data-tab="inquiries"]').focus();
+  await page.keyboard.press('Escape');
+  assert.equal(await officeMenu.getAttribute('aria-expanded'), 'false');
+  assert(await officeMenu.evaluate((button) => button === document.activeElement));
+  await officeMenu.click();
+  await page.locator('.office-menu-nav [data-tab="inquiries"]').click();
+  await page.waitForURL('**/office.html#/office/inquiries');
+  assert.equal(await officeMenu.getAttribute('aria-expanded'), 'false');
+  await page.goto(f.env.APP_ORIGIN + '/office.html#/office');
+  await page.waitForSelector('.office-dashboard');
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.locator('[data-theme-choice="dark"]').click();
   assert.equal(
     await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundColor),
@@ -594,7 +620,7 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
     location.hash = '/office';
   });
   await page.waitForURL('**/office.html#/office');
-  await page.waitForSelector('.admin-tabs');
+  await page.waitForSelector('.admin-tabs', { state: 'attached' });
   assert.equal(await page.locator('.previous-page-snapshot').count(), 0);
   for (const route of [
     '/about',
@@ -689,7 +715,7 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   await page.getByRole('button', { name: 'Close project details' }).click();
   await page.goto(f.env.APP_ORIGIN + '/#/office');
   await page.waitForURL('**/office.html#/office');
-  await page.waitForSelector('.admin-tabs');
+  await page.waitForSelector('.admin-tabs', { state: 'attached' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({
     path: '/tmp/techouse-restored-office-mobile.png',
@@ -711,14 +737,17 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
         'office/customizer',
         'office/inquiries',
         'office/traffic',
+        'office/products',
       ]) {
         await page.goto(f.env.APP_ORIGIN + '/office.html#/' + section);
         await page.waitForSelector('.admin-shell');
+        if (width === 390) await officeMenu.click();
         await page.locator('[data-theme-choice="' + theme + '"]').click();
         assert(
           await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
           'Overflow: ' + section + ' ' + theme + ' ' + width,
         );
+        if (width === 390) await officeMenu.click();
       }
     }
   }
@@ -741,6 +770,11 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   await page.setViewportSize({ width: 390, height: 844 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await page.screenshot({ path: '/tmp/techouse-account-security-mobile.png', fullPage: true });
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const tab of await settings.getByRole('tab').all()) {
+    await tab.click();
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  }
   assert.deepEqual(errors, []);
   await page.screenshot({
     path: '/tmp/techouse-secure-cms-mobile.png',

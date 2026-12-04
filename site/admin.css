@@ -475,15 +475,135 @@ code,
 .account-site-link + .account-signout {
   margin-left: 0;
 }
-@media (max-width: 520px) {
+@media (max-width: 600px) {
   .account-header {
-    flex-wrap: wrap;
+    min-height: 60px;
+    gap: 6px;
+    padding-block: 6px;
   }
-  .account-site-link {
-    flex-basis: 100%;
-    margin-left: 0;
-    justify-content: center;
-    font-size: 13px;
+  .account-header-title {
+    display: none;
+  }
+  .account-header .account-site-link,
+  .account-header .account-signout {
+    min-height: 44px;
+    padding: 8px;
+    font-size: 12px;
+  }
+  .account-main {
+    padding-block: 14px 24px;
+  }
+  .account-auth-card.auth-layout {
+    margin: 0 auto;
+  }
+  .auth-context {
+    /* The form heading carries the current task on phones. Keep the page heading for AT. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  .auth-context > :not(h1) {
+    display: none;
+  }
+  .auth-form-panel {
+    padding: 18px 16px;
+  }
+  .auth-form-panel h2 {
+    margin: 0 0 10px;
+    font-size: 26px;
+    line-height: 1.15;
+  }
+  .auth-form-panel form > p {
+    margin: 8px 0;
+    line-height: 1.45;
+  }
+  .account-main label {
+    margin: 12px 0;
+  }
+  .account-main :is(input, select) {
+    font-size: 16px;
+  }
+  .account-main input {
+    min-height: 44px;
+    margin-top: 5px;
+    padding-block: 9px;
+  }
+  .account-main .auth-code-input {
+    min-height: 52px;
+  }
+  .auth-form-panel .button,
+  #recovery .button {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+  }
+  .auth-form-panel .auth-primary {
+    margin-top: 14px;
+  }
+  .auth-recovery-toggle {
+    min-height: 44px;
+    margin: 2px 0 0;
+    text-align: left;
+  }
+  .auth-form-panel .account-form-actions {
+    margin-top: 12px;
+    gap: 8px;
+  }
+  .auth-form-panel #mfa-qr {
+    width: min(100%, 180px);
+    margin: 12px auto;
+  }
+  .auth-form-panel #enrollment details {
+    margin: 10px 0;
+  }
+  #notice {
+    margin-bottom: 12px;
+    padding: 10px 12px;
+  }
+  .account-page-heading {
+    margin: 12px 0;
+  }
+  .account-page-heading h1 {
+    margin: 0 0 6px;
+    font-size: 28px;
+  }
+  .account-page-heading p,
+  .security-description p {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .account-security-tabs {
+    margin-top: 14px;
+  }
+  .account-security-tabs button {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .security-panel {
+    gap: 14px;
+    padding-block: 16px;
+  }
+  .security-panel form,
+  #inquiry-verification-settings fieldset {
+    gap: 10px;
+  }
+  .security-panel .button {
+    min-height: 44px;
+  }
+  .account-footer {
+    padding-block: 12px;
+  }
+}
+
+@media (max-width: 360px) {
+  .account-header .brand-logo {
+    width: 100px;
   }
 }
 
@@ -495,9 +615,68 @@ code,
   font: inherit;
 }
 
+@media (max-width: 600px) {
+  #mail-settings select {
+    width: 100%;
+    font-size: 16px;
+  }
+}
+
 #inquiry-verification-settings fieldset {
   margin: 0;
   padding: 0;
   border: 0;
   min-inline-size: 0;
+}
+
+@media (max-width: 600px) {
+  .account-page {
+    --account-surface: #fffdf7;
+  }
+  .account-main:has(.auth-layout:not([hidden])) {
+    width: 100%;
+    padding-top: 0;
+  }
+  .account-auth-card.auth-layout {
+    border-width: 0 0 1px;
+    background: var(--account-surface);
+  }
+  .account-main:has(.auth-layout:not([hidden]) #login:not([hidden])) {
+    display: grid;
+    align-content: safe center;
+    padding-block: 16px;
+  }
+  .account-auth-card.auth-layout:has(#login:not([hidden])) {
+    width: 100%;
+    border-block-width: 1px;
+  }
+  .auth-form-panel {
+    padding: 24px 16px 18px;
+  }
+  .auth-form-panel h2 {
+    max-width: 20ch;
+    margin-bottom: 16px;
+  }
+  .auth-form-panel .auth-recovery-toggle {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .account-security-tabs {
+    gap: 1px;
+    padding: 1px;
+    background: var(--line);
+  }
+  .account-security-tabs button {
+    border: 0;
+    background: var(--account-surface);
+  }
+  .security-panel {
+    padding: 16px 12px;
+    border: 1px solid var(--line);
+    border-top: 0;
+    background: var(--account-surface);
+  }
+  .account-main:has(.auth-layout:not([hidden])) #notice {
+    margin: 8px 16px;
+  }
 }

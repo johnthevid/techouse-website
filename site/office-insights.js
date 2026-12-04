@@ -1064,15 +1064,18 @@ window.TechouseInsights = (() => {
   }
   // The Inquiries tab shows how many requests nobody has opened yet.
   function syncTab() {
-    const tab = document.querySelector('.admin-tabs [data-tab="inquiries"]');
-    if (!tab || records === null) return;
+    if (records === null) return;
     const awaiting = counts().awaiting;
-    tab.querySelector('.tab-count')?.remove();
-    if (awaiting)
-      tab.insertAdjacentHTML(
-        'beforeend',
-        ` <span class="tab-count" title="Not opened yet">${awaiting}<span class="visually-hidden"> not opened</span></span>`,
-      );
+    document
+      .querySelectorAll(':is(.admin-tabs, .office-menu-nav) [data-tab="inquiries"]')
+      .forEach((tab) => {
+        tab.querySelector('.tab-count')?.remove();
+        if (awaiting)
+          tab.insertAdjacentHTML(
+            'beforeend',
+            ` <span class="tab-count" title="Not opened yet">${awaiting}<span class="visually-hidden"> not opened</span></span>`,
+          );
+      });
   }
   function mount(path, ctx) {
     load().then(syncTab);
