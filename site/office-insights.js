@@ -345,7 +345,7 @@ window.TechouseInsights = (() => {
       )
       .join(
         '',
-      )}</select></label></header><p class="ix-save-state" role="status" aria-live="polite"></p><div class="ix-contact">${q.email ? `<a class="button outline small" href="mailto:${esc(q.email)}?subject=${encodeURIComponent('Your Techouse inquiry ' + q.id)}">${icon('arrow_outward')} Email ${esc(q.email)}</a>` : ''}${q.phone ? `<a class="button outline small" href="tel:${esc(q.phone.replace(/[^+\d]/g, ''))}">${icon('call')} Call ${esc(q.phone)}</a>` : ''}</div><dl class="ix-facts">${fact(isPartner(q) ? 'Type' : 'Division', esc(isPartner(q) ? 'Solar partner application' : divisionNames[q.division] || q.division))}${fact('Company', esc(q.company))}${fact('Project location', esc(q.location))}${fact('Size or capacity', esc(q.capacity))}${fact('Solar property', esc(sector || ''))}${(window.TechouseInquiryDetails?.facts(q.details) || []).map(([k, v]) => fact(k, esc(v))).join('')}${fact('Estimated savings', Number(q.solarSavings) > 0 ? `${esc(peso.format(q.solarSavings))} a month (website estimate)` : '')}${fact(q.visit?.status === 'reserved' ? 'Reserved site visit' : 'Preferred site visit', q.visit ? `${esc(fullDate.format(new Date(q.visit.date + 'T12:00:00+08:00')))} · ${esc(q.visit.time)} Philippine time <small>Not yet confirmed</small>` : '')}</dl>${site(q.site)}<section class="ix-brief"><h3>${isPartner(q) ? 'Application' : 'Project requirements'}</h3><p>${esc(q.requirements)}</p></section><section class="ix-source"><h3>How they found the website</h3><dl class="ix-facts">${fact('Source', esc(q.channel))}${fact('Campaign', esc(q.campaign))}${fact('Referring site', esc(q.referrer))}${fact('First page seen', esc(q.landing))}</dl>${!q.campaign && !q.referrer && q.channel === 'Direct' ? '<p class="ix-hint">Direct visits came from a typed address, a bookmark or an app that hides where links come from.</p>' : ''}</section><form class="ix-note" data-inquiry-note><label for="ix-note-text">Team notes <small>Only staff see these.</small></label><textarea id="ix-note-text" name="note" rows="4" maxlength="2000" placeholder="Calls made, quote sent, next step…">${esc(q.note)}</textarea><div><button class="button small" type="submit">Save note</button></div></form><footer class="ix-detail-foot">${
+      )}</select></label></header><p class="ix-save-state" role="status" aria-live="polite"></p><div class="ix-contact">${q.email ? `<a class="button outline small" href="mailto:${esc(q.email)}?subject=${encodeURIComponent('Your Techouse inquiry ' + q.id)}">${icon('arrow_outward')} Email ${esc(q.email)}</a>` : ''}${q.phone ? `<a class="button outline small" href="tel:${esc(q.phone.replace(/[^+\d]/g, ''))}">${icon('call')} Call ${esc(q.phone)}</a>` : ''}</div><dl class="ix-facts">${fact(isPartner(q) ? 'Type' : 'Division', esc(isPartner(q) ? 'Solar partner application' : divisionNames[q.division] || q.division))}${fact('Company', esc(q.company))}${fact('Project location', esc(q.location))}${fact('Size or capacity', esc(q.capacity))}${fact('Solar property', esc(sector || ''))}${(window.TechouseInquiryDetails?.facts(q.details) || []).map(([k, v]) => fact(k, esc(v))).join('')}${fact('Estimated savings', Number(q.solarSavings) > 0 ? `${esc(peso.format(q.solarSavings))} a month (website estimate)` : '')}${fact(q.visit?.status === 'reserved' ? 'Reserved site visit' : 'Preferred site visit', q.visit ? `${esc(fullDate.format(new Date(q.visit.date + 'T12:00:00+08:00')))} · ${esc(q.visit.time)} Philippine time <small>${q.visit.status === 'released' ? 'Slot released' : q.visit.approvedAt ? 'Approved' : 'Not yet confirmed'}</small>` : '')}</dl>${site(q.site)}<section class="ix-brief"><h3>${isPartner(q) ? 'Application' : 'Project requirements'}</h3><p>${esc(q.requirements)}</p></section><section class="ix-source"><h3>How they found the website</h3><dl class="ix-facts">${fact('Source', esc(q.channel))}${fact('Campaign', esc(q.campaign))}${fact('Referring site', esc(q.referrer))}${fact('First page seen', esc(q.landing))}</dl>${!q.campaign && !q.referrer && q.channel === 'Direct' ? '<p class="ix-hint">Direct visits came from a typed address, a bookmark or an app that hides where links come from.</p>' : ''}</section><form class="ix-note" data-inquiry-note><label for="ix-note-text">Team notes <small>Only staff see these.</small></label><textarea id="ix-note-text" name="note" rows="4" maxlength="2000" placeholder="Calls made, quote sent, next step…">${esc(q.note)}</textarea><div><button class="button small" type="submit">Save note</button></div></form><footer class="ix-detail-foot">${
       confirming
         ? `<p>Delete this inquiry permanently? This cannot be undone.</p><button type="button" class="button small ix-danger" data-confirm-delete-inquiry>Delete permanently</button><button type="button" class="button outline small" data-keep-inquiry>Keep inquiry</button>`
         : `<button type="button" class="text-link ix-danger-link" data-delete-stored-inquiry>Delete inquiry</button>`
@@ -1077,10 +1077,120 @@ window.TechouseInsights = (() => {
           );
       });
   }
+  function visitCalendar() {
+    const root = document.querySelector('#office-visit-calendar');
+    if (!root) return;
+    if (!live()) {
+      root.textContent = 'Sign in to view the shared site-visit calendar.';
+      return;
+    }
+    const day = 86400000;
+    const dateKey = (time) => new Date(time).toISOString().slice(0, 10);
+    const today = Date.parse(dateKey(Date.now() + 8 * 3600000) + 'T00:00:00Z');
+    const thisWeek = today - ((new Date(today).getUTCDay() + 6) % 7) * day;
+    let week = thisWeek;
+    let request = 0;
+    let visits = [];
+    root.innerHTML = `<div class="visit-calendar-toolbar" role="group" aria-label="Calendar controls">
+      <button class="button outline small" type="button" data-week="-1">Previous week</button>
+      <button class="button outline small" type="button" data-week="1">Next week</button>
+      <button class="button outline small" type="button" data-calendar-today>This week</button>
+      <button class="button outline small" type="button" data-calendar-refresh>Refresh</button>
+    </div><h2 data-calendar-range></h2><p role="status" data-calendar-status></p>
+    <div data-calendar-visits></div><section data-external-calendar hidden></section>`;
+    const status = root.querySelector('[data-calendar-status]');
+    const list = root.querySelector('[data-calendar-visits]');
+    const external = root.querySelector('[data-external-calendar]');
+    const timeLabel = (date, time) => clock.format(new Date(date + 'T' + time + ':00+08:00'));
+    const rangeLabel = (stamp) => fullDate.format(new Date(stamp));
+    function draw() {
+      list.innerHTML = Array.from({ length: 7 }, (_, index) => {
+        const stamp = week + index * day;
+        const date = dateKey(stamp);
+        const entries = visits.filter((item) => item.visit.date === date);
+        return `<section class="visit-calendar-day"><h3>${esc(rangeLabel(stamp))}</h3>${
+          entries.length
+            ? entries.map((item) => `<article class="visit-calendar-entry">
+              <div><strong>${esc(timeLabel(date, item.visit.time))}</strong> · ${item.visit.approvedAt ? 'Approved' : 'Pending approval'}<br>
+              <a class="text-link" href="#/office/inquiries?id=${encodeURIComponent(item.id)}">${esc(item.name)}</a> · ${esc(item.location)}</div>
+              <div class="visit-calendar-actions">
+                ${!item.visit.approvedAt && item.status !== 'spam' && new Date(date + 'T' + item.visit.time + ':00+08:00') > new Date()
+                  ? `<button type="button" class="button small" data-visit-id="${esc(item.id)}" data-visit-action="approve">Approve visit</button>` : ''}
+                <button type="button" class="button outline small" data-visit-id="${esc(item.id)}" data-visit-action="release">Release slot</button>
+              </div></article>`).join('')
+            : '<p>No visits.</p>'
+        }</section>`;
+      }).join('');
+    }
+    async function refresh(message = '') {
+      const current = ++request;
+      const query = new URLSearchParams({ from: dateKey(week), to: dateKey(week + 7 * day) });
+      root.querySelector('[data-calendar-range]').textContent =
+        rangeLabel(week) + ' – ' + rangeLabel(week + 6 * day);
+      status.textContent = 'Loading site visits…';
+      list.setAttribute('inert', '');
+      external.hidden = true;
+      const externalResult = api('admin/calendar?' + query).then(
+        (value) => ({ value }),
+        (error) => ({ error }),
+      );
+      try {
+        const data = await api('admin/visits?' + query);
+        if (current !== request || !root.isConnected) return;
+        visits = data.visits;
+        draw();
+        status.textContent = message;
+      } catch (error) {
+        if (current !== request || !root.isConnected) return;
+        list.replaceChildren();
+        status.textContent = error.message;
+      }
+      list.removeAttribute('inert');
+      const { value, error } = await externalResult;
+      if (current !== request || !root.isConnected || (!error && !value.configured)) return;
+      external.hidden = false;
+      external.innerHTML = `<h2>Team calendar</h2><p>Read-only events from the connected calendar.</p>${
+        error
+          ? `<p>${esc(error.message)}</p>`
+          : value.events.length
+            ? `<ul>${value.events.map((event) => `<li>${esc(event.allDay ? event.start : dateTime.format(new Date(event.start)))} · ${esc(event.title)}</li>`).join('')}</ul>`
+            : '<p>No external events this week.</p>'
+      }`;
+    }
+    root.addEventListener('click', async (event) => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button.hasAttribute('data-week')) week += Number(button.dataset.week) * 7 * day;
+      if (button.hasAttribute('data-calendar-today')) week = thisWeek;
+      if (!button.dataset.visitAction) {
+        refresh();
+        return;
+      }
+      const item = visits.find((entry) => entry.id === button.dataset.visitId);
+      if (!item) return;
+      const decision = button.dataset.visitAction;
+      if (decision === 'release' && !confirm('Release this slot so another customer can request it?'))
+        return;
+      list.setAttribute('inert', '');
+      try {
+        await api('admin/visits', {
+          method: 'POST',
+          body: JSON.stringify({ id: item.id, requestedAt: item.visit.requestedAt, decision }),
+        });
+        recordsAt = 0;
+        refresh(decision === 'approve' ? 'Visit approved. Contact the customer to confirm.' : 'Slot released.');
+      } catch (error) {
+        refresh(error.message);
+      }
+    });
+    refresh();
+  }
+
   function mount(path, ctx) {
     load().then(syncTab);
     if (path === '/office') overview(ctx);
     if (path === '/office/inquiries') inquiries(ctx);
+    if (path === '/office/calendar') visitCalendar();
     if (path === '/office/traffic') traffic(ctx);
   }
   const counts = () => ({

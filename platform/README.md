@@ -109,3 +109,13 @@ Apply migration `0006.sql` before setting `INQUIRY_OTP_ENABLED=true` on the prod
 After enabling it, verify a quote email and submit one test inquiry on Solar and one on another division. Confirm the ticket email contains the same reference shown on-site. The code expires in ten minutes and the verified address can be used for one inquiry within 30 minutes. Partner applications use their existing flow. A ticket delivery error leaves the inquiry saved and shows the reference on the page.
 
 After deploying the back-office switch, apply migration `0007.sql`. In **Account security → Quote email verification**, confirm your current password and save the switch. The saved setting takes precedence over the earlier `INQUIRY_OTP_ENABLED` value. That variable is the initial default until the first save. Validate live delivery with an external inbox before enabling.
+
+## Read-only team calendar
+
+Authenticated staff can fetch a live view at `GET /api/admin/calendar?from=2026-12-01&to=2026-12-08`. Both dates are Manila calendar dates. The start is inclusive, the end is exclusive, and the range can cover up to 45 days. With a provider connected, each request fetches current events, including recurring instances within the range. Timed events use UTC timestamps, all-day events use date strings, and private titles appear as “Busy.” The response is private and uncached.
+
+Configure one company-owned team calendar in the Worker variables. Set `CALENDAR_PROVIDER` to `google` or `microsoft`, and set `CALENDAR_ID` and `CALENDAR_CLIENT_ID`. Microsoft also requires the company's Entra tenant ID in `CALENDAR_MICROSOFT_TENANT_ID`. Store `CALENDAR_CLIENT_SECRET` and `CALENDAR_REFRESH_TOKEN` as Worker secrets. Keep the calendar in the Asia/Manila timezone.
+
+For Google, obtain a delegated offline grant using `https://www.googleapis.com/auth/calendar.events.readonly`. For Microsoft, obtain a delegated grant in the company tenant with `Calendars.ReadBasic` and `offline_access`, using a calendar the consenting account can read. Reauthorize the connection if the grant or refresh token becomes invalid. An unset provider returns `configured: false`.
+
+The back-office Visit calendar lists internal site visits and shows the connected calendar’s events separately. A customer’s request holds the slot pending staff approval. Staff can approve the visit or release the slot without a migration. External events are read-only and do not affect the availability of appointments in D1.

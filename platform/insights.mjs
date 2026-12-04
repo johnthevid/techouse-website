@@ -1,3 +1,4 @@
+import { calendarRange } from './calendar-view.mjs';
 import { consumeInquiryProof, emailInquiryTicket, inquiryEmailRequired } from './inquiry-email.mjs';
 /** Visitor analytics and stored inquiries.
  * Privacy: no cookies, no IP addresses. A visitor is a salted hash of the day, network address
@@ -462,19 +463,78 @@ export async function insightsRoute(request, env, path, tools) {
     const previous = row.visit ? JSON.parse(row.visit) : null;
     if (previous?.status === 'reserved' && previous.date === date && previous.time === time)
       return json({ ok: true, visit: previous });
+    if (previous?.status === 'reserved' && previous.approvedAt)
+      fail(409, 'This visit is approved. Contact Techouse to change the schedule.');
 
     const visit = { date, time, timezone: 'Asia/Manila', status: 'reserved', requestedAt: new Date(now).toISOString() };
     const result = await query(
       env,
       `UPDATE OR IGNORE inquiries SET visit=?, updated=?
-       WHERE id=? AND token=? AND status<>'spam' AND NOT EXISTS (
+       WHERE id=? AND token=? AND visit=? AND status<>'spam' AND NOT EXISTS (
          SELECT 1 FROM inquiries WHERE id<>? AND ${reservedVisits}
          AND json_extract(visit, '$.date')=? AND json_extract(visit, '$.time')=?
        )`,
-      JSON.stringify(visit), now, row.id, row.token, row.id, date, time,
+      JSON.stringify(visit), now, row.id, row.token, row.visit, row.id, date, time,
     ).run();
     if (!result.meta.changes) fail(409, 'That time is no longer available. Choose another time.');
     return json({ ok: true, visit });
+  }
+
+  if (path === '/api/admin/visits' && method === 'GET') {
+    await session(request, env, 'admin');
+    const { first, last } = calendarRange(request, fail);
+    const date = "json_extract(visit, '$.date')";
+    const { results } = await query(
+      env,
+      `SELECT id, name, location, status, visit FROM inquiries
+       WHERE ${reservedVisits} AND ${date}>=? AND ${date}<?
+       ORDER BY ${date}, json_extract(visit, '$.time')`,
+      first,
+      last,
+    ).all();
+    return json({ visits: results.map((row) => ({ ...row, visit: JSON.parse(row.visit) })) });
+  }
+
+  if (path === '/api/admin/visits' && method === 'POST') {
+    const user = await session(request, env, 'admin');
+    csrf(request, user);
+    const input = await body(request);
+    const { decision } = input;
+    if (!['approve', 'release'].includes(decision)) fail(400, 'Choose a site visit action.');
+    const row = await query(
+      env,
+      'SELECT id, status, visit FROM inquiries WHERE id=?',
+      clean(input.id, 40),
+    ).first();
+    if (!row) fail(404, 'Site visit not found.');
+    const visit = row.visit ? JSON.parse(row.visit) : null;
+    if (visit?.status !== 'reserved' || !visit.requestedAt || input.requestedAt !== visit.requestedAt)
+      fail(409, 'The request has changed. Refresh the calendar and try again.');
+    const now = Date.now();
+    if (decision === 'approve') {
+      if (row.status === 'spam') fail(409, 'Restore the inquiry before approving this visit.');
+      if (visit.approvedAt) return json({ visit });
+      if (Date.parse(visit.date + 'T' + visit.time + ':00+08:00') <= now)
+        fail(409, 'This time has passed. Release the request and arrange a new date.');
+      // Preserve the reserved status so the existing unique slot index still protects the visit.
+      visit.approvedAt = new Date(now).toISOString();
+    } else {
+      visit.status = 'released';
+      visit.releasedAt = new Date(now).toISOString();
+    }
+    const updated = await query(
+      env,
+      `UPDATE inquiries SET visit=?, updated=? WHERE id=? AND visit=?
+       AND (?='release' OR status<>'spam')`,
+      JSON.stringify(visit),
+      now,
+      row.id,
+      row.visit,
+      decision,
+    ).run();
+    if (!updated.meta.changes) fail(409, 'The request has changed. Refresh the calendar and try again.');
+    await audit(env, user.email, decision === 'approve' ? 'visit_approved' : 'visit_released');
+    return json({ visit });
   }
 
   if (path === '/api/admin/inquiries' && method === 'GET') {

@@ -334,6 +334,45 @@ test('only the submitting browser can reserve a site-visit slot', async (t) => {
   assert.equal(listed.visit.date, date);
   assert.equal(listed.visit.status, 'reserved');
   assert.equal(listed.token, undefined);
+  const to = new Date(Date.parse(date + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10);
+  const calendar = '/api/admin/visits?from=' + date + '&to=' + to;
+  assert.equal((await f.request(calendar, 'GET', undefined, { headers: { Cookie: '' } })).status, 401);
+  const entries = (await f.request(calendar)).value.visits;
+  assert.ok(entries.some((item) => item.id === visit.id && !item.visit.approvedAt));
+  assert.equal(entries.some((item) => 'token' in item), false);
+
+  const approval = { id: visit.id, requestedAt: listed.visit.requestedAt, decision: 'approve' };
+  assert.equal(
+    (await f.request('/api/admin/visits', 'POST', approval, { headers: { 'X-CSRF-Token': '' } }))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await f.request('/api/admin/visits', 'POST', { ...approval, requestedAt: 'stale' })).status,
+    409,
+  );
+  const booked = await f.request('/api/admin/visits', 'POST', approval);
+  assert.equal(booked.status, 200);
+  assert.ok(booked.value.visit.approvedAt);
+  const approved = (await f.request(calendar)).value.visits.find((item) => item.id === visit.id);
+  assert.equal(approved.visit.approvedAt, booked.value.visit.approvedAt);
+  assert.equal(
+    (await f.request('/api/inquiries/visit?date=' + date)).value.available.includes(listed.visit.time),
+    false,
+  );
+  assert.equal(
+    (await f.request('/api/inquiries/visit', 'POST', { ...visit, time: '16:00' })).status,
+    409,
+  );
+  assert.equal(
+    (await f.request('/api/admin/visits', 'POST', { ...approval, decision: 'release' })).status,
+    200,
+  );
+  assert.equal((await f.request(calendar)).value.visits.some((item) => item.id === visit.id), false);
+  assert.equal(
+    (await f.request('/api/inquiries/visit?date=' + date)).value.available.includes(listed.visit.time),
+    true,
+  );
 });
 
 test('partner applications are stored with a phone, kept out of project inquiry counts', async (t) => {

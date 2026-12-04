@@ -125,6 +125,48 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   await page.locator('.office-menu-nav [data-tab="inquiries"]').click();
   await page.waitForURL('**/office.html#/office/inquiries');
   assert.equal(await officeMenu.getAttribute('aria-expanded'), 'false');
+  await officeMenu.click();
+  await page.locator('.office-menu-nav [data-tab="calendar"]').click();
+  await page.waitForURL('**/office.html#/office/calendar');
+  await page.locator('.visit-calendar-day').first().waitFor();
+  assert.equal(await page.locator('.visit-calendar-day').count(), 7);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const week = await page.locator('[data-calendar-range]').innerText();
+  const manilaToday = new Date(Date.now() + 8 * 3600000);
+  const daysUntilMonday = ((8 - manilaToday.getUTCDay()) % 7) || 7;
+  const visitDate = new Date(+manilaToday + daysUntilMonday * 86400000).toISOString().slice(0, 10);
+  const reserved = {
+    date: visitDate,
+    time: '11:00',
+    timezone: 'Asia/Manila',
+    status: 'reserved',
+    requestedAt: new Date().toISOString(),
+  };
+  f.db
+    .prepare(
+      'INSERT INTO inquiries(id,created,updated,topic,division,name,email,location,requirements,visit) VALUES(?,?,?,?,?,?,?,?,?,?)',
+    )
+    .run(
+      'TEST-VISIT',
+      Date.now(),
+      Date.now(),
+      'project',
+      'solar',
+      'Visit test',
+      'calendar@example.test',
+      'Quezon City',
+      'Test reservation',
+      JSON.stringify(reserved),
+    );
+  await page.getByRole('button', { name: 'Next week' }).click();
+  assert.notEqual(await page.locator('[data-calendar-range]').innerText(), week);
+  const slot = page.locator('.visit-calendar-entry').filter({ hasText: 'Visit test' });
+  await slot.getByRole('button', { name: 'Approve visit' }).click();
+  await slot.getByText('Approved', { exact: false }).waitFor();
+  page.once('dialog', (dialog) => dialog.accept());
+  await slot.getByRole('button', { name: 'Release slot' }).click();
+  await slot.waitFor({ state: 'detached' });
+  f.db.prepare('DELETE FROM inquiries WHERE id=?').run('TEST-VISIT');
   await page.goto(f.env.APP_ORIGIN + '/office.html#/office');
   await page.waitForSelector('.office-dashboard');
   await page.setViewportSize({ width: 1440, height: 1000 });

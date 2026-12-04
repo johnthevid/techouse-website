@@ -3,6 +3,7 @@
  */
 import { scrypt } from 'node:crypto';
 import { validateProducts } from './products.mjs';
+import { calendarView } from './calendar-view.mjs';
 import { insightsRoute, pruneInsights } from './insights.mjs';
 import { mailProviders, mailReady, mailSettings, sendMail, sendInquiryDigest } from './mail.mjs';
 import {
@@ -916,6 +917,8 @@ async function route(request, env, context) {
     }
     fail(405, 'Method not allowed.');
   }
+  if (path === '/api/admin/calendar')
+    return calendarView(request, env, { session, rate, json, fail });
   const insight = await insightsRoute(request, env, path, {
     query,
     rate,

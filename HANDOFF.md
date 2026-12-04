@@ -1,5 +1,13 @@
 # Current handoff
 
+## Site-visit approvals and staff calendar
+
+Back office → Visit calendar shows a live weekly view of requested and approved slots, with approve and release actions. Pending requests and approved visits both block the customer-facing availability list. Approval keeps the existing reserved status and records an approval timestamp, so the same unique D1 index prevents double booking. Released slots reopen. The configured external calendar is shown separately and read-only. Staff still contact the customer to confirm. No migration is required. Release requested for deploy/techouse.
+
+## Read-only team calendar backend
+
+The staff-only calendar endpoint fetches a bounded, uncached date range from a configured Google or Microsoft team calendar. It normalizes event dates and masks private titles. Provider credentials are pending. The staff calendar above can show the connected feed. The internal visit calendar still uses D1. No migration is required. Provider requests were tested against mock responses. Local change pending release.
+
 ## Mobile back office redesign
 
 The phone sign-in form centers between the header and footer and can scroll on short screens. The mobile staff header folds the seven office destinations, Account Security, appearance, website link, and sign-out into one keyboard-accessible menu. It includes the current section and unread inquiry count. Desktop retains the section tabs and header actions. Overview actions use compact clickable rows, and sign-in, invitation setup, and security panels share the phone layout. The public site and authentication behavior are unchanged. Approved for main and deploy/techouse. Cloudflare rollout verification is pending.
