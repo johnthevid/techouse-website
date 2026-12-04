@@ -41,6 +41,25 @@ function validVisitDate(date, now) {
 function clean(value, limit) {
   return typeof value === 'string' ? value.trim().slice(0, limit) : '';
 }
+function inquirySpamReason({ name, requirements }) {
+  const normalizedName = name.normalize('NFKC').toLowerCase();
+  const description = requirements.normalize('NFKC').toLowerCase();
+  const links = new Set(description.match(/\b(?:https?:\/\/|www\.)[^\s<>"']+/g));
+  const suspiciousName =
+    !/\p{L}/u.test(normalizedName) ||
+    /^(.)\1{5,}$/u.test(normalizedName) ||
+    /^(?:asdf|qwerty|n\/a|test user)$/.test(normalizedName);
+  const filler = description.replace(/[\p{P}\p{S}\s]/gu, '');
+  if (suspiciousName && (!filler || /^(.)\1{9,}$/u.test(filler)))
+    return 'Placeholder name and repetitive or empty description.';
+  const promotion = /\b(?:buy backlinks|paid guest posts|guaranteed seo rankings)\b/.test(
+    description.replace(/\s+/g, ' '),
+  );
+  if (promotion && (links.size >= 2 || (suspiciousName && links.size > 0)))
+    return 'Unsolicited promotion with links and a placeholder name or multiple destinations.';
+  return '';
+}
+
 function token(value) {
   return clean(value, 60)
     .toLowerCase()
@@ -379,15 +398,19 @@ export async function insightsRoute(request, env, path, tools) {
     if (verifyEmail && !(await consumeInquiryProof(env, query, record.email, input.emailProof)))
       fail(403, 'Verify your email before sending this inquiry.');
     await rate(env, 'inquiry-contact:' + (record.email || record.phone).toLowerCase(), 4, 3600);
+    const spamReason = inquirySpamReason(record);
+    const status = spamReason ? 'spam' : 'new';
+    const note = spamReason ? 'Automatically flagged for review. ' + spamReason : '';
     const source = attribution(input.attribution, ownHost);
     // The visitor's browser keeps this token so it alone can add a site-visit preference later.
     const token = crypto.randomUUID().replaceAll('-', '');
     await query(
       env,
-      "INSERT INTO inquiries(id,created,updated,status,topic,division,name,email,phone,company,location,capacity,requirements,solar_sector,solar_savings,channel,referrer,campaign,landing,visitor,token) VALUES(?,?,?,'new',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      "INSERT INTO inquiries(id,created,updated,status,topic,division,name,email,phone,company,location,capacity,requirements,solar_sector,solar_savings,channel,referrer,campaign,landing,visitor,token,note) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
       id,
       now,
       now,
+      status,
       topic,
       record.division,
       record.name,
@@ -405,6 +428,7 @@ export async function insightsRoute(request, env, path, tools) {
       source.landing,
       await visitorOf(request, env, hash, now),
       await hash(token),
+      note,
     ).run();
     if (site)
       await query(
@@ -425,7 +449,7 @@ export async function insightsRoute(request, env, path, tools) {
         id,
         JSON.stringify(details),
       ).run();
-    const ticketEmailed = verifyEmail
+    const ticketEmailed = verifyEmail && !spamReason
       ? await emailInquiryTicket(env, query, record.email, id, record.division)
       : undefined;
     return json({ id, token, createdAt: new Date(now).toISOString(), ticketEmailed }, 201);

@@ -68,6 +68,24 @@ test('quote requests require single-use email verification and get a receipt', a
   assert.equal(second.status, 201);
   assert.equal(second.value.ticketEmailed, false);
   assert.equal(f.db.prepare('SELECT COUNT(*) AS total FROM inquiries').get().total, 2);
+
+  rejectTicket = false;
+  const spamEmail = 'spam@example.test';
+  const spamProof = await verify(spamEmail);
+  const beforeSpam = messages.length;
+  const spam = await f.request('/api/inquiries', 'POST', {
+    ...quote,
+    name: 'Test User',
+    email: spamEmail,
+    emailProof: spamProof,
+    requirements: 'Buy backlinks at https://example.test/service',
+  });
+  assert.equal(spam.status, 201);
+  assert.equal(messages.length, beforeSpam);
+  assert.equal(
+    f.db.prepare('SELECT status FROM inquiries WHERE id=?').get(spam.value.id).status,
+    'spam',
+  );
 });
 
 test('an authenticated admin can turn inquiry verification on and off', async (t) => {

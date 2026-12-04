@@ -26,6 +26,40 @@ const inquiry = {
   },
 };
 
+test('inquiry text screening flags combined spam signals and lets staff restore inquiries', async (t) => {
+  const f = await fixture(t);
+  const cases = [
+    ['Nguyễn', 'Please review our roof photo at https://example.test/roof', 'new'],
+    ['Qwerty', 'Need a quote for solar and battery storage.', 'new'],
+    ['Ana Reyes', 'xxxxxxxxxxxx', 'new'],
+    ['123456', 'xxxxxxxxxxxx', 'spam'],
+    ['Test User', 'Buy backlinks for your site at https://example.test/service', 'spam'],
+  ];
+  for (const [index, [name, requirements, status]] of cases.entries()) {
+    const sent = await f.request(
+      '/api/inquiries',
+      'POST',
+      { ...inquiry, name, email: `quote-${index}@example.test`, requirements },
+      { headers: browser },
+    );
+    assert.equal(sent.status, 201);
+    const saved = f.db.prepare('SELECT status,note FROM inquiries WHERE id=?').get(sent.value.id);
+    assert.equal(saved.status, status);
+    if (status === 'spam') assert.match(saved.note, /^Automatically flagged for review\./);
+    else assert.equal(saved.note, '');
+  }
+
+  await f.login();
+  const list = await f.request('/api/admin/inquiries');
+  const flagged = list.value.inquiries.find((item) => item.name === '123456');
+  assert.equal(flagged.status, 'spam');
+  const restored = await f.request('/api/admin/inquiries/update', 'POST', {
+    id: flagged.id,
+    status: 'new',
+  });
+  assert.equal(restored.value.inquiry.status, 'new');
+});
+
 test('traffic sources are classified from campaign tags, then the referring site', () => {
   assert.equal(channelOf({ referrer: '' }), 'Direct');
   assert.equal(channelOf({ referrer: 'google.com' }), 'Search');
