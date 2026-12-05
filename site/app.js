@@ -1229,6 +1229,7 @@ function render() {
   window.TechouseExperience?.mount();
   window.TechouseSolarExtras?.mount();
   window.TechouseOfficeUI?.mount();
+  window.TechouseStaffHelper?.mount();
   window.TechousePartner.mount(path);
   if (path.startsWith('/office')) window.TechouseInsights?.mount(path, { posts, divisions });
   if (path === '/office/products') window.TechouseProducts?.mount();

@@ -1,5 +1,14 @@
 # Current handoff
 
+## Pending production D1 migration
+
+- Apply [migration 0010](platform/migrations/0010.sql) to the production `techouse` D1 database. It creates `bug_reports` and `bug_report_updates`. Production application is unverified.
+- Set `BUG_REPORT_TO` on the production Worker and confirm the configured mail provider accepts a test report. Verify the report appears in Sent reports and that a status update persists after reload.
+
+## TIP back-office guide
+
+Restored the signed-in staff assistant using the approved green paperclip mascot. The borderless lower-right launcher shows “Hi, I’m TIP. Need a hand?” until the panel opens. TIP mounts only on back-office desktop layouts at 1024 pixels and wider. The mascot casts a drop shadow and has a short press reaction. Walkthroughs use conversational copy. TIP offers walkthroughs for projects, inquiries, site visits, contact details, bug reports and website editing. It matches typed questions to the supported guides and highlights visible controls without operating them. The avatar blinks, bobs and follows mouse input, with a static state for reduced motion. TIP runs locally in the browser and adds no database migration. Verified staff-only access, responsive behavior, reduced motion, and walkthroughs in Chromium.
+
 ## Public contact details
 
 The signed-in Contact details tab edits the public email, international phone and Viber number, office address and Facebook, TikTok and LinkedIn links. The website uses those settings in the footer, menus, contact and call actions, inquiry pages, and office map. Existing content without overrides uses the original values. Contact details persist through Website customizer saves in the existing content record, with no D1 migration. Verified a save, invalid URL rejection, page reload and public rendering in Chromium. Approved for main and deploy/techouse.
