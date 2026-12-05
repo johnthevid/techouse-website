@@ -105,7 +105,7 @@ test('1.0.1 inquiry actions, annual estimate and visit lifecycle', async (t) => 
     if (!(await page.locator('#modal [data-date]:enabled').count()))
       await page.locator('#modal [data-month="1"]').click();
     await page.locator('#modal [data-date]:enabled').first().click();
-    await page.locator('#modal [name=time]').first().check();
+    await page.locator('#modal [name=time]:enabled').first().check();
     await page.locator('#modal .visit-card [type=submit]').click();
     await page.waitForSelector('#modal .request-ticket');
     assert.equal(await page.locator('#modal .ticket-visit').count(), 1);

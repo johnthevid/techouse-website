@@ -1,5 +1,13 @@
 # Current handoff
 
+## Compact mobile Account Security
+
+Reduced spacing around the security tabs, forms and replacement warning. The mobile QR setup places instructions alongside the code and expands the manual key across the form. Verified all four tabs at 320 and 390 pixels and completed authenticator replacement in the local Chromium fixture. All 63 regression tests passed after correcting the visit test to select an available slot at each viewport. The production Wrangler dry run passed. Approved for main and deploy/techouse.
+
+## Authenticator replacement
+
+After staff confirm their password and a fresh authenticator or recovery code, the replacement flow revokes existing sessions and opens a short-lived enrollment challenge immediately. Back-office access requires confirmation from the replacement app. Old recovery codes are invalidated, and enrollment issues a new set. Local change pending release.
+
 ## Email connection and test delivery
 
 Account Security can save provider-specific sender addresses and encrypted API keys, or revert to the Worker settings. The test recipient is separate from the digest address. The connection shows the latest provider acceptance or failure for the active sender and key. Apply D1 migration 0009 before using in-app credential editing. The email update was pushed to main and deploy/techouse. Production migration and rollout verification are pending.

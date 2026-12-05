@@ -369,6 +369,35 @@
     event.currentTarget.textContent = visible ? 'Hide' : 'Show';
     event.currentTarget.setAttribute('aria-pressed', String(visible));
   };
+  function showAuthenticatorChallenge(result, email) {
+    csrf = result.csrf;
+    authStage(result.stage, email);
+    $('#login').reset();
+    $('#login').hidden = true;
+    $('#mfa').hidden = false;
+    $('#enrollment').hidden = result.stage !== 'enroll';
+    $('#secret').textContent = result.secret || '';
+    const canvas = $('#mfa-qr');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (result.secret) {
+      const qr = qrcodegen.QrCode.encodeText(result.uri, qrcodegen.QrCode.Ecc.MEDIUM);
+      const scale = 5,
+        border = 4;
+      canvas.width = canvas.height = (qr.size + border * 2) * scale;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#000';
+      for (let y = 0; y < qr.size; y++)
+        for (let x = 0; x < qr.size; x++)
+          if (qr.getModule(x, y))
+            ctx.fillRect((x + border) * scale, (y + border) * scale, scale, scale);
+    }
+
+    $('#mfa-title').textContent =
+      result.stage === 'enroll' ? 'Scan. Connect. Confirm.' : 'Verify your sign-in';
+    $('#mfa input').focus();
+  }
   $('#login').addEventListener('submit', async (e) => {
     e.preventDefault();
     busy(e.target, true);
@@ -378,33 +407,7 @@
         method: 'POST',
         body: JSON.stringify(Object.fromEntries(new FormData(e.target))),
       });
-      csrf = result.csrf;
-      authStage(result.stage, $('#login [name=email]').value.trim());
-      $('#login').reset();
-      $('#login').hidden = true;
-      $('#mfa').hidden = false;
-      $('#enrollment').hidden = result.stage !== 'enroll';
-      $('#secret').textContent = result.secret || '';
-      const canvas = $('#mfa-qr');
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (result.secret) {
-        const qr = qrcodegen.QrCode.encodeText(result.uri, qrcodegen.QrCode.Ecc.MEDIUM);
-        const scale = 5,
-          border = 4;
-        canvas.width = canvas.height = (qr.size + border * 2) * scale;
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = '#000';
-        for (let y = 0; y < qr.size; y++)
-          for (let x = 0; x < qr.size; x++)
-            if (qr.getModule(x, y))
-              ctx.fillRect((x + border) * scale, (y + border) * scale, scale, scale);
-      }
-
-      $('#mfa-title').textContent =
-        result.stage === 'enroll' ? 'Scan. Connect. Confirm.' : 'Verify your sign-in';
-      $('#mfa input').focus();
+      showAuthenticatorChallenge(result, $('#login [name=email]').value.trim());
     } catch (error) {
       notice(error.message);
     } finally {
@@ -487,7 +490,7 @@
       }
       busy(form, true);
       try {
-        await api(path, { method: 'POST', body: JSON.stringify(values) });
+        const result = await api(path, { method: 'POST', body: JSON.stringify(values) });
         form.reset();
         csrf = '';
         authStage('login');
@@ -497,11 +500,14 @@
         $('#login').hidden = false;
         $('#mfa').hidden = true;
         history.replaceState(null, '', '/admin');
-        notice(
-          id === 'remove-mfa'
-            ? 'Authenticator removed. Sign in and enroll a new authenticator.'
-            : 'Password changed. Sign in with your new password.',
-        );
+        if (result.reenroll && result.stage === 'enroll') {
+          showAuthenticatorChallenge(result, result.email);
+          notice('Old app and recovery codes disconnected. Verify your replacement app to continue.');
+        } else if (id === 'remove-mfa') {
+          notice('Sign in to set up a replacement authenticator before returning to the back office.');
+        } else {
+          notice('Password changed. Sign in with your new password.');
+        }
       } catch (error) {
         notice(error.message);
       } finally {
