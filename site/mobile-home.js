@@ -63,11 +63,11 @@ window.TechouseMobileHome = (() => {
 
   // Call us and Get a quote stay at the bottom of the screen on the whole phone homepage.
   function barMarkup(arrow) {
-    return `<div class="mh-bar" data-mobile-home-bar><a class="mh-bar-call" href="tel:+639855626888">${window.TechouseIcons.icon('call')}Call us</a><a class="mh-bar-quote" href="#/inquiry">Get a quote ${arrow}</a></div>`;
+    return `<div class="mh-bar" data-mobile-home-bar><a class="mh-bar-call" href="${window.TechouseContent.contact().tel}">${window.TechouseIcons.icon('call')}Call us</a><a class="mh-bar-quote" href="#/inquiry">Get a quote ${arrow}</a></div>`;
   }
 
   function menuMarkup(arrow) {
-    return `<div class="mh-menu" id="mh-menu" aria-hidden="true" inert><nav class="mh-menu-list" aria-label="Main navigation"><a href="#/divisions">Our divisions ${arrow}</a><a href="#/about">About Techouse ${arrow}</a><a href="#/updates">News ${arrow}</a><a class="mh-menu-partner" href="#/partnership"><span>Be a partner<small>Earn 5% referring solar clients</small></span>${arrow}</a></nav><div class="mh-menu-foot"><a class="mh-menu-cta" href="#/inquiry">Start a project ${arrow}</a><a href="mailto:techouse889@gmail.com">techouse889@gmail.com</a><a href="tel:+639855626888">+63 985 562 6888</a></div></div>`;
+    return `<div class="mh-menu" id="mh-menu" aria-hidden="true" inert><nav class="mh-menu-list" aria-label="Main navigation"><a href="#/divisions">Our divisions ${arrow}</a><a href="#/about">About Techouse ${arrow}</a><a href="#/updates">News ${arrow}</a><a class="mh-menu-partner" href="#/partnership"><span>Be a partner<small>Earn 5% referring solar clients</small></span>${arrow}</a></nav><div class="mh-menu-foot"><a class="mh-menu-cta" href="#/inquiry">Start a project ${arrow}</a><a href="mailto:${esc(window.TechouseContent.contact().email)}">${esc(window.TechouseContent.contact().email)}</a><a href="${window.TechouseContent.contact().tel}">${esc(window.TechouseContent.contact().phone)}</a></div></div>`;
   }
 
   function mount(host, restoreIndex) {

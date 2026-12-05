@@ -139,7 +139,7 @@ window.TechousePartner = (() => {
 <div class="partner-roles-grid"><div class="partner-role"><h3>You</h3><ul>${yours.map(([t, d]) => `<li>${icon('check')}<span><strong>${t}</strong><small>${d}</small></span></li>`).join('')}</ul></div><div class="partner-role partner-role-ours"><h3>Techouse</h3><ul>${ours.map(([t, d]) => `<li>${icon('check')}<span><strong>${t}</strong><small>${d}</small></span></li>`).join('')}</ul></div></div></section>
 <section id="partner-questions" class="division-section construction-questions partner-questions"><div class="section-heading"><h2>Questions<br> partners ask.</h2></div>${questions.map(([q, a]) => `<details><summary>${q}${icon('expand_more')}</summary><p>${a}</p></details>`).join('')}</section>
 </div>
-<section class="partner-close" aria-labelledby="partner-close-title"><div><h2 id="partner-close-title">Your network could be<br>powering rooftops.</h2><p>Tell us about yourself. Nothing is binding until both sides sign.</p><a class="button partner-close-button" href="${applyLink}">Become a partner ${arrow}</a><a class="partner-close-call" href="tel:+639855626888">${icon('call')}Or call +63 985 562 6888</a></div></section>
+<section class="partner-close" aria-labelledby="partner-close-title"><div><h2 id="partner-close-title">Your network could be<br>powering rooftops.</h2><p>Tell us about yourself. Nothing is binding until both sides sign.</p><a class="button partner-close-button" href="${applyLink}">Become a partner ${arrow}</a><a class="partner-close-call" href="${window.TechouseContent.contact().tel}">${icon('call')}Or call ${esc(window.TechouseContent.contact().phone)}</a></div></section>
 </article>`;
   }
 
@@ -410,7 +410,7 @@ ${field('location', 'City or province', 'required maxlength="200" placeholder="e
 <img src="assets/reference-projects/reference-residential-01.jpg" alt="" loading="lazy" width="1440" height="948">
 <div><h2>What happens next</h2><ol><li><strong>We review your application</strong><span>Using the details you share here.</span></li><li><strong>We call you</strong><span>To get to know you and answer questions.</span></li><li><strong>We sign together</strong><span>The Solar Sales Agency Agreement, before a notary.</span></li></ol>
 <dl><div><dt>Commission</dt><dd>5%</dd></div><div><dt>Paid within</dt><dd>7 days</dd></div></dl>
-<p>Questions first? <a href="tel:+639855626888">Call +63 985 562 6888</a></p></div>
+<p>Questions first? <a href="${window.TechouseContent.contact().tel}">Call ${esc(window.TechouseContent.contact().phone)}</a></p></div>
 </aside>
 </div></div>`;
   }

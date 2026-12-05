@@ -220,8 +220,9 @@ window.TechouseSolarExtras = (() => {
     }
     const call = document.createElement('a');
     call.className = 'button small solar-subnav-call';
-    call.href = 'tel:+639855626888';
-    call.setAttribute('aria-label', 'Call Techouse at +63 985 562 6888');
+    const contact = window.TechouseContent.contact();
+    call.href = contact.tel;
+    call.setAttribute('aria-label', `Call Techouse at ${contact.phone}`);
     call.innerHTML = window.TechouseIcons.icon('call') + '<span>Call us</span>';
     call.inert = true;
     call.setAttribute('aria-hidden', 'true');

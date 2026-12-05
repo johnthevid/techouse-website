@@ -338,6 +338,9 @@
   html.mh-has-bar body.landing #footer {
     padding-bottom: calc(var(--mh-bar-h) + 16px);
   }
+  html.mh-has-bar body.landing #footer .footer-build {
+    padding-bottom: 0;
+  }
   /* The homepage is short and the bar is always in reach, so Back to top would only cover content */
   html.mh-has-bar body.landing .back-to-top {
     display: none;
