@@ -297,7 +297,24 @@ function renderHeader(path) {
         : path.split('/')[2] || 'dashboard';
     const header = $('#header');
     header.innerHTML =
-      `<div class="container office-header-bar"><a href="#/office" aria-label="Techouse back office">${brand}</a><span class="office-header-title">Back office</span><button class="office-menu-toggle" type="button" aria-controls="office-menu" aria-expanded="false">${window.TechouseIcons.icon('menu')} Menu</button><div class="office-header-controls" id="office-menu">${adminTabs(active, 'office-menu-nav')}<div class="office-menu-tools">${window.TechouseAdmin ? '<a class="office-menu-security" href="/admin#security">Account security</a>' : ''}<a class="button outline small" href="/" target="_blank" rel="noopener">View website ↗</a><div class="office-theme-switch" role="group" aria-label="Back office theme"><button type="button" data-theme-choice="light" aria-pressed="true">Light</button><button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button><button type="button" data-theme-choice="grey" aria-pressed="false">Grey</button></div>${window.TechouseAdmin ? '<button class="office-signout" type="button" data-secure-signout>Sign out</button>' : ''}</div></div></div>`;
+      `<div class="container office-header-bar"><a href="#/office" aria-label="Techouse back office">${brand}</a><span class="office-header-title">Back office</span><button class="office-menu-toggle" type="button" aria-controls="office-menu" aria-expanded="false">${window.TechouseIcons.icon('menu')} Menu</button><div class="office-header-controls" id="office-menu">${adminTabs(active, 'office-menu-nav')}<div class="office-menu-tools"><div class="office-theme-switch" role="group" aria-label="Back office theme"><button type="button" data-theme-choice="light" aria-pressed="true">Light</button><button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button><button type="button" data-theme-choice="grey" aria-pressed="false">Grey</button></div><a class="button outline small" href="/" target="_blank" rel="noopener">View website ↗</a></div></div></div>`;
+    const railToggle = header.querySelector('.office-rail-toggle');
+    const syncRail = () => {
+      const collapsed = document.body.hasAttribute('data-office-rail-collapsed');
+      const label = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+      railToggle.setAttribute('aria-expanded', String(!collapsed));
+      railToggle.setAttribute('aria-label', label);
+      railToggle.title = label;
+      railToggle.querySelector('.office-rail-label').textContent = label;
+      railToggle.querySelector('svg').outerHTML = window.TechouseIcons.icon(
+        collapsed ? 'arrow_forward' : 'arrow_back',
+      );
+    };
+    railToggle.addEventListener('click', () => {
+      document.body.toggleAttribute('data-office-rail-collapsed');
+      syncRail();
+    });
+    syncRail();
     const menu = header.querySelector('.office-menu-toggle');
     const panel = header.querySelector('#office-menu');
     const setMenu = (open) => {
@@ -306,7 +323,7 @@ function renderHeader(path) {
     };
     menu.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') === 'false'));
     panel.querySelector('.office-menu-nav').addEventListener('click', (event) => {
-      if (!event.target.closest('a')) return;
+      if (!event.target.closest('a') || menu.getAttribute('aria-expanded') !== 'true') return;
       setMenu(false);
       menu.focus({ preventScroll: true });
     });
@@ -859,21 +876,41 @@ function adminTop(title, description, action = '') {
 }
 function adminTabs(active, className = 'admin-tabs') {
   const items = [
-    ['dashboard', 'Overview', '/office'],
-    ['inquiries', 'Inquiries', '/office/inquiries'],
-    ['calendar', 'Visit calendar', '/office/calendar'],
-    ['traffic', 'Traffic & leads', '/office/traffic'],
-    ['projects', 'Projects', '/office/projects'],
-    ['products', 'Solar products', '/office/products'],
-    ['customizer', 'Website & company info', '/office/customizer'],
-    ['posts', 'Updates', '/office/posts'],
+    ['dashboard', 'Overview', '/office', 'dashboard'],
+    ['inquiries', 'Inquiries', '/office/inquiries', 'info'],
+    ['calendar', 'Visit calendar', '/office/calendar', 'event_repeat'],
+    ['traffic', 'Traffic & leads', '/office/traffic', 'polyline'],
+    ['projects', 'Projects', '/office/projects', 'construction'],
+    ['products', 'Solar products', '/office/products', 'solar_power'],
+    ['customizer', 'Website & company info', '/office/customizer', 'build'],
+    ['posts', 'Updates', '/office/posts', 'storefront'],
+    ...(window.TechouseAdmin ? [['bug-report', 'Bug report', '/office/bug-report', 'info']] : []),
   ];
-  return `<nav class="${className}" aria-label="Back office sections">${items.map(([id, label, path]) => `<a href="#${path}" data-tab="${id}" class="${active === id ? 'active' : ''}"${active === id ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('')}</nav>`;
+  const inMenu = className === 'office-menu-nav';
+  const account =
+    inMenu && window.TechouseAdmin
+      ? `<div class="office-menu-account"><a class="office-menu-security" href="/admin#security" title="Account security">${window.TechouseIcons.icon('build', 'office-rail-icon')}<span class="office-rail-label">Account security</span></a><button class="office-signout" type="button" data-secure-signout title="Sign out">${window.TechouseIcons.icon('arrow_forward', 'office-rail-icon')}<span class="office-rail-label">Sign out</span></button></div>`
+      : '';
+  const toggle = inMenu
+    ? `<button class="office-rail-toggle" type="button" aria-controls="office-section-nav">${window.TechouseIcons.icon('arrow_back')}<span class="office-rail-label">Collapse sidebar</span></button>`
+    : '';
+  return `<nav class="${className}"${inMenu ? ' id="office-section-nav"' : ''} aria-label="Back office sections">${toggle}${items
+    .map(([id, label, path, icon]) => `<a href="#${path}" data-tab="${id}"${inMenu ? ` title="${esc(label)}"` : ''} class="${active === id ? 'active' : ''}"${active === id ? ' aria-current="page"' : ''}>${inMenu ? window.TechouseIcons.icon(icon, 'office-rail-icon') : ''}<span class="office-rail-label">${esc(label)}</span></a>`)
+    .join('')}${account}</nav>`;
 }
+
 function postRow(p) {
   return `<div class="post-row"><div class="row-title"><strong>${esc(p.title)}</strong><small>${esc(category(p.division))}${p.sample ? ' · Example content' : ''}</small></div><span class="status ${p.status === 'draft' ? 'draft' : ''}">${p.status === 'published' ? 'Published' : 'Draft'}</span><span class="row-date">${dateText(p.updatedAt)}</span><div class="row-actions">${p.status === 'published' ? `<a href="#/updates/${encodeURIComponent(p.id)}" aria-label="View ${esc(p.title)}">View</a>` : ''}<a href="#/office/edit/${encodeURIComponent(p.id)}" aria-label="Edit ${esc(p.title)}">Edit</a><button class="danger" data-delete-post="${esc(p.id)}" aria-label="Delete ${esc(p.title)}">Delete</button></div></div>`;
 }
 function adminDashboard() {
+  const hour = Number(
+    new Intl.DateTimeFormat('en-PH', {
+      timeZone: 'Asia/Manila',
+      hour: 'numeric',
+      hourCycle: 'h23',
+    }).format(new Date()),
+  );
+  const dayPart = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
   const projects = window.TechouseContent.snapshot().projects;
   const published = projects.filter((p) => p.status === 'published').length;
   const tasks = [
@@ -896,7 +933,7 @@ function adminDashboard() {
       'solar_power',
     ],
   ];
-  return `<section class="container admin-shell office-dashboard" id="office-overview-live">${adminTop('Overview', 'New requests and how the website is doing this week.')}${adminTabs('dashboard')}<div class="office-overview-stats office-stats-four"><a href="#/office/traffic"><span>Visitors, last 7 days</span><strong data-stat="visitors">…</strong><small data-stat="visitors-note"></small></a><a href="#/office/inquiries"><span>Inquiries, last 7 days</span><strong data-stat="recent">…</strong><small>Spam excluded</small></a><a href="#/office/inquiries"><span>Not opened yet</span><strong data-stat="awaiting">…</strong><small>Open to mark as seen</small></a><a href="#/office/projects"><span>Published projects</span><strong>${published}</strong><small>${posts.filter((p) => p.status === 'draft').length} draft updates</small></a></div><p class="office-delivery-note">${window.TechouseAdmin ? 'New inquiries appear here and in Inquiries. Email alerts are not connected yet, so check the back office each working day.' : 'Local workspace: inquiry counts cover demo requests saved in this browser.'}</p><section class="office-recent-inquiries"><div class="office-section-heading"><h2>Latest inquiries</h2><a class="text-link" href="#/office/inquiries">All inquiries ${arrow}</a></div><div class="ix-latest"></div></section><div class="office-tool-grid office-three-tasks">${tasks.map(([title, description, path, icon]) => `<article class="office-tool-card">${window.TechouseIcons.icon(icon)}<h2>${esc(title)}</h2><p>${description}</p><div class="office-task-actions"><a class="button outline" href="#${path}"><span class="office-task-action-label">Open ${esc(title.toLowerCase())}</span> ${arrow}</a></div></article>`).join('')}</div></section>`;
+  return `<section class="container admin-shell office-dashboard" id="office-overview-live">${adminTop(`Good ${dayPart}, Techouse.`, 'Here’s what’s happening on your website this week.')}${adminTabs('dashboard')}<div class="office-dashboard-grid"><section class="office-recent-inquiries"><div class="office-section-heading"><h2>Latest inquiries</h2><a class="text-link" href="#/office/inquiries">All inquiries ${arrow}</a></div><div class="ix-latest"></div></section><div class="office-overview-stats office-stats-four"><a href="#/office/traffic"><span>Visitors, last 7 days</span><strong data-stat="visitors">…</strong><small data-stat="visitors-note"></small></a><a href="#/office/inquiries"><span>Inquiries, last 7 days</span><strong data-stat="recent">…</strong><small>Spam excluded</small></a><a href="#/office/inquiries"><span>Not opened yet</span><strong data-stat="awaiting">…</strong><small>Open to mark as seen</small></a><a href="#/office/projects"><span>Published projects</span><strong>${published}</strong><small>${posts.filter((p) => p.status === 'draft').length} draft updates</small></a></div></div>${window.TechouseAdmin ? '' : '<p class="office-delivery-note">Local workspace: inquiry counts cover demo requests saved in this browser.</p>'}<div class="office-tool-grid office-three-tasks">${tasks.map(([title, description, path, icon]) => `<article class="office-tool-card">${window.TechouseIcons.icon(icon)}<h2>${esc(title)}</h2><p>${description}</p><div class="office-task-actions"><a class="button outline" href="#${path}"><span class="office-task-action-label">Open ${esc(title.toLowerCase())}</span> ${arrow}</a></div></article>`).join('')}</div></section>`;
 }
 function adminPosts() {
   return `<section class="container admin-shell">${adminTop('Website posts', 'Create a post, choose a division, and publish it to Updates. You can edit or remove it at any time.', `<a class="button" href="#/office/new">+ Create a post</a>`)}${adminTabs('posts')}<div class="admin-tools"><div class="filter-buttons" aria-label="Filter posts"><button class="active" data-post-filter="all" aria-pressed="true">All posts (${posts.length})</button><button data-post-filter="published" aria-pressed="false">Published (${publishedPosts().length})</button><button data-post-filter="draft" aria-pressed="false">Drafts (${posts.filter((p) => p.status === 'draft').length})</button></div><input class="search-input" id="post-search" type="search" placeholder="Search posts…" aria-label="Search posts"></div><div class="post-table"><div class="table-heading"><span>Post</span><span>Status</span><span>Updated</span><span style="text-align:right">Actions</span></div><div id="post-rows">${
@@ -930,6 +967,36 @@ function adminProducts() {
 }
 function adminTraffic() {
   return `<section class="container admin-shell office-wide">${adminTop('Traffic & leads', 'How many people visit, where they come from, and which sources turn into inquiries. Counted without cookies; staff visits are left out.', window.TechouseInsights.rangeControls())}${adminTabs('traffic')}<div id="office-traffic" class="ix"></div></section>`;
+}
+function adminBugReport() {
+  return `<section class="container admin-shell">${adminTop('Bug report', 'Send a website issue directly to your site administrator.', '<button class="button outline small" type="button" data-bug-history-jump>Sent reports</button>')}${adminTabs('bug-report')}
+    <div class="office-bug-layout">
+      <details class="office-bug-guide">
+        <summary>How to report a bug</summary>
+        <ol>
+          <li>Enter the page address or back-office screen name.</li>
+          <li>List the steps, what you expected, and what happened. Include any error message and your browser or device if relevant.</li>
+          <li>Add a screenshot or PDF if it helps. Remove passwords and customer details before attaching it.</li>
+        </ol>
+      </details>
+      <form id="office-bug-report" class="form-card"><fieldset class="office-bug-fields">
+        <div class="field"><label for="bug-title">Short title</label><input id="bug-title" name="title" required maxlength="120"></div>
+        <div class="field"><label for="bug-page">Page or screen</label><input id="bug-page" name="page" required maxlength="300"></div>
+        <div class="field office-bug-steps"><label for="bug-steps">Steps to reproduce</label><textarea id="bug-steps" name="steps" rows="3" required maxlength="2000"></textarea></div>
+        <div class="field"><label for="bug-expected">Expected result</label><textarea id="bug-expected" name="expected" rows="2" required maxlength="1200"></textarea></div>
+        <div class="field"><label for="bug-actual">Actual result</label><textarea id="bug-actual" name="actual" rows="2" required maxlength="2000"></textarea></div>
+        <div class="office-bug-submit"><div class="field"><label for="bug-attachment">Attachment <small>(optional)</small></label><input id="bug-attachment" name="attachment" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf" aria-describedby="bug-file-help"><small id="bug-file-help">One PNG, JPEG, WebP or PDF, up to 2 MB.</small></div>
+        <button class="button" type="submit">Send bug report ${arrow}</button></div></fieldset>
+        <p class="office-bug-status" role="status"></p>
+      </form>
+    </div>
+    <section class="office-bug-history" id="office-bug-history" tabindex="-1">
+      <h2>Sent reports</h2>
+      <p data-bug-history-status role="status"></p>
+      <div data-bug-history-list></div>
+      <button class="button outline small" type="button" data-bug-history-more hidden>Load older reports</button>
+    </section>
+  </section>`;
 }
 const divisionClosed = (id) => Boolean(id && window.TechouseContent?.isClosed?.(id));
 function comingSoon(id) {
@@ -1086,6 +1153,9 @@ function render() {
   } else if (path === '/office/inquiries') {
     title = 'Inquiries · Back office';
     html = adminInquiries();
+  } else if (path === '/office/bug-report' && window.TechouseAdmin) {
+    title = 'Bug report · Back office';
+    html = adminBugReport();
   } else if (path === '/office/calendar') {
     title = 'Visit calendar · Back office';
     html = `<section class="container admin-shell office-wide">${adminTop('Visit calendar', 'Review pending requests and approved site visits in Philippine time.')}${adminTabs('calendar')}<div id="office-visit-calendar" class="ix"></div></section>`;

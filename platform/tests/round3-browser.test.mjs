@@ -130,7 +130,10 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   await page.locator('.office-menu-nav [data-tab="calendar"]').click();
   await page.waitForURL('**/office.html#/office/calendar');
   await page.locator('.visit-calendar-day').first().waitFor();
-  assert.equal(await page.locator('.visit-calendar-day').count(), 7);
+  assert.equal(await page.locator('.visit-calendar-grid th').count(), 7);
+  assert(await page.locator('.visit-calendar-day').count() >= 28);
+  await page.getByRole('button', { name: 'Week', exact: true }).click();
+  await page.waitForFunction(() => document.querySelectorAll('.visit-calendar-day').length === 7);
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   const week = await page.locator('[data-calendar-range]').innerText();
   const manilaToday = new Date(Date.now() + 8 * 3600000);
@@ -161,6 +164,7 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
     );
   await page.getByRole('button', { name: 'Next week' }).click();
   assert.notEqual(await page.locator('[data-calendar-range]').innerText(), week);
+  await page.locator(`[data-calendar-date="${visitDate}"]`).click();
   const slot = page.locator('.visit-calendar-entry').filter({ hasText: 'Visit test' });
   await slot.getByRole('button', { name: 'Approve visit' }).click();
   await slot.getByText('Approved', { exact: false }).waitFor();
@@ -287,14 +291,14 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   );
   assert.equal(await page.locator('[data-stat="recent"]').textContent(), '2');
   assert.match(
-    await page.locator('.admin-tabs [data-tab="inquiries"] .tab-count').innerText(),
+    await page.locator('.office-menu-nav [data-tab="inquiries"] .tab-count').innerText(),
     /^1\s+not opened/,
   );
   assert.equal(await page.locator('.office-three-tasks > article').count(), 3);
   await page.locator('.ix-latest-list a').first().click();
   await page.waitForSelector('.ix-detail h2');
   assert.equal(await page.locator('.ix-detail h2').textContent(), 'Test customer');
-  await page.waitForFunction(() => !document.querySelector('.admin-tabs .tab-count'));
+  await page.waitForFunction(() => !document.querySelector('.office-menu-nav .tab-count'));
   assert.ok(f.db.prepare("SELECT seen FROM inquiries WHERE id='TH-TEST-1'").get().seen);
   await page.locator('[data-inquiry-status]').selectOption('qualified');
   await page.waitForFunction(() =>
@@ -601,7 +605,7 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   await page.locator('[data-customizer-section="opening"]').click();
   // Review actions wait for the server; a rejected save keeps the draft and dialog open.
   await page.locator('textarea[name=".landing-kicker"]').fill('Saved through the changes review');
-  await page.locator('.admin-tabs a[href="#/office/projects"]').click();
+  await page.locator('.office-menu-nav a[href="#/office/projects"]').click();
   await page.waitForSelector('#draft-review-dialog[open]');
   rejectNextContentSave = true;
   page.once('dialog', (dialog) => dialog.accept());
@@ -794,7 +798,7 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
       }
     }
   }
-  await page.goto(f.env.APP_ORIGIN + '/admin#security');
+  await page.locator('.office-menu-nav').getByRole('link', { name: 'Account security' }).click();
   await page.waitForSelector('#account-security');
   await page.setViewportSize({ width: 1440, height: 1100 });
   const settings = page.getByRole('tablist', { name: 'Account security settings' });

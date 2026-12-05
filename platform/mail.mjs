@@ -95,11 +95,18 @@ export async function mailSettings(env, query) {
   return { ...settings, connection: await mailConnection(env, query, settings.provider) };
 }
 
-export async function sendMail(connection, to, subject, text, idempotencyKey) {
+export async function sendMail(connection, to, subject, text, idempotencyKey, attachment) {
   if (!connection?.fingerprint) throw Error('Email provider is not configured.');
   const { key, from, provider } = connection;
   const { url, request } = providers[provider];
   const { headers, body } = request(key, from, to, subject, text, idempotencyKey);
+  if (attachment) {
+    const { filename, content, type } = attachment;
+    if (provider === 'resend') body.attachments = [{ filename, content }];
+    if (provider === 'postmark')
+      body.Attachments = [{ Name: filename, Content: content, ContentType: type }];
+    if (provider === 'brevo') body.attachment = [{ name: filename, content }];
+  }
   const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...headers },

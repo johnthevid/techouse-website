@@ -220,3 +220,31 @@ html[data-office-theme='grey']
 .post-row .status {
   font-size: 12px;
 }
+
+.office-theme-switch {
+  display: flex;
+  border: 1px solid var(--line);
+  padding: 3px;
+  gap: 3px;
+}
+.office-theme-switch button {
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.office-theme-switch button[aria-pressed='true'] {
+  background: #294d3c;
+  color: #fff;
+}
+.office-theme-switch button:hover {
+  outline: 1px solid #7a907f;
+}
+.office-theme-switch button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}

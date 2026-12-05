@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 /** Cloudflare Worker: all publishing requires password + TOTP, an opaque session and CSRF.
  * Never place encryption keys, passwords, or MFA secrets in public assets or browser storage.
  */
@@ -643,6 +644,156 @@ async function route(request, env, context) {
     ).run();
     await audit(env, active.email, required ? 'inquiry_otp_enabled' : 'inquiry_otp_disabled');
     return json({ required });
+  }
+  const isBugReport = path === '/api/admin/bug-report' || path === '/api/admin/bug-report/update';
+  let bugReportActor;
+  if (isBugReport) {
+    bugReportActor = await session(request, env, 'admin');
+    if (request.method === 'POST') csrf(request, bugReportActor);
+    const { count } = await query(
+      env,
+      "SELECT COUNT(*) AS count FROM sqlite_master WHERE type='table' AND name IN ('bug_reports','bug_report_updates')",
+    ).first();
+    if (count !== 2) fail(503, 'Bug reports are unavailable until the database setup is complete.');
+  }
+  if (path === '/api/admin/bug-report' && request.method === 'GET') {
+    const reference = url.searchParams.get('reference');
+    if (reference) {
+      const report = await query(
+        env,
+        `SELECT id, reference, reporter, title, page, steps, expected, actual, attachment_name, sent_at
+         FROM bug_reports WHERE reference=? AND sent_at IS NOT NULL`,
+        reference,
+      ).first();
+      if (!report) fail(404, 'Bug report not found.');
+      const { results: updates } = await query(
+        env,
+        'SELECT author, status, note, created_at FROM bug_report_updates WHERE report_id=? ORDER BY id DESC LIMIT 100',
+        report.id,
+      ).all();
+      return json({ report, updates });
+    }
+    const cursor = Number(url.searchParams.get('before') || Number.MAX_SAFE_INTEGER);
+    if (!Number.isSafeInteger(cursor) || cursor < 1) fail(400, 'Invalid report list cursor.');
+    const { results } = await query(
+      env,
+      `SELECT r.id, r.reference, r.title, r.page, r.sent_at,
+         COALESCE((SELECT u.status FROM bug_report_updates u WHERE u.report_id=r.id ORDER BY u.id DESC LIMIT 1), 'submitted') AS status
+       FROM bug_reports r WHERE r.sent_at IS NOT NULL AND r.id<?
+       ORDER BY r.id DESC LIMIT 21`,
+      cursor,
+    ).all();
+    const reports = results.slice(0, 20);
+    const recipient = env.BUG_REPORT_TO?.trim();
+    const deliveryReady = validMailAddress(recipient) &&
+      Boolean((await mailSettings(env, query))?.connection.fingerprint);
+    return json({ reports, next: results.length > 20 ? reports.at(-1).id : null, deliveryReady });
+  }
+  if (path === '/api/admin/bug-report/update' && request.method === 'POST') {
+    const active = bugReportActor;
+    const { reference, status, note } = await body(request);
+    if (typeof reference !== 'string' || !['submitted', 'acknowledged', 'in_progress', 'resolved'].includes(status) ||
+        typeof note !== 'string' || !note.trim() || note.trim().length > 2000)
+      fail(400, 'Choose a status and enter an update of up to 2,000 characters.');
+    await rate(env, 'bug-report-update:' + active.email, 30, 3600);
+    const update = await query(
+      env,
+      `INSERT INTO bug_report_updates(report_id,author,status,note,created_at)
+       SELECT id,?,?,?,? FROM bug_reports WHERE reference=? AND sent_at IS NOT NULL
+       RETURNING author,status,note,created_at`,
+      active.email, status, note.trim(), Date.now(), reference,
+    ).first();
+    if (!update) fail(404, 'Bug report not found.');
+    return json({ update }, 201);
+  }
+  if (path === '/api/admin/bug-report' && request.method === 'POST') {
+    const active = bugReportActor;
+    const input = await body(request);
+    const { id } = input;
+    if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id))
+      fail(400, 'The report reference is invalid.');
+    const fields = [
+      ['title', 'Title', 120],
+      ['page', 'Page or screen', 300],
+      ['steps', 'Steps to reproduce', 2000],
+      ['expected', 'Expected result', 1200],
+      ['actual', 'Actual result', 2000],
+    ];
+    const details = fields.map(([key, label, max]) => {
+      const value = typeof input[key] === 'string' ? input[key].trim() : '';
+      if (!value || value.length > max) fail(400, `Enter ${label.toLowerCase()} (up to ${max} characters).`);
+      return `${label}\n${value}`;
+    });
+
+    let attachment;
+    if (input.attachment) {
+      const { name, content } = input.attachment;
+      if (
+        typeof name !== 'string' || name.length > 120 ||
+        typeof content !== 'string' || content.length > 2796204 ||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(content) || content.length % 4
+      ) fail(400, 'Attach one PNG, JPEG, WebP or PDF file up to 2 MB.');
+      const bytes = Buffer.from(content, 'base64');
+      const ext = name.toLowerCase().split('.').at(-1);
+      const head = bytes.subarray(0, 12);
+      const type =
+        ext === 'png' && head.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
+          ? 'image/png'
+          : ['jpg', 'jpeg'].includes(ext) && head.subarray(0, 3).toString('hex') === 'ffd8ff'
+            ? 'image/jpeg'
+            : ext === 'webp' && head.toString('ascii', 0, 4) === 'RIFF' && head.toString('ascii', 8, 12) === 'WEBP'
+              ? 'image/webp'
+              : ext === 'pdf' && head.toString('ascii', 0, 5) === '%PDF-'
+                ? 'application/pdf'
+                : null;
+      if (!type || bytes.length > 2 * 1024 * 1024)
+        fail(400, 'Attach one PNG, JPEG, WebP or PDF file up to 2 MB.');
+      attachment = { filename: name.replace(/[^a-z0-9._ -]/gi, '_'), content, type };
+    }
+
+    const reference = 'TH-BUG-' + id.toUpperCase();
+    const payloadHash = await hash(JSON.stringify([details, attachment]));
+    const prior = await query(
+      env, 'SELECT reporter,payload_hash,sent_at FROM bug_reports WHERE reference=?', reference,
+    ).first();
+    if (prior && (prior.reporter !== active.email || prior.payload_hash !== payloadHash))
+      fail(409, 'This report reference belongs to another submission.');
+    if (prior?.sent_at) return json({ reference }, 200);
+    const recipient = env.BUG_REPORT_TO?.trim();
+    const settings = await mailSettings(env, query);
+    if (!validMailAddress(recipient) || !settings?.connection.fingerprint)
+      fail(503, 'Bug report email is not configured. Contact your site administrator.');
+
+    await rate(env, 'bug-report:' + active.email, 5, 3600);
+    const attempt = Date.now();
+    const claim = await query(
+      env,
+      `INSERT INTO bug_reports(reference,reporter,title,page,steps,expected,actual,attachment_name,payload_hash,attempt_at)
+       VALUES(?,?,?,?,?,?,?,?,?,?)
+       ON CONFLICT(reference) DO UPDATE SET attempt_at=excluded.attempt_at
+       WHERE bug_reports.reporter=excluded.reporter AND bug_reports.payload_hash=excluded.payload_hash
+         AND bug_reports.sent_at IS NULL AND (bug_reports.attempt_at IS NULL OR bug_reports.attempt_at<?)
+       RETURNING id`,
+      reference, active.email, input.title.trim(), input.page.trim(), input.steps.trim(),
+      input.expected.trim(), input.actual.trim(), attachment?.filename ?? null, payloadHash, attempt,
+      attempt - 30000,
+    ).first();
+    if (!claim) fail(409, 'This report is already being processed. Wait a moment and try again.');
+    try {
+      await sendMail(
+        settings.connection,
+        recipient,
+        `[${reference}] ${input.title.trim().replace(/[\r\n]+/g, ' ')}`,
+        [`Reference: ${reference}\nReported by: ${active.email}`, ...details].join('\n\n'),
+        await hash(active.email + ':' + reference),
+        attachment,
+      );
+    } catch {
+      await query(env, 'UPDATE bug_reports SET attempt_at=NULL WHERE id=? AND attempt_at=?', claim.id, attempt).run();
+      fail(502, 'The email provider could not confirm delivery. Your report is still in the form. Try again.');
+    }
+    await query(env, 'UPDATE bug_reports SET sent_at=?, attempt_at=NULL WHERE id=? AND attempt_at=?', Date.now(), claim.id, attempt).run();
+    return json({ reference }, 201);
   }
   if (path === '/api/admin/mail' || path === '/api/admin/mail/test') {
     const active = await session(request, env, 'admin');

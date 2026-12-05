@@ -21,9 +21,10 @@
       crossorigin
     />
     <link rel="stylesheet" href="/styles.css?v=b028ee1c5533" />
-    <link rel="stylesheet" href="/design-system.css?v=3d4339841e0a" />
-    <link rel="stylesheet" href="/admin.css?v=d416213127be" />
+    <link rel="stylesheet" href="/design-system.css?v=d767ea3dc8a1" />
+    <link rel="stylesheet" href="/admin.css?v=661bba48d8f6" />
     <script src="/vendor/qrcodegen.js?v=2511bc17f40a" defer></script>
+    <script src="/office-theme.js?v=eee8411d224a" defer></script>
     <script src="/admin.js?v=47b38e26a944" defer></script>
   </head>
   <body class="account-page">
@@ -38,6 +39,11 @@
             alt="Techouse"
         /></a>
         <span class="account-header-title">Back office</span>
+        <div class="office-theme-switch account-theme-switch" role="group" aria-label="Back office theme">
+          <button type="button" data-theme-choice="light" aria-pressed="true">Light</button>
+          <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+          <button type="button" data-theme-choice="grey" aria-pressed="false">Grey</button>
+        </div>
         <a class="button small account-site-link" href="/">Back to website</a>
         <button class="button outline account-signout" id="logout" hidden>Sign out</button>
       </div>
