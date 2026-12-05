@@ -1394,12 +1394,37 @@ window.TechouseInsights = (() => {
     });
   }
 
+  function editContact() {
+    const form = document.querySelector('#office-contact-form');
+    if (!form) return;
+    const button = form.querySelector('button[type="submit"]');
+    const status = form.querySelector('[role="status"]');
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (button.disabled) return;
+      const details = Object.fromEntries(
+        [...new FormData(form)].map(([key, value]) => [key, value.trim()]),
+      );
+      button.disabled = true;
+      status.textContent = 'Saving contact details…';
+      try {
+        await window.TechouseContent.saveContact(details);
+        status.textContent = 'Contact details saved.';
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
   function mount(path, ctx) {
     load().then(syncTab);
     if (path === '/office') overview(ctx);
     if (path === '/office/inquiries') inquiries(ctx);
     if (path === '/office/calendar') visitCalendar();
     if (path === '/office/bug-report') bugReport();
+    if (path === '/office/contact') editContact();
     if (path === '/office/traffic') traffic(ctx);
   }
   const counts = () => ({

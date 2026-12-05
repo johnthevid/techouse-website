@@ -1,5 +1,13 @@
 # Current handoff
 
+## Public contact details
+
+The signed-in Contact details tab edits the public email, international phone and Viber number, office address and Facebook, TikTok and LinkedIn links. The website uses those settings in the footer, menus, contact and call actions, inquiry pages, and office map. Existing content without overrides uses the original values. Contact details persist through Website customizer saves in the existing content record, with no D1 migration. Verified a save, invalid URL rejection, page reload and public rendering in Chromium. Approved for main and deploy/techouse.
+
+## Public mobile footer
+
+The phone footer groups contact details beside project and referral links, with Explore and Social below. Reduced group and build-stamp spacing retains 44-pixel link targets. The homepage uses the action bar clearance without also reserving space for the hidden Back to top button. Verified Chromium at 320 and 390 pixels, and the mobile homepage regression passed. Approved for main and deploy/techouse.
+
 ## Back-office release checks
 
 All 64 regression tests passed. The focused browser test verified bug report submission, saved updates and the email setup state. The production Wrangler dry run passed. The Bug report tab explains missing database or email setup while the rest of the release remains available. Production D1 migration 0010 and the recipient setting are separate activation steps. Approved for main and deploy/techouse.

@@ -310,7 +310,7 @@ export function validateContent(input) {
       fail(400, 'Invalid settings.');
     for (const key of Object.keys(settings))
       if (
-        !['electricityRate', 'electricityRateNote', 'googleMapsKey', 'geoapifyKey', 'closedDivisions'].includes(
+        !['electricityRate', 'electricityRateNote', 'googleMapsKey', 'geoapifyKey', 'closedDivisions', 'contact'].includes(
           key,
         )
       )
@@ -341,6 +341,33 @@ export function validateContent(input) {
       )
         fail(400, 'Enter a valid Geoapify API key.');
       content.settings.geoapifyKey = settings.geoapifyKey;
+    }
+    if (settings.contact !== undefined) {
+      const contact = settings.contact;
+      const socialDomains = { facebook: 'facebook.com', tiktok: 'tiktok.com', linkedin: 'linkedin.com' };
+      if (!contact || typeof contact !== 'object' || Array.isArray(contact) ||
+          Object.keys(contact).some((key) => !['email', 'phone', 'address', ...Object.keys(socialDomains)].includes(key)))
+        fail(400, 'Invalid public contact details.');
+      const email = text(contact.email, 254).trim();
+      const phone = text(contact.phone, 40).trim();
+      const address = text(contact.address, 300).trim();
+      if (!validMailAddress(email) || !/^[a-z0-9._+%-]+@[a-z0-9.-]+$/i.test(email))
+        fail(400, 'Enter a valid public email address.');
+      if (!/^\+[\d ()-]+$/.test(phone) || !/^\+[1-9]\d{6,14}$/.test(phone.replace(/[^+\d]/g, '')))
+        fail(400, 'Enter an international phone number starting with + and the country code.');
+      if (!address) fail(400, 'Enter the office address.');
+      content.settings.contact = { email, phone, address };
+      for (const [key, domain] of Object.entries(socialDomains)) {
+        const value = text(contact[key] ?? '', 500).trim();
+        if (value) {
+          let url;
+          try { url = new URL(value); } catch {}
+          if (!url || url.protocol !== 'https:' || url.username || url.password ||
+              !(url.hostname === domain || url.hostname.endsWith('.' + domain)))
+            fail(400, `Enter an HTTPS link on ${domain}.`);
+        }
+        content.settings.contact[key] = value;
+      }
     }
     // Division pages closed to visitors for now (the division itself stays listed).
     if (settings.closedDivisions !== undefined) {

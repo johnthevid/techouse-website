@@ -5068,3 +5068,16 @@ html[data-office-theme='dark'] body.office-page .photo-editor input[type='file']
 .office-bug-history [role='status']:empty {
   display: none;
 }
+
+.office-contact-form {
+  width: min(100%, 920px);
+}
+.office-contact-form input {
+  font-size: 16px;
+}
+@media (max-width: 600px) {
+  .office-contact-form .field-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}

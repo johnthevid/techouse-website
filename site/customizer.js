@@ -32,6 +32,24 @@ window.TechouseContent = (() => {
   data.text ||= {};
   data.images ||= {};
   data.settings ||= {};
+  const defaultContact = {
+    email: 'techouse889@gmail.com',
+    phone: '+63 985 562 6888',
+    address: '9F Biglite International Bldg., 35 M. Llanera St., EDSA, Makati, Philippines 1233',
+    facebook: 'https://www.facebook.com/profile.php?id=61590728812899',
+    tiktok: 'https://www.tiktok.com/@asiatechouse',
+    linkedin: 'https://www.linkedin.com/in/techouse-construction-corporation-969516415/',
+  };
+  function contact() {
+    const current = { ...defaultContact, ...data.settings.contact };
+    return {
+      ...current,
+      tel: 'tel:' + current.phone.replace(/[^+\d]/g, ''),
+      mapQuery: current.address === defaultContact.address
+        ? 'Biglite International Lighting Inc 35 EDSA Makati Philippines'
+        : current.address,
+    };
+  }
   // Upgrade only the untouched starter concepts; keep client-created/edited project records.
   const oldTitles = [
     'Residential rooftop concept',
@@ -517,7 +535,7 @@ window.TechouseContent = (() => {
       }
       const rate = Number(form.elements.namedItem('electricityRate').value);
       const note = form.elements.namedItem('electricityRateNote').value.trim();
-      next.settings = {};
+      next.settings = data.settings.contact ? { contact: data.settings.contact } : {};
       if (Number.isFinite(rate) && rate > 0 && rate !== defaultRate())
         next.settings.electricityRate = rate;
       if (note) next.settings.electricityRateNote = note;
@@ -781,6 +799,12 @@ window.TechouseContent = (() => {
         throw Error('This browser could not save the catalogue. Try smaller images.');
       }
       data = next;
+    },
+    contact,
+    async saveContact(contactDetails) {
+      const next = structuredClone(data);
+      next.settings.contact = contactDetails;
+      data = await window.TechousePlatform.saveContent(next);
     },
     isClosed: (id) => closedDivisions().includes(id),
     customizationSnapshot: () => structuredClone({ text: data.text, images: data.images }),

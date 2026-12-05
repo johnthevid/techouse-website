@@ -12,8 +12,6 @@ window.TechouseElevators = (() => {
       (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
     );
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const PHONE = '+63 985 562 6888';
-  const TEL = 'tel:+639855626888';
 
   // ---- Drawings ------------------------------------------------------------------------------
   // Shaft section, 300 × 460. room: 'with' | 'without'. on: parts to highlight. labels: show names.
@@ -310,7 +308,7 @@ window.TechouseElevators = (() => {
     );
     const urgent =
       service === 'maintenance'
-        ? `<p class="ev-urgent" data-urgent hidden>${icon('call')}<span>Stopped with someone inside, or a safety risk? <a href="${TEL}">Call ${PHONE}</a> now rather than waiting for a reply.</span></p>`
+        ? `<p class="ev-urgent" data-urgent hidden>${icon('call')}<span>Stopped with someone inside, or a safety risk? <a href="${window.TechouseContent.contact().tel}">Call ${esc(window.TechouseContent.contact().phone)}</a> now rather than waiting for a reply.</span></p>`
         : '';
     const promise =
       service === 'parts'

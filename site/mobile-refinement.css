@@ -579,52 +579,84 @@
 }
 @media (max-width: 600px) {
   body:not(.office-page) #footer:not(.office-footer) {
-    padding-block: 32px;
+    padding-block: 18px;
+  }
+  #footer:not(.office-footer) > .container {
+    width: calc(100% - 40px);
   }
   #footer .footer-top {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas: 'brand brand' 'contact contact' 'explore social';
-    gap: 24px 20px;
+    gap: 10px 16px;
   }
   #footer .footer-brand {
     grid-area: brand;
-    padding: 0 0 20px;
-    border-bottom: 1px solid #d7ddd2;
+    padding: 0 0 8px;
+    border-bottom: 1px solid var(--line);
   }
   #footer .footer-brand .brand-logo {
-    width: 168px;
+    width: 144px;
   }
   #footer .footer-brand .footer-company-name {
-    margin-top: 12px;
+    margin-top: 4px;
     max-width: none;
   }
-  #footer .footer-top > .footer-col:nth-child(2) {
+  #footer .footer-brand > .footer-copyright {
+    margin-top: 4px;
+  }
+  #footer:not(.office-footer) .footer-build {
+    margin-top: 8px;
+    padding-top: 6px;
+  }
+  #footer .footer-explore {
     grid-area: explore;
   }
-  #footer .footer-top > .footer-col:nth-child(3) {
+  #footer .footer-contact {
     grid-area: contact;
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    column-gap: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  #footer .footer-contact > span:first-child {
+    grid-column: 1 / -1;
+  }
+  #footer .footer-contact a:nth-of-type(-n + 2) {
+    grid-column: 1;
+  }
+  #footer .footer-contact a:nth-of-type(2) {
+    grid-row: 3;
+  }
+  #footer .footer-contact a:nth-of-type(n + 3) {
+    grid-column: 2;
+  }
+  #footer .footer-contact a:nth-of-type(3) {
+    grid-row: 2;
   }
   #footer .footer-socials {
     grid-area: social;
   }
   #footer .footer-col {
-    gap: 2px;
+    row-gap: 0;
   }
   #footer .footer-col > span:first-child {
-    margin-bottom: 6px;
+    margin-bottom: 2px;
   }
   #footer .footer-col a {
     min-height: 44px;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    width: 100%;
+    gap: 6px;
     font-size: 14px;
-    line-height: 1.4;
+    line-height: 1.35;
   }
-  #footer .footer-socials .social-pending {
-    font-size: 12px;
-    line-height: 1.5;
+  #footer .footer-col a svg {
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
