@@ -167,3 +167,72 @@ test('staff can save encrypted provider credentials and test different inboxes i
   })).status, 200);
   assert.equal((await f.request('/api/admin/mail')).value.connections.resend.ready, false);
 });
+
+test('staff bug reports use the configured private inbox and include validated attachments', async (t) => {
+  const f = await fixture(t);
+  const endpoint = '/api/admin/bug-report';
+  const report = {
+    id: '12345678-1234-4123-8123-123456789012',
+    title: 'Calendar heading wraps',
+    page: 'Visit calendar',
+    steps: 'Open the calendar on a phone.',
+    expected: 'The heading fits beside the controls.',
+    actual: 'The title wraps onto a third line.',
+    attachment: { name: 'calendar.pdf', content: Buffer.from('%PDF-1.4\n').toString('base64') },
+  };
+  assert.equal((await f.request(endpoint, 'POST', report)).status, 401);
+  await f.login();
+  assert.equal((await f.request(endpoint, 'POST', report)).status, 503);
+  Object.assign(f.env, {
+    BUG_REPORT_TO: 'developer@example.test',
+    MAIL_FROM: 'alerts@example.test',
+    RESEND_API_KEY: 'fixture-key',
+  });
+  const saved = await f.request('/api/admin/mail', 'PUT', {
+    provider: 'resend',
+    recipient: 'digest@example.test',
+    password: credentials.password,
+  });
+  assert.equal(saved.status, 200);
+  const mail = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://api.resend.com/emails');
+    assert.ok(options.headers['Idempotency-Key']);
+    const payload = JSON.parse(options.body);
+    assert.deepEqual(payload.to, ['developer@example.test']);
+    assert.match(payload.text, /admin@example.test/);
+    assert.match(payload.text, /The title wraps/);
+    assert.deepEqual(payload.attachments, [{ filename: 'calendar.pdf', content: report.attachment.content }]);
+    return new Response('{}', { status: 200 });
+  });
+  assert.equal((await f.request(endpoint, 'POST', report, { headers: { 'X-CSRF-Token': 'wrong' } })).status, 403);
+  assert.equal((await f.request(endpoint, 'POST', { ...report, attachment: { name: 'bad.png', content: 'AAAA' } })).status, 400);
+  const sent = await f.request(endpoint, 'POST', { ...report, recipient: 'arbitrary@example.test' });
+  assert.equal(sent.status, 201);
+  assert.match(sent.value.reference, /^TH-BUG-/);
+  assert.equal(mail.mock.callCount(), 1);
+  const reference = sent.value.reference;
+  assert.equal((await f.request(endpoint, 'POST', report)).status, 200);
+  assert.equal(mail.mock.callCount(), 1);
+  assert.equal((await f.request(endpoint, 'POST', { ...report, title: 'Changed' })).status, 409);
+  const history = await f.request(endpoint);
+  assert.equal(history.value.reports.length, 1);
+  assert.equal(history.value.reports[0].status, 'submitted');
+  const update = await f.request(endpoint + '/update', 'POST', {
+    reference,
+    status: 'in_progress',
+    note: 'Reproduced on a phone.',
+  });
+  assert.equal(update.status, 201);
+  const detail = await f.request(endpoint + '?reference=' + reference);
+  assert.equal(detail.value.report.attachment_name, 'calendar.pdf');
+  assert.equal(detail.value.updates[0].note, 'Reproduced on a phone.');
+  assert.equal((await f.request(endpoint)).value.reports[0].status, 'in_progress');
+  assert.equal(history.value.deliveryReady, true);
+  f.db.exec('DROP TABLE bug_report_updates');
+  const unavailable = await f.request(endpoint);
+  assert.equal(unavailable.status, 503);
+  assert.match(unavailable.value.error, /database setup/);
+  assert.equal((await f.request(endpoint, 'POST', report)).status, 503);
+
+
+});

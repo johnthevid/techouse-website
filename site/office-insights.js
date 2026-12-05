@@ -233,18 +233,19 @@ window.TechouseInsights = (() => {
             ? 'Not available'
             : 'Loading';
       const latest = root.querySelector('.ix-latest');
+      const visibleInquiries = list.filter((q) => q.status !== 'spam').slice(0, 4);
       latest.innerHTML = recordsError
         ? `<p class="ix-error" role="alert">${esc(recordsError)}</p>`
-        : list.length
-          ? `<ul class="ix-latest-list">${list
-              .filter((q) => q.status !== 'spam')
-              .slice(0, 4)
-              .map(
-                (q) =>
-                  `<li><a href="#/office/inquiries?id=${encodeURIComponent(q.id)}"><span class="ix-latest-name">${!q.seenAt ? '<span class="ix-unseen" aria-label="Not opened yet"></span>' : ''}${esc(q.name)}</span><span>${esc(kind(q))} · ${esc(q.location)}</span><span class="ix-status" data-status="${q.status}">${statusName(q.status)}</span><time datetime="${esc(q.createdAt)}">${esc(ago(q.createdAt))}</time></a></li>`,
-              )
-              .join('')}</ul>`
-          : `<p class="ix-empty">No inquiries yet. Requests sent from the website’s Start a project form appear here.</p>`;
+        : records === null
+          ? '<p class="ix-empty">Loading inquiries…</p>'
+          : visibleInquiries.length
+            ? `<ul class="ix-latest-list">${visibleInquiries
+                .map(
+                  (q) =>
+                    `<li><a href="#/office/inquiries?id=${encodeURIComponent(q.id)}"><span class="ix-latest-name">${!q.seenAt ? '<span class="ix-unseen" aria-label="Not opened yet"></span>' : ''}${esc(q.name)}</span><span>${esc(kind(q))} · ${esc(q.location)}</span><span class="ix-status" data-status="${q.status}">${statusName(q.status)}</span><time datetime="${esc(q.createdAt)}">${esc(ago(q.createdAt))}</time></a></li>`,
+                )
+                .join('')}</ul>`
+            : `<div class="ix-overview-empty"><h3>You’re all caught up.</h3><p>New inquiries will appear here when someone gets in touch through the website.</p></div>`;
     };
     draw();
     Promise.all([load(), live() ? loadReport(7) : null]).then(draw);
@@ -1087,46 +1088,86 @@ window.TechouseInsights = (() => {
     const day = 86400000;
     const dateKey = (time) => new Date(time).toISOString().slice(0, 10);
     const today = Date.parse(dateKey(Date.now() + 8 * 3600000) + 'T00:00:00Z');
-    const thisWeek = today - ((new Date(today).getUTCDay() + 6) % 7) * day;
-    let week = thisWeek;
+    const startOfWeek = (stamp) => stamp - ((new Date(stamp).getUTCDay() + 6) % 7) * day;
+    const monthStart = (stamp, offset = 0) => {
+      const date = new Date(stamp);
+      return Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + offset, 1);
+    };
+    const weekday = manila({ weekday: 'short' });
+    const monthLabel = manila({ month: 'long', year: 'numeric' });
+    let selected = today;
+    let view = 'month';
     let request = 0;
     let visits = [];
-    root.innerHTML = `<div class="visit-calendar-toolbar" role="group" aria-label="Calendar controls">
-      <button class="button outline small" type="button" data-week="-1">Previous week</button>
-      <button class="button outline small" type="button" data-week="1">Next week</button>
-      <button class="button outline small" type="button" data-calendar-today>This week</button>
-      <button class="button outline small" type="button" data-calendar-refresh>Refresh</button>
-    </div><h2 data-calendar-range></h2><p role="status" data-calendar-status></p>
-    <div data-calendar-visits></div><section data-external-calendar hidden></section>`;
+    const isMonth = () => view === 'month';
+    const range = () => {
+      const first = startOfWeek(isMonth() ? monthStart(selected) : selected);
+      const end = isMonth() ? monthStart(selected, 1) : first + 7 * day;
+      return [first, first + Math.ceil((end - first) / (7 * day)) * 7 * day];
+    };
+    root.innerHTML = `<div class="visit-calendar-toolbar">
+      <div class="visit-calendar-period" role="group" aria-label="Calendar navigation">
+        <button class="button outline small" type="button" data-calendar-step="-1">${icon('arrow_back')}</button>
+        <button class="button outline small" type="button" data-calendar-step="1">${icon('arrow_forward')}</button>
+        <button class="button outline small" type="button" data-calendar-today>Today</button>
+      </div>
+      <h2 data-calendar-range></h2>
+      <div class="visit-calendar-views" role="group" aria-label="Calendar view">
+        <button class="button outline small" type="button" data-calendar-view="month">Month</button>
+        <button class="button outline small" type="button" data-calendar-view="week">Week</button>
+        <button class="button outline small" type="button" data-calendar-refresh>Refresh</button>
+      </div>
+    </div><p role="status" class="visit-calendar-status" data-calendar-status></p>
+    <div data-calendar-visits><div data-calendar-grid></div><section class="visit-calendar-agenda" data-calendar-agenda></section></div>
+    <section data-external-calendar hidden></section>`;
     const status = root.querySelector('[data-calendar-status]');
     const list = root.querySelector('[data-calendar-visits]');
+    const grid = root.querySelector('[data-calendar-grid]');
+    const agenda = root.querySelector('[data-calendar-agenda]');
     const external = root.querySelector('[data-external-calendar]');
     const timeLabel = (date, time) => clock.format(new Date(date + 'T' + time + ':00+08:00'));
     const rangeLabel = (stamp) => fullDate.format(new Date(stamp));
     function draw() {
-      list.innerHTML = Array.from({ length: 7 }, (_, index) => {
-        const stamp = week + index * day;
+      const [first, end] = range();
+      const dates = Array.from({ length: (end - first) / day }, (_, index) => first + index * day);
+      const visitsByDate = Map.groupBy(visits, (item) => item.visit.date);
+      grid.innerHTML = `<table class="visit-calendar-grid" aria-label="${esc(root.querySelector('[data-calendar-range]').textContent)}"><thead><tr>${dates.slice(0, 7).map((stamp) => `<th scope="col">${weekday.format(stamp)}</th>`).join('')}</tr></thead><tbody>${dates.map((stamp, index) => {
         const date = dateKey(stamp);
-        const entries = visits.filter((item) => item.visit.date === date);
-        return `<section class="visit-calendar-day"><h3>${esc(rangeLabel(stamp))}</h3>${
-          entries.length
-            ? entries.map((item) => `<article class="visit-calendar-entry">
-              <div><strong>${esc(timeLabel(date, item.visit.time))}</strong> · ${item.visit.approvedAt ? 'Approved' : 'Pending approval'}<br>
-              <a class="text-link" href="#/office/inquiries?id=${encodeURIComponent(item.id)}">${esc(item.name)}</a> · ${esc(item.location)}</div>
-              <div class="visit-calendar-actions">
-                ${!item.visit.approvedAt && item.status !== 'spam' && new Date(date + 'T' + item.visit.time + ':00+08:00') > new Date()
-                  ? `<button type="button" class="button small" data-visit-id="${esc(item.id)}" data-visit-action="approve">Approve visit</button>` : ''}
-                <button type="button" class="button outline small" data-visit-id="${esc(item.id)}" data-visit-action="release">Release slot</button>
-              </div></article>`).join('')
-            : '<p>No visits.</p>'
-        }</section>`;
-      }).join('');
+        const entries = visitsByDate.get(date) || [];
+        const label = `${rangeLabel(stamp)}${entries.length ? `, ${entries.length} ${entries.length === 1 ? 'visit' : 'visits'}` : ''}`;
+        return `${index % 7 === 0 ? '<tr>' : ''}<td><button type="button" class="visit-calendar-day" data-calendar-date="${date}" aria-label="${esc(label)}" aria-pressed="${stamp === selected}"${stamp === today ? ' aria-current="date"' : ''}${isMonth() && monthStart(stamp) !== monthStart(selected) ? ' data-outside-month' : ''}>
+          <span class="visit-calendar-number">${new Date(stamp).getUTCDate()}</span>${entries.length ? `<span class="visit-calendar-count">${entries.length}</span><span class="visit-calendar-summary" data-approved="${Boolean(entries[0].visit.approvedAt)}">${esc(timeLabel(date, entries[0].visit.time))} · ${esc(entries[0].name)}</span>` : ''}
+        </button></td>${index % 7 === 6 ? '</tr>' : ''}`;
+      }).join('')}</tbody></table>`;
+      const date = dateKey(selected);
+      const entries = visitsByDate.get(date) || [];
+      agenda.innerHTML = `<h3>${esc(rangeLabel(selected))}</h3>${entries.length
+        ? entries.map((item) => `<article class="visit-calendar-entry">
+          <div><span class="visit-calendar-entry-time">${esc(timeLabel(date, item.visit.time))}</span><span class="visit-calendar-state" data-approved="${Boolean(item.visit.approvedAt)}">${item.visit.approvedAt ? 'Approved' : 'Pending approval'}</span><br>
+          <a class="text-link" href="#/office/inquiries?id=${encodeURIComponent(item.id)}">${esc(item.name)}</a> · ${esc(item.location)}</div>
+          <div class="visit-calendar-actions">
+            ${!item.visit.approvedAt && item.status !== 'spam' && new Date(date + 'T' + item.visit.time + ':00+08:00') > new Date()
+              ? `<button type="button" class="button small" data-visit-id="${esc(item.id)}" data-visit-action="approve">Approve visit</button>` : ''}
+            <button type="button" class="button outline small" data-visit-id="${esc(item.id)}" data-visit-action="release">Release slot</button>
+          </div></article>`).join('')
+        : '<p>No site visits scheduled for this day.</p>'}`;
     }
     async function refresh(message = '') {
       const current = ++request;
-      const query = new URLSearchParams({ from: dateKey(week), to: dateKey(week + 7 * day) });
-      root.querySelector('[data-calendar-range]').textContent =
-        rangeLabel(week) + ' – ' + rangeLabel(week + 6 * day);
+      const [first, end] = range();
+      const query = new URLSearchParams({ from: dateKey(first), to: dateKey(end) });
+      root.querySelector('[data-calendar-range]').textContent = isMonth()
+        ? monthLabel.format(selected)
+        : rangeLabel(first) + ' – ' + rangeLabel(end - day);
+      root.querySelectorAll('[data-calendar-step]').forEach((button) => {
+        const direction = Number(button.dataset.calendarStep) < 0 ? 'Previous' : 'Next';
+        const label = direction + (isMonth() ? ' month' : ' week');
+        button.setAttribute('aria-label', label);
+        button.title = label;
+      });
+      root.querySelectorAll('[data-calendar-view]').forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.calendarView === view));
+      });
       status.textContent = 'Loading site visits…';
       list.setAttribute('inert', '');
       external.hidden = true;
@@ -1142,7 +1183,8 @@ window.TechouseInsights = (() => {
         status.textContent = message;
       } catch (error) {
         if (current !== request || !root.isConnected) return;
-        list.replaceChildren();
+        grid.replaceChildren();
+        agenda.replaceChildren();
         status.textContent = error.message;
       }
       list.removeAttribute('inert');
@@ -1154,15 +1196,29 @@ window.TechouseInsights = (() => {
           ? `<p>${esc(error.message)}</p>`
           : value.events.length
             ? `<ul>${value.events.map((event) => `<li>${esc(event.allDay ? event.start : dateTime.format(new Date(event.start)))} · ${esc(event.title)}</li>`).join('')}</ul>`
-            : '<p>No external events this week.</p>'
+            : '<p>No external events in this view.</p>'
       }`;
     }
     root.addEventListener('click', async (event) => {
       const button = event.target.closest('button');
       if (!button) return;
-      if (button.hasAttribute('data-week')) week += Number(button.dataset.week) * 7 * day;
-      if (button.hasAttribute('data-calendar-today')) week = thisWeek;
+      if (button.dataset.calendarDate) {
+        const next = Date.parse(button.dataset.calendarDate + 'T00:00:00Z');
+        const changeMonth = isMonth() && monthStart(next) !== monthStart(selected);
+        selected = next;
+        if (changeMonth) await refresh();
+        else draw();
+        grid.querySelector(`[data-calendar-date="${dateKey(selected)}"]`)?.focus({ preventScroll: true });
+        return;
+      }
       if (!button.dataset.visitAction) {
+        if (button.dataset.calendarView === view) return;
+        if (button.dataset.calendarView) view = button.dataset.calendarView;
+        if (button.dataset.calendarStep) {
+          const step = Number(button.dataset.calendarStep);
+          selected = isMonth() ? monthStart(selected, step) : selected + step * 7 * day;
+        }
+        if (button.hasAttribute('data-calendar-today')) selected = today;
         refresh();
         return;
       }
@@ -1186,11 +1242,164 @@ window.TechouseInsights = (() => {
     refresh();
   }
 
+  function bugReport() {
+    const form = document.querySelector('#office-bug-report');
+    if (!form) return;
+    const status = form.querySelector('[role="status"]');
+    const fields = form.querySelector('fieldset');
+    const send = form.querySelector('button[type="submit"]');
+    send.disabled = true;
+    const history = document.querySelector('#office-bug-history');
+    const historyStatus = history.querySelector('[data-bug-history-status]');
+    const list = history.querySelector('[data-bug-history-list]');
+    const more = history.querySelector('[data-bug-history-more]');
+    const states = {
+      submitted: 'Submitted',
+      acknowledged: 'Acknowledged',
+      in_progress: 'In progress',
+      resolved: 'Resolved',
+    };
+    let cursor = null;
+    let loadVersion = 0;
+
+    async function loadHistory(append = false) {
+      const version = ++loadVersion;
+      more.disabled = true;
+      historyStatus.textContent = 'Loading reports…';
+      try {
+        const { reports, next, deliveryReady } = await api('admin/bug-report' + (append ? '?before=' + cursor : ''));
+        if (version !== loadVersion) return;
+        if (!append) {
+          list.replaceChildren();
+          send.disabled = !deliveryReady;
+          if (!deliveryReady) status.textContent = 'Email delivery is awaiting administrator setup.';
+          else if (status.textContent === 'Email delivery is awaiting administrator setup.') status.textContent = '';
+        }
+        list.insertAdjacentHTML('beforeend', reports.map((report) => `
+          <details class="office-bug-record" data-reference="${esc(report.reference)}">
+            <summary><strong>${esc(report.title)}</strong><span data-bug-state>${esc(states[report.status])}</span><small>${esc(report.page)} · ${esc(dateTime.format(report.sent_at))}</small></summary>
+            <div data-bug-detail></div>
+          </details>`).join(''));
+        cursor = next;
+        more.hidden = !cursor;
+        historyStatus.textContent = !append && !reports.length ? 'Sent bug reports will appear here.' : '';
+      } catch (error) {
+        if (version === loadVersion) {
+          historyStatus.textContent = error.message;
+          if (!append && send.disabled) status.textContent = error.message;
+        }
+      } finally {
+        if (version === loadVersion) more.disabled = false;
+      }
+    }
+
+    async function loadDetail(record, saved = false) {
+      const detail = record.querySelector('[data-bug-detail]');
+      detail.textContent = 'Loading report…';
+      try {
+        const { report, updates } = await api('admin/bug-report?reference=' + encodeURIComponent(record.dataset.reference));
+        const state = updates[0]?.status || 'submitted';
+        record.querySelector('[data-bug-state]').textContent = states[state];
+        const description = [
+          ['Steps to reproduce', report.steps],
+          ['Expected result', report.expected],
+          ['Actual result', report.actual],
+        ].map(([label, text]) => `<dt>${label}</dt><dd>${esc(text)}</dd>`).join('');
+        detail.innerHTML = `
+          <p>Reference ${esc(report.reference)} · Reported by ${esc(report.reporter)}</p>
+          ${report.attachment_name ? `<p>Attachment emailed with report: ${esc(report.attachment_name)}</p>` : ''}
+          <dl>${description}</dl>
+          <h3>Updates</h3>
+          ${updates.length ? `<ol>${updates.map((update) => `<li><strong>${esc(states[update.status])}</strong> · ${esc(update.author)} · ${esc(dateTime.format(update.created_at))}<p>${esc(update.note)}</p></li>`).join('')}</ol>` : '<p>No updates yet.</p>'}
+          ${updates.length === 100 ? '<p>Showing the latest 100 updates.</p>' : ''}
+          <form data-bug-update>
+            <div><label for="bug-status-${report.id}">Status</label><select id="bug-status-${report.id}" name="status">${Object.entries(states).map(([key, label]) => `<option value="${key}"${key === state ? ' selected' : ''}>${label}</option>`).join('')}</select></div>
+            <label>Update note <textarea name="note" rows="2" maxlength="2000" required></textarea></label>
+            <button class="button small" type="submit">Save update</button>
+            <p role="status">${saved ? 'Update saved.' : ''}</p>
+          </form>`;
+        detail.querySelector('form').addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const updateForm = event.currentTarget;
+          const submit = updateForm.querySelector('button');
+          if (submit.disabled) return;
+          const message = updateForm.querySelector('[role="status"]');
+          const values = Object.fromEntries(new FormData(updateForm));
+          submit.disabled = true;
+          message.textContent = 'Saving update…';
+          try {
+            await api('admin/bug-report/update', {
+              method: 'POST',
+              body: JSON.stringify({ ...values, reference: record.dataset.reference }),
+            });
+            await loadDetail(record, true);
+            detail.querySelector('button')?.focus({ preventScroll: true });
+          } catch (error) {
+            message.textContent = error.message;
+            submit.disabled = false;
+          }
+        });
+      } catch (error) {
+        detail.textContent = error.message;
+      }
+    }
+
+    list.addEventListener('toggle', (event) => {
+      const record = event.target.closest('[data-reference]');
+      if (record?.open) void loadDetail(record);
+    }, true);
+    more.addEventListener('click', () => loadHistory(true));
+    document.querySelector('[data-bug-history-jump]').addEventListener('click', () => history.focus());
+    void loadHistory();
+
+    let id = crypto.randomUUID();
+    form.addEventListener('input', () => {
+      id = crypto.randomUUID();
+    });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (fields.disabled || send.disabled) return;
+      const data = Object.fromEntries(new FormData(form));
+      const file = data.attachment;
+      delete data.attachment;
+      if (file.size > 2 * 1024 * 1024) {
+        status.textContent = 'Choose a file up to 2 MB.';
+        return;
+      }
+      fields.disabled = true;
+      status.textContent = 'Sending report…';
+      try {
+        if (file.name) {
+          const reader = new FileReader();
+          const encoded = await new Promise((resolve, reject) => {
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(Error('The attachment could not be read.'));
+            reader.readAsDataURL(file);
+          });
+          data.attachment = { name: file.name, content: encoded.split(',')[1] };
+        }
+        const result = await api('admin/bug-report', {
+          method: 'POST',
+          body: JSON.stringify({ ...data, id }),
+        });
+        form.reset();
+        id = crypto.randomUUID();
+        status.textContent = `Report accepted for email delivery. Reference ${result.reference}`;
+        void loadHistory();
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        fields.disabled = false;
+      }
+    });
+  }
+
   function mount(path, ctx) {
     load().then(syncTab);
     if (path === '/office') overview(ctx);
     if (path === '/office/inquiries') inquiries(ctx);
     if (path === '/office/calendar') visitCalendar();
+    if (path === '/office/bug-report') bugReport();
     if (path === '/office/traffic') traffic(ctx);
   }
   const counts = () => ({

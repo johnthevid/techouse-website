@@ -749,3 +749,118 @@ code,
   padding-block-start: 12px;
   border-top: 1px solid var(--line);
 }
+
+.account-theme-switch {
+  display: none;
+}
+body.account-page:has(#account-security:not([hidden])) {
+  --security-surface: #fbfcf7;
+  --security-field: #fff;
+  --security-hover: #e3ecdf;
+  --security-primary: #294d3c;
+}
+html[data-office-theme='grey'] body.account-page:has(#account-security:not([hidden])) {
+  --paper: #dedfdf;
+  --security-surface: #eceeed;
+  --security-field: #f7f8f7;
+  --security-hover: #dce4dc;
+  --line: #b7bfba;
+}
+html[data-office-theme='dark'] body.account-page:has(#account-security:not([hidden])) {
+  color-scheme: dark;
+  --ink: #edf2ea;
+  --muted: #bac9bd;
+  --paper: #18221f;
+  --line: #45564c;
+  --security-surface: #22312a;
+  --security-field: #18221f;
+  --security-hover: #3b5647;
+  --security-primary: #3b5647;
+}
+body.account-page:has(#account-security:not([hidden])) :is(#header, .account-footer) {
+  background: var(--security-surface);
+  border-color: var(--line);
+}
+body.account-page:has(#account-security:not([hidden])) .account-theme-switch {
+  display: flex;
+  margin-inline-start: auto;
+}
+body.account-page:has(#account-security:not([hidden])) .account-site-link {
+  margin-inline-start: 0;
+  border-color: var(--line);
+  background: transparent;
+  color: var(--ink);
+}
+body.account-page:has(#account-security:not([hidden])) .account-site-link:hover {
+  background: var(--security-hover);
+}
+html[data-office-theme='dark'] body.account-page:has(#account-security:not([hidden])) .brand-logo {
+  background: transparent;
+  padding: 0;
+  filter: brightness(0) invert(1);
+}
+#account-security :is(.security-panel, .account-security-tabs button) {
+  background: var(--security-surface);
+  border: 1px solid var(--line);
+}
+#account-security .security-panel {
+  padding-inline: clamp(12px, 3vw, 28px);
+}
+#account-security .account-security-tabs button:hover {
+  background: var(--security-hover);
+}
+#account-security .account-security-tabs button[aria-selected='true'],
+#account-security .button:not(.outline, .account-sensitive-action) {
+  background: var(--security-primary);
+  border-color: var(--security-primary);
+  color: #fff;
+}
+#account-security .button:not(.outline, .account-sensitive-action):hover {
+  filter: brightness(1.15);
+}
+#account-security :is(input:not([type='checkbox']), select) {
+  background: var(--security-field);
+  border-color: var(--line);
+  color: var(--ink);
+}
+#account-security .account-security-note {
+  background: var(--security-hover);
+  color: var(--ink);
+}
+html[data-office-theme='dark'] #account-security .account-caution {
+  background: #40332a;
+  color: #f5d1b9;
+}
+html[data-office-theme='dark'] #account-security .account-sensitive-action {
+  color: #f5d1b9;
+}
+html[data-office-theme='dark'] #account-security .account-sensitive-action:hover {
+  background: #40332a;
+}
+@media (min-width: 1024px) {
+  body.account-page:has(#account-security:not([hidden])) .account-header {
+    width: calc(100% - 48px);
+    min-height: 72px;
+    padding-block: 8px;
+  }
+  body.account-page:has(#account-security:not([hidden])) .brand-logo {
+    width: 154px;
+  }
+}
+@media (max-width: 650px) {
+  body.account-page:has(#account-security:not([hidden])) .account-header {
+    flex-wrap: wrap;
+    padding-bottom: 8px;
+  }
+  body.account-page:has(#account-security:not([hidden])) .account-theme-switch {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .account-theme-switch button {
+    flex: 1;
+    min-height: 44px;
+  }
+  body.account-page:has(#account-security:not([hidden])) .account-site-link {
+    margin-inline-start: auto;
+  }
+}

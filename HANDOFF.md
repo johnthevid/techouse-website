@@ -1,5 +1,21 @@
 # Current handoff
 
+## Back-office release checks
+
+All 64 regression tests passed. The focused browser test verified bug report submission, saved updates and the email setup state. The production Wrangler dry run passed. The Bug report tab explains missing database or email setup while the rest of the release remains available. Production D1 migration 0010 and the recipient setting are separate activation steps. Approved for main and deploy/techouse.
+
+## Staff bug reports
+
+The Bug report tab keeps reporting instructions in an expandable guide above a compact desktop form that stacks on phones. The signed-in form includes one optional PNG, JPEG, WebP or PDF attachment up to 2 MB. Set the Worker variable or secret `BUG_REPORT_TO` to the developer inbox before release and use the provider already configured in Account Security. Reports appear in the shared Sent reports list once the mail provider accepts them. Staff can open a report and append timestamped status updates. D1 stores report text and the attachment filename. Attachment contents go only in the email. Apply migration 0010 before enabling bug reports. Reports sent before this migration are email-only. Tested with a mock provider. Live delivery and Dexite integration are pending.
+
+## Visit calendar grid
+
+The signed-in Visit calendar opens in a month grid and can switch to a week grid. A selected date opens the visit agenda with existing approve and release actions. The team calendar remains read-only and follows the displayed date range. Account Security uses the same white Techouse wordmark as the main back office in Dark mode. Local change pending release.
+
+## Desktop back-office layout
+
+At 1024 pixels and wider, the desktop workspace uses a compact top bar and a persistent navigation rail. The Overview places latest inquiries beside four metrics, with existing management shortcuts below. Light, dark and grey themes use the same layout. Account Security and Sign out share the bottom of the desktop rail and remain available in the mobile menu. The top-right controls are appearance and View website. The desktop sidebar can collapse to icons using the directional toggle at the top of the rail. The toggle stays in the same place in both states. Account Security shares the workspace appearance preference and includes Light, Dark and Grey controls. Both desktop headers use the larger Techouse wordmark. The Overview puts inquiries first in reading order and groups management shortcuts in a compact row. Its greeting follows Philippine time, and a centered message appears when there are no inquiries to show. Verified desktop Overview at 1024, 1280 and 1440 pixels with local fixture data. Local change pending release.
+
 ## Compact mobile Account Security
 
 Reduced spacing around the security tabs, forms and replacement warning. The mobile QR setup places instructions alongside the code and expands the manual key across the form. Verified all four tabs at 320 and 390 pixels and completed authenticator replacement in the local Chromium fixture. All 63 regression tests passed after correcting the visit test to select an available slot at each viewport. The production Wrangler dry run passed. Approved for main and deploy/techouse.
