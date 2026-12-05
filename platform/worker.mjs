@@ -171,13 +171,14 @@ async function session(request, env, kind) {
   if (!record || (kind && record.kind !== kind)) fail(401, 'Please complete sign-in.');
   return record;
 }
-async function issue(env, email, kind, secret = null) {
+async function issue(env, email, kind, secret = null, expectedMfa = null) {
   const token = random(),
     csrf = random();
   const age = kind === 'admin' ? 3600 : 300;
-  await query(
+  const inserted = await query(
     env,
-    'INSERT INTO sessions(id,email,kind,csrf,expires,secret,created) VALUES(?,?,?,?,?,?,?)',
+    `INSERT INTO sessions(id,email,kind,csrf,expires,secret,created)
+     SELECT ?,?,?,?,?,?,? WHERE ? IS NULL OR EXISTS (SELECT 1 FROM users WHERE email=? AND mfa=?)`,
     await hash(token),
     email,
     kind,
@@ -185,8 +186,31 @@ async function issue(env, email, kind, secret = null) {
     Date.now() + age * 1000,
     secret,
     Date.now(),
+    expectedMfa,
+    email,
+    expectedMfa,
   ).run();
+  if (!inserted.meta.changes) fail(409, 'The authenticator changed. Sign in again.');
   return { token, csrf, age };
+}
+async function authenticatorChallenge(env, email, stage, extra = {}) {
+  const secret = stage === 'enroll' ? base32(crypto.getRandomValues(new Uint8Array(20))) : null;
+  const s = await issue(env, email, stage, secret ? await seal(secret, env) : null);
+  return json(
+    {
+      ...extra,
+      stage,
+      csrf: s.csrf,
+      ...(secret
+        ? {
+            secret,
+            uri: `otpauth://totp/Techouse:${encodeURIComponent(email)}?secret=${secret}&issuer=Techouse&algorithm=SHA1&digits=6&period=30`,
+          }
+        : {}),
+    },
+    200,
+    { 'Set-Cookie': cookie(env, s.token, s.age) },
+  );
 }
 function origin(request, env) {
   if (request.headers.get('origin') !== env.APP_ORIGIN) fail(403, 'Request origin rejected.');
@@ -767,28 +791,8 @@ async function route(request, env, context) {
       await audit(env, 'anonymous', 'login_failed');
       fail(401, 'Invalid sign-in details.');
     }
-    const secret = user.mfa ? null : base32(crypto.getRandomValues(new Uint8Array(20)));
-    const s = await issue(
-      env,
-      email,
-      user.mfa ? 'mfa' : 'enroll',
-      secret ? await seal(secret, env) : null,
-    );
     await audit(env, email, 'password_verified');
-    return json(
-      {
-        stage: user.mfa ? 'mfa' : 'enroll',
-        csrf: s.csrf,
-        ...(secret
-          ? {
-              secret,
-              uri: `otpauth://totp/Techouse:${encodeURIComponent(email)}?secret=${secret}&issuer=Techouse&algorithm=SHA1&digits=6&period=30`,
-            }
-          : {}),
-      },
-      200,
-      { 'Set-Cookie': cookie(env, s.token, s.age) },
-    );
+    return authenticatorChallenge(env, email, user.mfa ? 'mfa' : 'enroll');
   }
   if (path === '/api/auth/verify' && request.method === 'POST') {
     const s = await session(request, env);
@@ -805,7 +809,9 @@ async function route(request, env, context) {
     await rate(env, 'mfa-user:' + s.email, 20, 3600);
     const input = await body(request);
     const user = await query(env, 'SELECT * FROM users WHERE email=?', s.email).first();
-    const secret = await seal(s.kind === 'enroll' ? s.secret : user.mfa, env, true);
+    const expectedMfa = s.kind === 'enroll' ? s.secret : user?.mfa;
+    if (!expectedMfa) fail(401, 'Sign in again to set up your authenticator.');
+    const secret = await seal(expectedMfa, env, true);
     const now = Math.floor(Date.now() / 30000);
     let step = -1;
     for (const n of [now - 1, now, now + 1])
@@ -833,22 +839,30 @@ async function route(request, env, context) {
       const result = recovery
         ? await query(
             env,
-            'UPDATE users SET recovery=? WHERE email=? AND recovery=?',
+            'UPDATE users SET recovery=? WHERE email=? AND recovery=? AND mfa=?',
             JSON.stringify(recovery),
             s.email,
             user.recovery,
+            expectedMfa,
           ).run()
         : await query(
             env,
-            'UPDATE users SET last_step=? WHERE email=? AND last_step<?',
+            'UPDATE users SET last_step=? WHERE email=? AND last_step<? AND mfa=?',
             step,
             s.email,
             step,
+            expectedMfa,
           ).run();
       if (!result.meta.changes) fail(401, 'Code already used.');
     }
-    await query(env, 'DELETE FROM sessions WHERE email=?', s.email).run();
-    const full = await issue(env, s.email, 'admin');
+    await query(
+      env,
+      'DELETE FROM sessions WHERE email=? AND EXISTS (SELECT 1 FROM users WHERE email=? AND mfa=?)',
+      s.email,
+      s.email,
+      expectedMfa,
+    ).run();
+    const full = await issue(env, s.email, 'admin', null, expectedMfa);
     await audit(env, s.email, 'mfa_login');
     await notifyAccount(
       env,
@@ -913,7 +927,13 @@ async function route(request, env, context) {
     if (!result.meta.changes) fail(409, 'Account changed. Sign in and try again.');
     await query(env, 'DELETE FROM sessions WHERE email=?', user.email).run();
     await audit(env, user.email, remove ? 'mfa_removed' : 'password_changed');
-    return json({ ok: true, reenroll: remove }, 200, {
+    if (remove)
+      return authenticatorChallenge(env, user.email, 'enroll', {
+        ok: true,
+        reenroll: true,
+        email: user.email,
+      });
+    return json({ ok: true, reenroll: false }, 200, {
       'Set-Cookie': cookie(env, '', 0),
     });
   }

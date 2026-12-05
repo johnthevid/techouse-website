@@ -104,6 +104,7 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   await page.locator('#mfa [name=code]').fill(await totp(secret, Math.floor(Date.now() / 30000)));
   await page.locator('#mfa button[type=submit], #mfa button:not([type])').click();
   await page.locator('#recovery').waitFor({ state: 'visible' });
+  const replacementRecovery = (await page.locator('#recovery-codes').innerText()).trim().split('\n')[0];
   await page.locator('#saved-codes').click();
   await page.waitForURL('**/office.html#/office');
   await page.waitForSelector('.office-header-title');
@@ -868,4 +869,20 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
     path: '/tmp/techouse-secure-cms-mobile.png',
     fullPage: true,
   });
+  await settings.getByRole('tab', { name: 'Authenticator' }).click();
+  const replacement = page.locator('#remove-mfa');
+  await replacement.locator('[name=password]').fill(credentials.password);
+  await replacement.locator('[name=code]').fill(replacementRecovery);
+  await replacement.getByRole('checkbox').check();
+  await replacement.getByRole('button', { name: 'Disconnect and set up replacement' }).click();
+  await page.locator('#mfa-qr').waitFor();
+  assert.match(await page.locator('#notice').textContent(), /replacement app/);
+  assert(await page.locator('#login').isHidden());
+  const replacementSecret = await page.locator('#secret').textContent();
+  assert.notEqual(replacementSecret, secret);
+  await page.locator('#auth-code').fill(await totp(replacementSecret, Math.floor(Date.now() / 30000)));
+  await page.locator('#mfa button[type=submit]').click();
+  await page.locator('#recovery').waitFor();
+  await page.locator('#saved-codes').click();
+  await page.waitForURL('**/office.html#/office');
 });

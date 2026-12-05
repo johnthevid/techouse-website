@@ -22,9 +22,9 @@
     />
     <link rel="stylesheet" href="/styles.css?v=b028ee1c5533" />
     <link rel="stylesheet" href="/design-system.css?v=3d4339841e0a" />
-    <link rel="stylesheet" href="/admin.css?v=a80e55df5bea" />
+    <link rel="stylesheet" href="/admin.css?v=d416213127be" />
     <script src="/vendor/qrcodegen.js?v=2511bc17f40a" defer></script>
-    <script src="/admin.js?v=cb5b292540ae" defer></script>
+    <script src="/admin.js?v=47b38e26a944" defer></script>
   </head>
   <body class="account-page">
     <header id="header">
@@ -304,15 +304,11 @@
           hidden
         >
           <div class="security-description"
-            ><h2>Remove authenticator</h2
-            ><p>Disconnect your current authenticator before setting up a replacement.</p>
+            ><h2>Replace authenticator</h2>
+            <p>Have your new app ready. Use a fresh authenticator code or an unused recovery code.</p>
             <div class="account-caution"
-              >Your recovery codes will also be removed. You must enroll an authenticator again
-              before returning to the back office.</div
-            >
-            <p class="account-security-note"
-              >Use a fresh authenticator code or an unused recovery code. This action signs you out
-              on every device.</p
+              >Disconnecting signs you out everywhere and invalidates your old app and recovery
+              codes. Verify your new app to regain back-office access.</div
             >
           </div>
           <form id="remove-mfa">
@@ -336,7 +332,7 @@
                 >I understand that I’ll need to set up my authenticator again.</span
               ></label
             >
-            <button class="button account-sensitive-action">Remove authenticator</button>
+            <button class="button account-sensitive-action">Disconnect and set up replacement</button>
           </form>
         </article>
         <article

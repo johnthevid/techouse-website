@@ -555,19 +555,56 @@ code,
     margin-top: 12px;
     gap: 8px;
   }
+  #mfa:has(#enrollment:not([hidden])) h2 {
+    margin-bottom: 8px;
+  }
+  .auth-form-panel #enrollment {
+    display: grid;
+    grid-template-columns: minmax(0, 136px) minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    align-items: center;
+    gap: 4px 12px;
+    margin-top: 10px;
+  }
+  #enrollment > p {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+  }
   .auth-form-panel #mfa-qr {
-    width: min(100%, 180px);
-    margin: 12px auto;
+    grid-column: 1;
+    grid-row: 1 / 3;
+    width: 100%;
+    margin: 0;
   }
   .auth-form-panel #enrollment details {
-    margin: 10px 0;
+    grid-column: 2;
+    grid-row: 2;
+    margin: 0;
+  }
+  .auth-form-panel #enrollment details[open] {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  #enrollment summary {
+    min-height: 44px;
+    padding-block: 4px;
+  }
+  .account-main #mfa:has(#enrollment:not([hidden])) label {
+    margin: 2px 0;
+  }
+  .account-main #mfa:has(#enrollment:not([hidden])) .auth-code-input {
+    min-height: 44px;
   }
   #notice {
     margin-bottom: 12px;
     padding: 10px 12px;
   }
   .account-page-heading {
-    margin: 12px 0;
+    margin: 10px 0 8px;
   }
   .account-page-heading h1 {
     margin: 0 0 6px;
@@ -579,15 +616,27 @@ code,
     line-height: 1.45;
   }
   .account-security-tabs {
-    margin-top: 14px;
+    margin-top: 8px;
   }
   .account-security-tabs button {
     min-height: 44px;
     font-size: 14px;
   }
   .security-panel {
-    gap: 14px;
-    padding-block: 16px;
+    gap: 10px;
+    padding-block: 12px;
+  }
+  .security-description h2 {
+    margin-bottom: 4px;
+  }
+  .security-description :is(.account-caution, .account-security-note) {
+    margin-top: 8px;
+    padding: 8px 10px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .account-main .security-panel input:not([type='checkbox']) {
+    margin-top: 4px;
   }
   .security-panel form,
   #inquiry-verification-settings fieldset {
@@ -671,7 +720,7 @@ code,
     background: var(--account-surface);
   }
   .security-panel {
-    padding: 16px 12px;
+    padding: 12px;
     border: 1px solid var(--line);
     border-top: 0;
     background: var(--account-surface);
