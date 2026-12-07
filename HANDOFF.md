@@ -1,5 +1,19 @@
 # Current handoff
 
+## December 2026 mobile and security audit
+
+Audited the public site and back office at 320, 360, 375, 390, 414 and 430 pixel phone sizes and reviewed the server for common AI-built-site flaws. Not deployed; deployment needs the user's release instruction.
+
+- Fixed: the homepage division selectors sat under the fixed Call us / Get a quote bar on phones shorter than 640 pixels (iPhone SE size). The hero now fits short screens. The approved intro headline, timing and choreography are unchanged.
+- Fixed: the "Construction" selector label split mid-word ("Constructi / on"). Labels are one line from 375 pixels and hyphenate ("Construc-tion") below that.
+- Fixed: the Elevators page scrolled sideways at 320 pixels (its section-bar call to action). Under 360 pixels the section menu shows its icon only beside that button.
+- Fixed: solar address selects and several back-office fields were under 16 pixels, so iOS Safari zoomed the page on tap. A touch-only rule in mobile-refinement.css keeps every field at 16 pixels or more.
+- Fixed: 10 to 11 pixel breadcrumbs, header "Call us", back links and catalogue "Technical details" are larger on phones, with wider tap areas. Under 400 pixels, product cards stack the photo above the details so model names no longer break mid-word.
+- Fixed a flaky test: "other-tab storage notifications" failed about half the time on the original code because it read the date label while availability was still loading.
+- Added platform/tests/mobile-audit.test.mjs. It fails on the pre-audit code.
+- Security review found no exploitable issue: no secrets in Git history, all 21 protected routes refuse anonymous and password-only sessions, cross-site and token-less writes are refused, hostile inquiry text renders as text and CSV export guards formulas. Open recommendations: the CSP's Google Maps domains also allow scripts from google.com and googleusercontent.com; eight wrong passwords lock that staff account for 15 minutes, which an outsider can trigger.
+- Checks: 66 of 66 tests pass on Node 24 (65 existing and the new audit test).
+
 ## Pending production D1 migration
 
 - Apply [migration 0010](platform/migrations/0010.sql) to the production `techouse` D1 database. It creates `bug_reports` and `bug_report_updates`. Production application is unverified.

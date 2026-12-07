@@ -12,7 +12,7 @@ window.TechouseMobileHome = (() => {
     '(width < 600px), (width < 800px) and (hover: hover), (height < 600px) and (hover: none), (max-width: 1100px) and (height < 600px) and (orientation: landscape) and (hover: hover)';
   const SHORT = {
     solar: 'Solar',
-    construction: 'Construction',
+    construction: 'Construc\u00adtion',
     prefabrication: 'Prefab',
     development: 'Real estate',
     elevators: 'Elevators',

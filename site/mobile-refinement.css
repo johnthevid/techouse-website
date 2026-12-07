@@ -732,3 +732,96 @@
     padding: 0;
   }
 }
+
+/* Touch screens: text you type or pick is at least 16px. Smaller fields make iOS Safari zoom the
+   whole page when they are tapped, so the layout jumps sideways. Covers every current and future
+   field (the solar address selects, the back office's tracked-link and search fields). */
+@media (hover: none) and (pointer: coarse) {
+  :is(
+      input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='hidden']),
+      select,
+      textarea
+    ) {
+    font-size: max(16px, 1em) !important;
+  }
+}
+
+/* Phones: small text links stay readable and get a finger-sized hit area. The ::after layer only
+   widens where a tap lands; the visible layout and spacing are unchanged. */
+@media (width < 800px) {
+  .header-call {
+    font-size: 12px;
+  }
+  .breadcrumb {
+    font-size: 12px;
+  }
+  .back-divisions {
+    font-size: 13px;
+  }
+  .catalogue-refined .model-specifications summary {
+    font-size: 14px;
+  }
+  .breadcrumb a,
+  .back-divisions,
+  .catalogue-refined .model-specifications summary {
+    position: relative;
+  }
+  .breadcrumb a::after,
+  .back-divisions::after,
+  .catalogue-refined .model-specifications summary::after {
+    content: '';
+    position: absolute;
+    inset: -12px -6px;
+  }
+}
+
+/* Phones: product card actions and model names at a readable size. */
+@media (width < 800px) {
+  .catalogue-refined .catalogue-actions .button,
+  .catalogue-refined .catalogue-actions .text-link {
+    font-size: 13px;
+  }
+}
+/* Under 400px the side-by-side card left model names breaking mid-word ("QM210RTHC / D Series"):
+   the photo sits above the details instead, with the details at full width. */
+@media (width < 400px) {
+  .catalogue-refined .catalogue-product {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .catalogue-refined .catalogue-image {
+    min-height: 220px;
+    border-right: 0;
+    border-bottom: 1px solid #edf0e7;
+  }
+  .catalogue-refined .catalogue-image img {
+    height: 196px;
+  }
+  .catalogue-refined .catalogue-copy h2 {
+    overflow-wrap: normal;
+  }
+}
+
+/* Division section bar: the section name stays on one line beside the call to action. */
+@media (max-width: 900px) {
+  .division-subnav-toggle {
+    min-width: 0;
+  }
+  .division-subnav-toggle [data-subnav-current] {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+/* 360px and under, beside a call to action there is no room for a readable name ("Ge…"): the
+   menu icon stands alone and the section name stays available to screen readers. */
+@media (max-width: 360px) {
+  .construction-subnav:has(.division-subnav-cta) .division-subnav-toggle [data-subnav-current] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

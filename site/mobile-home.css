@@ -249,10 +249,11 @@
     cursor: pointer;
     transition: color 300ms ease;
   }
+  /* Each name stays inside its own selector and never splits mid-word ("Constructi / on").
+     414px and up: one line at 13px. Narrower widths are set below. */
   .mh-pick-name {
     max-width: 100%;
-    padding-inline: 2px;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
   }
   .mh-ring {
     display: grid;
@@ -543,6 +544,52 @@
   .mh-menu-foot .mh-menu-cta svg {
     width: 18px;
     height: 18px;
+  }
+}
+
+/* Short phones (iPhone SE, small Androids): the hero fits the screen so the division selectors
+   sit above the fixed Call us / Get a quote bar instead of underneath it. 100px is the selectors'
+   own height (hint, ring and name). The approved intro headline is unchanged. */
+@media (width < 600px) and (height < 640px) and (orientation: portrait) {
+  .landing {
+    --mh-pick-h: 100px;
+  }
+  .landing .division-landing {
+    min-height: 0;
+  }
+}
+/* 375–413px: "Construction" fits on one line at 12px with slightly closer letters. */
+@media (width < 414px) {
+  .mh-pick-name {
+    font-size: 12px;
+    letter-spacing: -0.02em;
+  }
+}
+/* Under 375px it cannot fit on one line: names wrap at the label's soft hyphen ("Construc-tion")
+   or at a space ("Real estate"), onto two lines. */
+@media (width < 375px) {
+  .mh-pick-name {
+    white-space: normal;
+    line-height: 14px;
+  }
+}
+/* Narrow and short (360 × 640): room for two-line names (hint, ring and two lines: 112px). */
+@media (width < 375px) and (height < 640px) and (orientation: portrait) {
+  .landing {
+    --mh-pick-h: 112px;
+  }
+  .mh-chapters {
+    bottom: calc(var(--mh-pick-h) + var(--mh-bar-h) + 16px);
+  }
+}
+/* Narrowest and shortest (320 × 568): the swipe hint gives way so the names, the chapter and the
+   approved headline each keep clear space. The round selectors themselves show there is a choice. */
+@media (width < 360px) and (height < 640px) and (orientation: portrait) {
+  .landing {
+    --mh-pick-h: 92px;
+  }
+  .mh-swipe-hint {
+    display: none;
   }
 }
 
