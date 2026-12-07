@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fixture } from './helpers.mjs';
 import hostedWorker from '../../deployments/techouse-1.0/worker-entry.mjs';
@@ -7,7 +8,9 @@ import hostedWorker from '../../deployments/techouse-1.0/worker-entry.mjs';
 test('Hosted caching reuses fingerprinted assets and keeps private responses uncached', async (t) => {
   const f = await fixture(t);
   const fetch = (path) => hostedWorker.fetch(new Request(f.env.APP_ORIGIN + path), f.env);
-  const versioned = await fetch('/banner.js?v=0123456789ab');
+  const banner = await readFile(new URL('../../site/banner.js', import.meta.url));
+  const version = createHash('sha256').update(banner).digest('hex').slice(0, 12);
+  const versioned = await fetch('/banner.js?v=' + version);
   assert.equal(versioned.status, 200);
   assert.equal(versioned.headers.get('cache-control'), 'public, max-age=31536000, immutable');
   const manifest = JSON.parse(
@@ -26,6 +29,10 @@ test('Hosted caching reuses fingerprinted assets and keeps private responses unc
   }
   assert.equal(
     (await fetch('/banner.js')).headers.get('cache-control'),
+    'public, max-age=0, must-revalidate',
+  );
+  assert.equal(
+    (await fetch('/banner.js?v=0123456789ab')).headers.get('cache-control'),
     'public, max-age=0, must-revalidate',
   );
   for (const path of [
