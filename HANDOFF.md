@@ -2,7 +2,7 @@
 
 ## December 2026 mobile and security audit
 
-Audited the public site and back office at 320, 360, 375, 390, 414 and 430 pixel phone sizes and reviewed the server for common AI-built-site flaws. Not deployed; deployment needs the user's release instruction.
+Audited the public site and back office at 320, 360, 375, 390, 414 and 430 pixel phone sizes and reviewed the server for common AI-built-site flaws. Deployed by the user from main on 7 December 2026 with Wrangler 4.157.0: Worker version `ae9b567c-33fe-425d-8eb8-5d37ca74c66b`, D1 database `a80c2356-7076-4684-b6f4-dcd65a77ebfe`, no database migration. Hosted phone checks after release are not yet recorded.
 
 - Fixed: the homepage division selectors sat under the fixed Call us / Get a quote bar on phones shorter than 640 pixels (iPhone SE size). The hero now fits short screens. The approved intro headline, timing and choreography are unchanged.
 - Fixed: the "Construction" selector label split mid-word ("Constructi / on"). Labels are one line from 375 pixels and hyphenate ("Construc-tion") below that.
