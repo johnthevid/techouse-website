@@ -111,6 +111,10 @@ test('1.0.1 component integration: calendar, storage and restored visits', async
     await load();
     await openCalendar();
     await page.locator('[data-date]:enabled').first().click();
+    // Read the label once availability has loaded; "Checking times…" changes on its own.
+    await page.waitForFunction(
+      () => !/^Checking/.test(document.querySelector('[data-selected]')?.textContent || ''),
+    );
     const selected = await page.locator('[data-selected]').innerText();
     await page.evaluate(() =>
       window.dispatchEvent(

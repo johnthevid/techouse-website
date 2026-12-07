@@ -555,6 +555,14 @@ article.construction-type:hover {
       inset 0 -1px 0 #8c601c66;
   }
 }
+/* 360px and under: a tighter button so the longest label ("Let’s start elevating") and the
+   section menu both fit on one line instead of pushing past the screen edge. */
+@media (max-width: 360px) {
+  .construction-subnav .division-subnav-cta {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .construction-subnav .division-subnav-cta {
     transition: none;
