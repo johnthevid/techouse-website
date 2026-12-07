@@ -1,5 +1,9 @@
 # Current handoff
 
+## 7 December 2026 security review
+
+Patched the Worker script policy and JSON media-type validation. See the [security report](deliverables/Techouse_Security_Review_2026-12-07.md) for scope, verification and remaining exposure. Approved for main. Cloudflare release awaits deployment verification.
+
 ## 7 December 2026 system review
 
 - Reviewed GitHub main from `e88a10d` and fixed partial inquiry records and stale asset cache headers. See [the system review report](deliverables/Techouse_System_Review_2026-12-07.md).

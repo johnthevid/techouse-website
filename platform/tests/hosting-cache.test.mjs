@@ -68,3 +68,15 @@ test('Only the official Techouse homepage is indexable', async (t) => {
   assert.match(await read('https://techouse.johndavidceasar.workers.dev/'), /noindex,nofollow/);
   assert.match(await read('https://techouseph.com/admin'), /noindex,nofollow/);
 });
+
+test('script permissions are scoped to the public map and first-party staff code', async (t) => {
+  const { env } = await fixture(t);
+  for (const path of ['/', '/index.html', '/admin', '/admin.html', '/office.html', '/api/admin/content']) {
+    const response = await hostedWorker.fetch(new Request(env.APP_ORIGIN + path), env);
+    const scripts = response.headers.get('content-security-policy').match(/script-src ([^;]+)/)[1];
+    const expected = path === '/' || path === '/index.html'
+      ? "'self' https://maps.googleapis.com https://maps.gstatic.com"
+      : "'self'";
+    assert.equal(scripts, expected, path);
+  }
+});
