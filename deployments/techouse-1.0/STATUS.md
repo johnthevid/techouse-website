@@ -6,6 +6,7 @@ Updated: 4 November 2026 (Asia/Manila).
 - Worker: `techouse`.
 - Address: https://techouse.johndavidceasar.workers.dev
 - D1 database: `techouse`, UUID `186b525d-4f1c-4f8b-87f0-d83df59355f7`, binding `DB`.
+- 7 December 2026: the account's only `techouse` D1 database is UUID `a80c2356-7076-4684-b6f4-dcd65a77ebfe` (created 25 November 2026); `186b525d…` no longer exists, and a deploy naming it failed with code 10181. `wrangler.jsonc` now names `a80c2356…`, matching `wrangler.new.jsonc`.
 - Current deployed version: `8676aa74-6c27-4155-a000-7de006d6d1ea`.
 - Rollback reference: `9be19ffd-8de2-4e61-b43c-ca5e9f7ac46f`.
 - Source release: `v1.0.1`, commit `1d2e16eec87e40ac883e9aafcdd00a7577cb15b1`.

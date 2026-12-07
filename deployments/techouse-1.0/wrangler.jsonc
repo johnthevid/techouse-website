@@ -18,7 +18,7 @@
     {
       "binding": "DB",
       "database_name": "techouse",
-      "database_id": "186b525d-4f1c-4f8b-87f0-d83df59355f7",
+      "database_id": "a80c2356-7076-4684-b6f4-dcd65a77ebfe",
       "migrations_dir": "../../platform/migrations"
     }
   ],
