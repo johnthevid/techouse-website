@@ -40,6 +40,7 @@ test('TIP is staff-only and guides current tasks without making writes', async (
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(f.env.APP_ORIGIN + '/#/about');
   assert.equal(await page.locator('#staff-helper').count(), 0);
+  assert.equal(await page.getByRole('link', { name: 'Employee back office' }).count(), 0);
   await page.goto(f.env.APP_ORIGIN + '/office.html#/office');
   const launcher = page.getByRole('button', { name: 'Open TIP staff helper' });
   await launcher.click();

@@ -213,8 +213,8 @@ async function authenticatorChallenge(env, email, stage, extra = {}) {
     { 'Set-Cookie': cookie(env, s.token, s.age) },
   );
 }
-function origin(request, env) {
-  if (request.headers.get('origin') !== env.APP_ORIGIN) fail(403, 'Request origin rejected.');
+function origin(request, expected) {
+  if (request.headers.get('origin') !== expected) fail(403, 'Request origin rejected.');
 }
 function csrf(request, record) {
   if (!equal(request.headers.get('x-csrf-token') || '', record.csrf))
@@ -490,8 +490,22 @@ async function route(request, env, context) {
     path = url.pathname;
   if (!env.AUTH_KEY || !/^[a-f0-9]{64}$/.test(env.AUTH_KEY))
     fail(503, 'Server security configuration is incomplete.');
+  const read = ['GET', 'HEAD'].includes(request.method);
+  const staffApi = /^\/api\/(?:admin|auth)(?:\/|$)/.test(path);
+  const signInPage = ['/admin', '/admin/', '/admin.html'].includes(path);
+  const staffPage = signInPage || path === '/office.html';
+  const onOffice = env.OFFICE_ORIGIN === url.origin;
+  if (env.OFFICE_ORIGIN && !onOffice) {
+    if (staffApi) fail(404, 'Not found.');
+    if (staffPage && read)
+      return Response.redirect(new URL(path + url.search, env.OFFICE_ORIGIN), 302);
+  }
+  if (onOffice && read && (path === '/' || path === '/index.html'))
+    return Response.redirect(new URL('/admin', url), 302);
   if (request.method === 'OPTIONS') return new Response(null, { status: 405 });
-  if (path.startsWith('/api/') && !['GET', 'HEAD'].includes(request.method)) origin(request, env);
+  if (path.startsWith('/api/') && !read)
+    origin(request, staffApi ? env.OFFICE_ORIGIN || env.APP_ORIGIN : env.APP_ORIGIN);
+  if (onOffice && path.startsWith('/api/') && !staffApi) fail(404, 'Not found.');
   if (
     request.method === 'POST' &&
     ['/api/inquiry/otp/send', '/api/inquiry/otp/verify'].includes(path)
@@ -582,7 +596,7 @@ async function route(request, env, context) {
           settings.connection,
           email,
           'Reset your Techouse password',
-          `This link expires in 30 minutes. You will still need your authenticator to sign in. If you did not request a reset, ignore this email.\n${new URL('/admin#reset=' + token, env.APP_ORIGIN)}`,
+          `This link expires in 30 minutes. You will still need your authenticator to sign in. If you did not request a reset, ignore this email.\n${new URL('/admin#reset=' + token, env.OFFICE_ORIGIN || env.APP_ORIGIN)}`,
         );
       } catch (error) {
         await query(env, 'DELETE FROM password_resets WHERE token=?', digest).run();
@@ -841,7 +855,7 @@ async function route(request, env, context) {
           connection,
           recipient,
           'Techouse test inquiry digest',
-          `This is a test email. No inquiry record was created.\n${new URL('/office.html#/office/inquiries', env.APP_ORIGIN)}`,
+          `This is a test email. No inquiry record was created.\n${new URL('/office.html#/office/inquiries', env.OFFICE_ORIGIN || env.APP_ORIGIN)}`,
         );
       } catch (error) {
         status = error.providerStatus === 429
@@ -1121,6 +1135,7 @@ async function route(request, env, context) {
     const payload = JSON.stringify({
       email: active.email,
       csrf: active.csrf,
+      ...(env.OFFICE_ORIGIN ? { publicOrigin: env.APP_ORIGIN } : {}),
       version: saved.version,
     }).replace(/</g, '\\u003c');
     return new Response(
@@ -1194,8 +1209,12 @@ async function route(request, env, context) {
   if (insight) return insight;
   if (path.startsWith('/api/')) fail(404, 'Not found.');
   if (!['GET', 'HEAD'].includes(request.method)) fail(405, 'Method not allowed.');
-  if (path === '/admin' || path === '/admin/')
-    return env.ASSETS.fetch(new Request(new URL('/admin.html', url), request));
+  if (signInPage) {
+    const asset = await env.ASSETS.fetch(new Request(new URL('/admin.html', url), request));
+    if (!onOffice || !asset.ok || request.method === 'HEAD') return asset;
+    const html = (await asset.text()).replace('href="/"', `href="${new URL('/', env.APP_ORIGIN).href}"`);
+    return new Response(html, { status: asset.status, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+  }
   const asset = await env.ASSETS.fetch(request);
   if (path === '/' || path === '/index.html') {
     let html = (await asset.text()).replace(
@@ -1226,6 +1245,8 @@ export default {
       );
     }
     const headers = new Headers(response.headers);
+    if (env.OFFICE_ORIGIN === new URL(request.url).origin)
+      headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
     headers.set('X-Content-Type-Options', 'nosniff');
     headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
     headers.set('X-Frame-Options', 'SAMEORIGIN');

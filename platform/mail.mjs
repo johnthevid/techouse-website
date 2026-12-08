@@ -145,7 +145,7 @@ export async function sendInquiryDigest(env, query, now, settings) {
     settings.connection,
     settings.recipient,
     `Techouse inquiry digest · ${day}`,
-    `${total} new ${total === 1 ? 'inquiry' : 'inquiries'} on ${day} (Philippine time). Open the back office to review them:\n${new URL('/office.html#/office/inquiries', env.APP_ORIGIN)}`,
+    `${total} new ${total === 1 ? 'inquiry' : 'inquiries'} on ${day} (Philippine time). Open the back office to review them:\n${new URL('/office.html#/office/inquiries', env.OFFICE_ORIGIN || env.APP_ORIGIN)}`,
     `techouse-inquiry-digest-${day}`,
   );
   await query(env, 'UPDATE mail_digests SET sent=1 WHERE day=?', day).run();

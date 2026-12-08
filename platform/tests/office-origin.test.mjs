@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { credentials, fixture } from './helpers.mjs';
+import worker, { totp } from '../worker.mjs';
+
+test('the staff origin isolates sign-in and office APIs from the public site', async (t) => {
+  const { env } = await fixture(t);
+  env.OFFICE_ORIGIN = 'https://office.techouseph.com';
+  env.APP_ORIGIN = 'https://techouseph.com';
+  env.COOKIE_SECURE = 'true';
+  const office = env.OFFICE_ORIGIN;
+  const publicSite = env.APP_ORIGIN;
+  const fetch = (host, path, options) => worker.fetch(new Request(host + path, options), env);
+
+  const homepage = await fetch(publicSite, '/');
+  assert.equal(homepage.status, 200);
+  assert.match(await homepage.text(), /rel="canonical"/);
+  const legacy = await fetch(publicSite, '/admin?source=bookmark');
+  assert.equal(legacy.status, 302);
+  assert.equal(legacy.headers.get('Location'), office + '/admin?source=bookmark');
+  assert.equal(legacy.headers.get('Cache-Control'), 'no-store');
+  assert.equal((await fetch(office, '/')).headers.get('Location'), office + '/admin');
+  assert.equal((await fetch(office, '/office.html')).headers.get('Location'), office + '/admin');
+  const signIn = await fetch(office, '/admin');
+  assert.match(await signIn.text(), /href="https:\/\/techouseph.com\/">Back to website/);
+  assert.match(signIn.headers.get('X-Robots-Tag'), /noindex/);
+
+  const post = (origin, body, cookie) => ({
+    method: 'POST',
+    headers: { Origin: origin, 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
+    body: JSON.stringify(body),
+  });
+  assert.equal((await fetch(publicSite, '/api/auth/login', post(publicSite, credentials))).status, 404);
+  assert.equal((await fetch(office, '/api/auth/login', post(publicSite, credentials))).status, 403);
+  assert.equal((await fetch(office, '/api/admin/bootstrap.js')).status, 401);
+  assert.equal((await fetch(publicSite, '/api/bootstrap.js')).status, 200);
+  assert.equal((await fetch(office, '/api/inquiries', post(office, {}))).status, 403);
+
+  const login = await fetch(office, '/api/auth/login', post(office, credentials));
+  assert.equal(login.status, 200);
+  const cookie = login.headers.get('Set-Cookie').split(';')[0];
+  const { secret, csrf } = await login.json();
+  const code = await totp(secret, Math.floor(Date.now() / 30000));
+  const challenge = post(office, { code }, cookie);
+  challenge.headers['X-CSRF-Token'] = csrf;
+  const verify = await fetch(office, '/api/auth/verify', challenge);
+  assert.equal(verify.status, 200);
+  const session = verify.headers.get('Set-Cookie');
+  assert.match(session, /^__Host-techouse_session=/);
+  assert.doesNotMatch(session, /Domain=/i);
+  const options = { headers: { Cookie: session.split(';')[0] } };
+  assert.equal((await fetch(publicSite, '/api/admin/bootstrap.js', options)).status, 404);
+  assert.equal((await fetch(office, '/office.html', options)).status, 200);
+  assert.match(await (await fetch(office, '/api/admin/bootstrap.js', options)).text(), /"publicOrigin":"https:\/\/techouseph.com"/);
+});

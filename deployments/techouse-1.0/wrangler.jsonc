@@ -24,6 +24,7 @@
   ],
   "vars": {
     "APP_ORIGIN": "https://techouseph.com",
+    "OFFICE_ORIGIN": "https://office.techouseph.com",
     "COOKIE_SECURE": "true"
   },
   "triggers": {
