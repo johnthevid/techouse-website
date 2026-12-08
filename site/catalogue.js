@@ -8,7 +8,7 @@ window.TechouseCatalogue = (() => {
     {
       category: 'panels',
       title: 'QM210RTHCD Series',
-      capacity: '620–640 W',
+      capacity: '620 W',
       subtitle: 'N-type bifacial modules',
       specs: [
         'Up to 23.7% module efficiency',
@@ -19,7 +19,10 @@ window.TechouseCatalogue = (() => {
       image: 'assets/skyworth-products/module-g12r.png',
       websiteModel: 'G12R SERIES',
       imageSource: 'https://www.skyworth-pv.com/product/pv-module/modules/g12r-series',
-      pdf: 'assets/Solar Documents/Skyworth Materials/Solar Panels/QM210RTHCD-620-640W-66-High Efficiency Series.pdf',
+      pdf:
+        'assets/Solar Documents/Skyworth Materials/Solar Panels/QM210RTHCD-620-640W-66-High Efficiency Series.pdf',
+      id: 'builtin-1',
+      status: 'published',
     },
     {
       category: 'panels',
@@ -35,12 +38,15 @@ window.TechouseCatalogue = (() => {
       image: 'assets/skyworth-products/module-g12.png',
       websiteModel: 'G12 SERIES',
       imageSource: 'https://www.skyworth-pv.com/product/pv-module/modules/g12-series',
-      pdf: 'assets/Solar Documents/Skyworth Materials/Solar Panels/QM210NTHCD-710-730W-66-High Efficiency Series.pdf',
+      pdf:
+        'assets/Solar Documents/Skyworth Materials/Solar Panels/QM210NTHCD-710-730W-66-High Efficiency Series.pdf',
+      id: 'builtin-2',
+      status: 'published',
     },
     {
       category: 'panels',
       title: 'QM192AFCD BC Series',
-      capacity: '650–685 W',
+      capacity: '660 W',
       subtitle: 'Back-contact modules',
       specs: [
         '24.1–25.4% module efficiency',
@@ -51,7 +57,10 @@ window.TechouseCatalogue = (() => {
       image: 'assets/skyworth-products/module-m10.png',
       websiteModel: 'M10 SERIES',
       imageSource: 'https://www.skyworth-pv.com/product/pv-module/modules/m10-series',
-      pdf: 'assets/Solar Documents/Skyworth Materials/Solar Panels/QM192AFCD-650-685-72-BC Module.pdf',
+      pdf:
+        'assets/Solar Documents/Skyworth Materials/Solar Panels/QM192AFCD-650-685-72-BC Module.pdf',
+      id: 'builtin-3',
+      status: 'published',
     },
     {
       category: 'inverters',
@@ -68,7 +77,10 @@ window.TechouseCatalogue = (() => {
       websiteModel: 'SWH 3–6KL-S1',
       imageSource:
         'https://www.skyworth-pv.com/product/battery-storage-system/residential-ess/svh-3-6kl-s1',
-      pdf: 'assets/Solar Documents/Skyworth Materials/Inverters/SWH3-12KW--T1-G2 Single Phase Hybrid Inverter (LV).pdf',
+      pdf:
+        'assets/Solar Documents/Skyworth Materials/Inverters/SWH3-12KW--T1-G2 Single Phase Hybrid Inverter (LV).pdf',
+      id: 'builtin-4',
+      status: 'published',
     },
     {
       category: 'inverters',
@@ -85,39 +97,29 @@ window.TechouseCatalogue = (() => {
       websiteModel: 'SWH 3–6KL-S1',
       imageSource:
         'https://www.skyworth-pv.com/product/battery-storage-system/residential-ess/svh-3-6kl-s1',
-      pdf: 'assets/Solar Documents/Skyworth Materials/Inverters/SWH3.6-6 kW  SR Single-phase Hybrid Inverter (Low Voltage).pdf',
+      pdf:
+        'assets/Solar Documents/Skyworth Materials/Inverters/SWH3.6-6 kW  SR Single-phase Hybrid Inverter (Low Voltage).pdf',
+      id: 'builtin-5',
+      status: 'published',
     },
     {
       category: 'inverters',
-      title: 'SW Three Phase On-grid',
-      capacity: '30 / 40 / 50 kW',
-      subtitle: 'Commercial on-grid inverter',
+      title: 'SWH Three Phase Hybrid Inverter (HV)',
+      capacity: '50 / 75 / 80 / 99 / 100 kW',
+      subtitle: 'Commercial Hybrid inverter',
       specs: [
-        'SW030KTL-T1-G2 / SW040KTL-T1-G2 / SW050KTL-T1-G2',
-        '2 / 3 / 4 MPPTs respectively',
-        'Up to 98.7% maximum efficiency',
+        '50 / 75 / 80 / 99.99 / 100 kW nominal models',
+        'Dual independent battery inputs',
         'IP66 ingress protection',
+        'Backup switching requires the specified STS equipment',
       ],
-      image: 'assets/skyworth-products/ongrid-30-50.png',
-      websiteModel: 'SW030–050 KTL-T1-G2',
-      imageSource: 'https://www.skyworth-pv.com/product/pv-inverter/business/sw030-050-ktl-t1-g2',
-      pdf: 'assets/Solar Documents/Skyworth Materials/Inverters/SW30-50  kW Three-Phase On-grid Inverter.pdf',
-    },
-    {
-      category: 'inverters',
-      title: 'SW Three Phase On-grid',
-      capacity: '75–125 kW',
-      subtitle: 'Large commercial on-grid inverter',
-      specs: [
-        '75 / 100 / 110 / 125 kW models',
-        '8 or 10 MPPTs, depending on model',
-        'Up to 99.0% maximum efficiency',
-        'IP66 ingress protection',
-      ],
-      image: 'assets/skyworth-products/ongrid-40-60.png',
-      websiteModel: 'SW40–60KTL-T1',
-      imageSource: 'https://www.skyworth-pv.com/product/pv-inverter/business/sw40-60ktl-t1',
-      pdf: 'assets/Solar Documents/Skyworth Materials/Inverters/SW75-125kW-Three Phase On-grid Inverter.pdf',
+      image: 'assets/skyworth-products/hybrid-hv.png',
+      websiteModel: 'SVH 29–50KH-T1',
+      imageSource:
+        'https://www.skyworth-pv.com/product/battery-storage-system/c-i-ess/swh-29-50kh-t1',
+      pdf: 'assets/Solar Documents/Skyworth Materials/Inverters/SWH50-100KH-T1-G2（HV).pdf',
+      id: 'skyworth-commercial-hybrid-hv',
+      status: 'published',
     },
     {
       category: 'inverters',
@@ -135,10 +137,14 @@ window.TechouseCatalogue = (() => {
       imageSource:
         'https://www.skyworth-pv.com/product/battery-storage-system/c-i-ess/swh-29-50kh-t1',
       pdf: 'assets/Solar Documents/Skyworth Materials/Inverters/SWH50-100KH-T1-G2（HV).pdf',
+      id: 'builtin-8',
+      status: 'published',
     },
     {
       category: 'batteries',
       title: 'SWR Low Voltage Battery',
+      id: 'builtin-9',
+      status: 'published',
       capacity: '5.12 / 10.49 / 16.07 kWh',
       subtitle: 'Lithium battery energy storage',
       specs: [
@@ -156,6 +162,8 @@ window.TechouseCatalogue = (() => {
     {
       category: 'batteries',
       title: 'SWR Residential Storage',
+      id: 'builtin-10',
+      status: 'published',
       capacity: '5 kWh usable',
       subtitle: 'Residential PV & battery solutions',
       specs: [
@@ -173,6 +181,8 @@ window.TechouseCatalogue = (() => {
     {
       category: 'batteries',
       title: 'Commercial & Industrial Storage',
+      id: 'builtin-11',
+      status: 'published',
       capacity: '61.4–261.25 kWh',
       subtitle: 'PV & battery solution range',
       specs: [
@@ -188,7 +198,7 @@ window.TechouseCatalogue = (() => {
       pdf: 'assets/Solar Documents/Skyworth Materials/Batteries/EN_C&I PV & Battery-202604.pdf',
     },
   ];
-  builtIn.forEach((p, i) => Object.assign(p, { id: `builtin-${i + 1}`, status: 'published' }));
+
   const esc = (v = '') =>
     String(v).replace(
       /[&<>"']/g,

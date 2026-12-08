@@ -100,7 +100,7 @@ test('staff edit a product in the back office and visitors see it on the equipme
   });
   await page.goto(f.env.APP_ORIGIN + '/office.html#/office/products');
   await page.waitForSelector('.px-row');
-  assert.equal(await page.locator('.px-row').count(), 11);
+  assert.equal(await page.locator('.px-row').count(), 10);
   await page.locator('[data-pick-product="builtin-1"]').click();
   await page.locator('[name="title"]').fill('QM210RTHCD Series <i>Pro</i>');
   await page.locator('[name="capacity"]').fill('625–645 W');
@@ -169,7 +169,7 @@ test('staff edit a product in the back office and visitors see it on the equipme
   const stored = JSON.parse(
     f.db.prepare('SELECT body FROM content WHERE id=1').get().body,
   ).products;
-  assert.equal(stored.length, 12);
+  assert.equal(stored.length, 11);
   assert.equal(stored[0].pdf, 'https://example.com/new.pdf');
   assert.equal(stored[3].id, 'builtin-5');
 

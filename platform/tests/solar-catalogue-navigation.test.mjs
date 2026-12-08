@@ -90,13 +90,22 @@ test('Solar equipment navigation, official imagery and responsive catalogue', as
   );
   for (const [category, count] of [
     ['panels', 3],
-    ['inverters', 5],
+    ['inverters', 4],
     ['batteries', 3],
   ]) {
     await page.goto(f.env.APP_ORIGIN + '/#/divisions/solar/products/' + category);
     await page.waitForSelector('.catalogue-refined');
     assert.equal(await page.locator('.catalogue-product').count(), count);
-    assert.deepEqual(await page.locator('.catalogue-tab-count').allTextContents(), ['3', '5', '3']);
+    if (category === 'panels')
+      assert.equal(await page.locator('.catalogue-capacity').first().textContent(), '620 W');
+    if (category === 'inverters')
+      assert.deepEqual(await page.locator('.catalogue-product h2').allTextContents(), [
+        'SWH Single Phase Hybrid G2',
+        'SWH Single Phase Hybrid SR',
+        'SWH Three Phase Hybrid Inverter (HV)',
+        'SWH Three Phase Hybrid G2',
+      ]);
+    assert.deepEqual(await page.locator('.catalogue-tab-count').allTextContents(), ['3', '4', '3']);
     assert.equal(await page.locator('.catalogue-partnership').count(), 1);
     const row = await page
       .locator('.catalogue-product')

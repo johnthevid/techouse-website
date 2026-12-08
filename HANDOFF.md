@@ -1,5 +1,9 @@
 # Current handoff
 
+## Approved solar catalogue defaults
+
+The public catalogue and Solar products editor use the three approved panel models and four approved inverter models on fresh clones. These records come from the earlier database import. The saved catalogue in an existing database takes precedence. Battery defaults are unchanged. Production catalogue contents could not be independently read from this workspace.
+
 ## 7 December 2026 security review
 
 Patched the Worker script policy and JSON media-type validation. See the [security report](deliverables/Techouse_Security_Review_2026-12-07.md) for scope, verification and remaining exposure. Approved for main. Cloudflare release awaits deployment verification.
