@@ -1055,16 +1055,20 @@ function notFound() {
 let activePostFilter = 'all';
 // RENDER LIFECYCLE: select a template, inject it, then mount module interactions in dependency order.
 function render() {
-  const { path, params } = routeInfo();
+  const route = routeInfo();
+  const { params } = route;
+  const publicOfficeRoute = window.TechousePlatformMode && !window.TechouseAdmin &&
+    /^\/office(?:\/|$)/.test(route.path);
+  if (publicOfficeRoute && !window.TechouseOfficeSeparate) {
+    location.replace('/admin');
+    return;
+  }
+  const path = publicOfficeRoute ? '/not-found' : route.path;
   if (path === '/inquiry' && params.get('topic') === 'partnership') {
     location.replace('#/partnership/apply');
     return;
   }
   const returningHome = path === '/' && render.previousPath && render.previousPath !== '/';
-  if (window.TechousePlatformMode && !window.TechouseAdmin && path.startsWith('/office')) {
-    location.replace('/admin');
-    return;
-  }
   if (window.TechousePlatformMode && !window.TechouseBoot) {
     $('#main').textContent =
       'Website content is temporarily unavailable. Please reload in a moment.';

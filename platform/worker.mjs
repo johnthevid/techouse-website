@@ -494,12 +494,16 @@ async function route(request, env, context) {
   const read = ['GET', 'HEAD'].includes(request.method);
   const staffApi = /^\/api\/(?:admin|auth)(?:\/|$)/.test(path);
   const signInPage = ['/admin', '/admin/', '/admin.html'].includes(path);
-  const staffPage = signInPage || path === '/office.html';
   const onOffice = env.OFFICE_ORIGIN === url.origin;
   if (env.OFFICE_ORIGIN && !onOffice) {
-    if (staffApi) fail(404, 'Not found.');
-    if (staffPage && read)
-      return Response.redirect(new URL(path + url.search, env.OFFICE_ORIGIN), 302);
+    let decodedPath;
+    try {
+      decodedPath = decodeURIComponent(path);
+    } catch {
+      fail(400, 'Invalid URL.');
+    }
+    if (/^\/(?:admin|office|staff)(?:\.html)?(?:\/|$)|^\/api\/(?:admin|auth)(?:\/|$)/i.test(decodedPath))
+      return json({ error: 'Not found.' }, 404, { 'Cache-Control': 'no-store' });
   }
   if (onOffice && read && (path === '/' || path === '/index.html'))
     return Response.redirect(new URL('/admin', url), 302);
@@ -521,7 +525,7 @@ async function route(request, env, context) {
   if (path === '/api/bootstrap.js' && request.method === 'GET') {
     const { content } = await getContent(env, true);
     return new Response(
-      `window.TechouseBoot=${JSON.stringify(content).replace(/</g, '\\u003c')};window.TechouseInquiryOtp=${await inquiryEmailRequired(env, query)};`,
+      `window.TechouseBoot=${JSON.stringify(content).replace(/</g, '\\u003c')};window.TechouseInquiryOtp=${await inquiryEmailRequired(env, query)};window.TechouseOfficeSeparate=${Boolean(env.OFFICE_ORIGIN)};`,
       { headers: { 'Content-Type': 'application/javascript' } },
     );
   }

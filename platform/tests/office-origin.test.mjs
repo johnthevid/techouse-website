@@ -15,10 +15,14 @@ test('the staff origin isolates sign-in and office APIs from the public site', a
   const homepage = await fetch(publicSite, '/');
   assert.equal(homepage.status, 200);
   assert.match(await homepage.text(), /rel="canonical"/);
-  const legacy = await fetch(publicSite, '/admin?source=bookmark');
-  assert.equal(legacy.status, 302);
-  assert.equal(legacy.headers.get('Location'), office + '/admin?source=bookmark');
-  assert.equal(legacy.headers.get('Cache-Control'), 'no-store');
+  for (const host of [publicSite, 'https://techouse.example.workers.dev']) {
+    for (const path of ['/admin?source=bookmark', '/admin.html', '/office.html', '/office/', '/staff', '/staff/', '/%61dmin.html']) {
+      const legacy = await fetch(host, path);
+      assert.equal(legacy.status, 404, host + path);
+      assert.equal(legacy.headers.get('Location'), null);
+      assert.equal(legacy.headers.get('Cache-Control'), 'no-store');
+    }
+  }
   assert.equal((await fetch(office, '/')).headers.get('Location'), office + '/admin');
   assert.equal((await fetch(office, '/office.html')).headers.get('Location'), office + '/admin');
   const signIn = await fetch(office, '/admin');
@@ -33,7 +37,9 @@ test('the staff origin isolates sign-in and office APIs from the public site', a
   assert.equal((await fetch(publicSite, '/api/auth/login', post(publicSite, credentials))).status, 404);
   assert.equal((await fetch(office, '/api/auth/login', post(publicSite, credentials))).status, 403);
   assert.equal((await fetch(office, '/api/admin/bootstrap.js')).status, 401);
-  assert.equal((await fetch(publicSite, '/api/bootstrap.js')).status, 200);
+  const publicBootstrap = await fetch(publicSite, '/api/bootstrap.js');
+  assert.equal(publicBootstrap.status, 200);
+  assert.match(await publicBootstrap.text(), /window.TechouseOfficeSeparate=true/);
   assert.equal((await fetch(office, '/api/inquiries', post(office, {}))).status, 403);
 
   const login = await fetch(office, '/api/auth/login', post(office, credentials));
