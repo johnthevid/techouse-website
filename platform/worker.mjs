@@ -121,7 +121,8 @@ async function rate(env, id, max, seconds = 900) {
   if (record.count > max) fail(429, 'Too many attempts. Please try again later.');
 }
 async function body(request) {
-  if (!request.headers.get('content-type')?.startsWith('application/json')) fail(415, 'Send JSON.');
+  const mediaType = request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
+  if (mediaType !== 'application/json') fail(415, 'Send JSON.');
   const reader = request.body?.getReader();
   let size = 0,
     chunks = [];
@@ -1251,11 +1252,16 @@ export default {
     headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
     headers.set('X-Frame-Options', 'SAMEORIGIN');
     headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+    const pathname = new URL(request.url).pathname;
+    const publicPage = pathname === '/' || pathname === '/index.html';
+    const scriptSources = publicPage
+      ? "'self' https://maps.googleapis.com https://maps.gstatic.com"
+      : "'self'";
     headers.set(
       'Content-Security-Policy',
       // Google Maps (solar inquiry property pin) needs its documented script, image, data and
       // worker sources; everything else stays on this origin.
-      "default-src 'self'; script-src 'self' https://*.googleapis.com https://*.gstatic.com *.google.com https://*.ggpht.com *.googleusercontent.com blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://maps.geoapify.com https://*.googleapis.com https://*.gstatic.com *.google.com *.googleusercontent.com; connect-src 'self' https://*.googleapis.com *.google.com https://*.gstatic.com data: blob:; worker-src blob:; frame-src 'self' *.google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'",
+      `default-src 'self'; script-src ${scriptSources}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://maps.geoapify.com https://*.googleapis.com https://*.gstatic.com *.google.com *.googleusercontent.com; connect-src 'self' https://*.googleapis.com *.google.com https://*.gstatic.com data: blob:; worker-src blob:; frame-src 'self' *.google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'`,
     );
     if (env.COOKIE_SECURE !== 'false') headers.set('Strict-Transport-Security', 'max-age=31536000');
     if (

@@ -52,3 +52,11 @@ test('S1 password and MFA bypass, CSRF, SQL injection and security headers', asy
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(response.headers.get('cache-control'), 'no-store');
 });
+
+test('JSON endpoints accept media type parameters and reject lookalike types', async (t) => {
+  const f = await fixture(t);
+  const login = (type) =>
+    f.request('/api/auth/login', 'POST', credentials, { headers: { 'Content-Type': type } });
+  assert.equal((await login('application/jsonp')).status, 415);
+  assert.equal((await login('Application/JSON; charset=utf-8')).status, 200);
+});

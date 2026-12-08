@@ -187,6 +187,29 @@ const fakeMaps = `(() => {
   window[callback]();
 })();`;
 
+test('an ancillary write failure rolls back the entire inquiry', async (t) => {
+  const f = await fixture(t);
+  const quote = inquiry({
+    site: { lat: 14.072011, lng: 120.632981, source: 'map' },
+    details: { roofType: 'tile' },
+  });
+  f.db.exec(`
+    CREATE TRIGGER reject_inquiry_details BEFORE INSERT ON inquiry_details
+    BEGIN
+      SELECT RAISE(ABORT, 'Simulated detail storage failure');
+    END;
+  `);
+  assert.equal((await f.request('/api/inquiries', 'POST', quote)).status, 500);
+  assert.equal(f.db.prepare('SELECT count(*) AS total FROM inquiries').get().total, 0);
+  assert.equal(f.db.prepare('SELECT count(*) AS total FROM inquiry_sites').get().total, 0);
+
+  f.db.exec('DROP TRIGGER reject_inquiry_details');
+  const saved = await f.request('/api/inquiries', 'POST', quote);
+  assert.equal(saved.status, 201);
+  assert.ok(f.db.prepare('SELECT 1 FROM inquiry_sites WHERE inquiry_id=?').get(saved.value.id));
+  assert.ok(f.db.prepare('SELECT 1 FROM inquiry_details WHERE inquiry_id=?').get(saved.value.id));
+});
+
 test('property pin: pin on the map, outline the roof and send it with a solar inquiry', async (t) => {
   const f = await fixture(t);
   await f.login();

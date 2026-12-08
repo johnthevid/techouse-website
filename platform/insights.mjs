@@ -404,7 +404,7 @@ export async function insightsRoute(request, env, path, tools) {
     const source = attribution(input.attribution, ownHost);
     // The visitor's browser keeps this token so it alone can add a site-visit preference later.
     const token = crypto.randomUUID().replaceAll('-', '');
-    await query(
+    const saveInquiry = query(
       env,
       "INSERT INTO inquiries(id,created,updated,status,topic,division,name,email,phone,company,location,capacity,requirements,solar_sector,solar_savings,channel,referrer,campaign,landing,visitor,token,note) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
       id,
@@ -429,26 +429,34 @@ export async function insightsRoute(request, env, path, tools) {
       await visitorOf(request, env, hash, now),
       await hash(token),
       note,
-    ).run();
-    if (site)
-      await query(
-        env,
-        'INSERT INTO inquiry_sites(inquiry_id,lat,lng,accuracy,source,roof,roof_area) VALUES(?,?,?,?,?,?,?)',
-        id,
-        site.lat,
-        site.lng,
-        site.accuracy,
-        site.source,
-        site.roof.length ? JSON.stringify(site.roof) : '',
-        site.roofArea,
-      ).run();
-    if (details)
-      await query(
-        env,
-        'INSERT INTO inquiry_details(inquiry_id,data) VALUES(?,?)',
-        id,
-        JSON.stringify(details),
-      ).run();
+    );
+    const statements = [saveInquiry];
+    if (site) {
+      statements.push(
+        query(
+          env,
+          'INSERT INTO inquiry_sites(inquiry_id,lat,lng,accuracy,source,roof,roof_area) VALUES(?,?,?,?,?,?,?)',
+          id,
+          site.lat,
+          site.lng,
+          site.accuracy,
+          site.source,
+          site.roof.length ? JSON.stringify(site.roof) : '',
+          site.roofArea,
+        ),
+      );
+    }
+    if (details) {
+      statements.push(
+        query(
+          env,
+          'INSERT INTO inquiry_details(inquiry_id,data) VALUES(?,?)',
+          id,
+          JSON.stringify(details),
+        ),
+      );
+    }
+    await env.DB.batch(statements);
     const ticketEmailed = verifyEmail && !spamReason
       ? await emailInquiryTicket(env, query, record.email, id, record.division)
       : undefined;

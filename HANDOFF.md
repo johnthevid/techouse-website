@@ -1,5 +1,15 @@
 # Current handoff
 
+## 7 December 2026 security review
+
+Patched the Worker script policy and JSON media-type validation. See the [security report](deliverables/Techouse_Security_Review_2026-12-07.md) for scope, verification and remaining exposure. Approved for main. Cloudflare release awaits deployment verification.
+
+## 7 December 2026 system review
+
+- Reviewed GitHub main from `e88a10d` and fixed partial inquiry records and stale asset cache headers. See [the system review report](deliverables/Techouse_System_Review_2026-12-07.md).
+- All 67 tests passed with Node 24 and headless Google Chrome. Wrangler 4.157.0 built the Worker successfully in dry-run mode.
+- Cloudflare release is pending. The deploy attempt requires a Cloudflare credential, and this environment blocks the Cloudflare API and hosted site addresses. No production migration or data change was performed.
+
 ## December 2026 mobile and security audit
 
 Audited the public site and back office at 320, 360, 375, 390, 414 and 430 pixel phone sizes and reviewed the server for common AI-built-site flaws. Deployed by the user from main on 7 December 2026 with Wrangler 4.157.0: Worker version `ae9b567c-33fe-425d-8eb8-5d37ca74c66b`, D1 database `a80c2356-7076-4684-b6f4-dcd65a77ebfe`, no database migration. Hosted phone checks after release are not yet recorded.
