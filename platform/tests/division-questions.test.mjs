@@ -525,3 +525,30 @@ test('division pages: own call to action in the header and section bar; menu on 
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
   assert.deepEqual(errors, []);
 });
+
+test('prefab shows the supplier imagery and keeps the interactive module on desktop and mobile', async (t) => {
+  const f = await fixture(t);
+  const { page, errors } = await open(t, f);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(f.env.APP_ORIGIN + '/#/divisions/prefabrication');
+  const hero = page.locator('.prefab-cover-image img');
+  await hero.evaluate((img) => img.decode());
+  const canvas = page.locator('[data-module-3d] canvas');
+  await canvas.waitFor();
+  const stack = page.getByRole('button', { name: 'Stack to 3 storeys' });
+  await stack.click();
+  assert.equal(await page.locator('[data-m3d-stack]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('.prefab-module-specs dt').count(), 8);
+  assert.match(await page.locator('.prefab-supplier-figure figcaption').textContent(), /Supplier examples/);
+  await page.locator('.prefab-supplier-figure img').evaluate((img) => {
+    img.loading = 'eager';
+    return img.decode();
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  await page.locator('[data-m3d-stack]').click();
+  assert.equal(await page.locator('[data-m3d-stack]').getAttribute('aria-pressed'), 'false');
+  await page.getByRole('link', { name: 'Discuss your project' }).click();
+  await page.waitForURL('**#/inquiry?division=prefabrication');
+  assert.deepEqual(errors, []);
+});
