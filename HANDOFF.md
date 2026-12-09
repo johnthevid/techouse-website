@@ -1,5 +1,9 @@
 # Current handoff
 
+## Essential mobile footer
+
+The public mobile footer shows contact details, a native Social media disclosure and the Dexite.dev credit. Explore, the extra action links and build version are hidden at phone widths. Desktop and staff footer layouts retain their existing links and build details.
+
 ## Solar satellite view
 
 Solar inquiries can switch between Geoapify street maps and Google satellite imagery while placing a property pin when both browser keys are saved. Switching preserves the map centre. Google also enables the existing roof outline and satellite preview. Geoapify remains available if satellite loading fails. Live Google credentials and billing are unverified.
