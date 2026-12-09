@@ -950,3 +950,72 @@ body #header .nav-menu-desktop .nav-actions > :is(.header-call, .button, .menu-b
     padding: 18px;
   }
 }
+
+#site-nav > .division-menu-branch {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  #site-nav.open > .nav-division-directory {
+    display: none;
+  }
+  #site-nav.open > .division-menu-branch {
+    display: block;
+    color: #173b30;
+  }
+}
+
+#site-nav.open > .division-menu-branch summary,
+.mh-menu-list > .division-menu-branch summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+#site-nav .division-menu-branch summary::-webkit-details-marker,
+.mh-menu-list .division-menu-branch summary::-webkit-details-marker {
+  display: none;
+}
+
+.mh-menu-list > .division-menu-branch {
+  display: block;
+  padding-block: 8px;
+}
+
+#site-nav .division-menu-branch summary {
+  padding: 0 14px;
+  font-weight: 600;
+}
+
+.division-menu-branch[open] summary > svg {
+  transform: rotate(180deg);
+}
+
+.division-menu-branch ul {
+  margin: 2px 0 6px;
+  padding: 0 0 0 12px;
+  list-style: none;
+}
+
+.division-menu-branch li > a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding-inline: 12px;
+  color: inherit;
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-decoration: none;
+}
+
+.division-menu-branch li > a:is(:hover, :focus-visible, [aria-current='page']) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

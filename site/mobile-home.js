@@ -66,8 +66,8 @@ window.TechouseMobileHome = (() => {
     return `<div class="mh-bar" data-mobile-home-bar><a class="mh-bar-call" href="${window.TechouseContent.contact().tel}">${window.TechouseIcons.icon('call')}Call us</a><a class="mh-bar-quote" href="#/inquiry">Get a quote ${arrow}</a></div>`;
   }
 
-  function menuMarkup(arrow) {
-    return `<div class="mh-menu" id="mh-menu" aria-hidden="true" inert><nav class="mh-menu-list" aria-label="Main navigation"><a href="#/divisions">Our divisions ${arrow}</a><a href="#/about">About Techouse ${arrow}</a><a href="#/updates">News ${arrow}</a><a class="mh-menu-partner" href="#/partnership"><span>Be a partner<small>Earn 5% referring solar clients</small></span>${arrow}</a></nav><div class="mh-menu-foot"><a class="mh-menu-cta" href="#/inquiry">Start a project ${arrow}</a><a href="mailto:${esc(window.TechouseContent.contact().email)}">${esc(window.TechouseContent.contact().email)}</a><a href="${window.TechouseContent.contact().tel}">${esc(window.TechouseContent.contact().phone)}</a></div></div>`;
+  function menuMarkup(arrow, items) {
+    return `<div class="mh-menu" id="mh-menu" aria-hidden="true" inert><nav class="mh-menu-list" aria-label="Main navigation">${window.TechouseDivisions.navigationDisclosure(items)}<a href="#/about">About Techouse ${arrow}</a><a href="#/updates">News ${arrow}</a><a class="mh-menu-partner" href="#/partnership"><span>Be a partner<small>Earn 5% referring solar clients</small></span>${arrow}</a></nav><div class="mh-menu-foot"><a class="mh-menu-cta" href="#/inquiry">Start a project ${arrow}</a><a href="mailto:${esc(window.TechouseContent.contact().email)}">${esc(window.TechouseContent.contact().email)}</a><a href="${window.TechouseContent.contact().tel}">${esc(window.TechouseContent.contact().phone)}</a></div></div>`;
   }
 
   function mount(host, restoreIndex) {
@@ -260,7 +260,7 @@ window.TechouseMobileHome = (() => {
       menuButton.innerHTML =
         '<span class="mh-bars" aria-hidden="true"><i></i><i></i><i></i></span>';
       actions.append(menuButton);
-      document.body.insertAdjacentHTML('beforeend', menuMarkup(arrow));
+      document.body.insertAdjacentHTML('beforeend', menuMarkup(arrow, items));
       menu = document.querySelector('#mh-menu');
       const setMenu = (open) => {
         if (open && scrollY > 0) {
@@ -283,7 +283,7 @@ window.TechouseMobileHome = (() => {
         menu.setAttribute('aria-hidden', String(!open));
         menuButton.setAttribute('aria-expanded', String(open));
         menuButton.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-        if (open) menu.querySelector('a')?.focus({ preventScroll: true });
+        if (open) menu.querySelector('summary')?.focus({ preventScroll: true });
       };
       menuButton.addEventListener(
         'click',
