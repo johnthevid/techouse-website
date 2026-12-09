@@ -188,6 +188,12 @@ window.TechouseDivisions = (() => {
       ['projects', 'Projects'],
       ['prefab-delivery', 'Delivery'],
     ])}<div class="division-wrap construction-content prefab-content">
+    <div class="prefab-story-controls" aria-label="Prefab story navigation">
+      <div><p>Swipe left or right</p><p data-prefab-progress aria-live="polite">1 of 4 · Module</p></div>
+      <button type="button" data-prefab-previous aria-label="Previous chapter" aria-controls="prefab-story" disabled>←</button>
+      <button type="button" data-prefab-next aria-label="Next chapter" aria-controls="prefab-story">→</button>
+    </div>
+    <div class="prefab-story-track" id="prefab-story">
     <section id="prefab-specs" class="division-section">
       <div class="section-heading"><h2>Explore the standard module</h2><p>See how one concrete room is sized and how modules can stack.</p></div>
       <div class="prefab-module-layout">
@@ -219,7 +225,15 @@ window.TechouseDivisions = (() => {
           <a class="button" href="#/inquiry?division=prefabrication">Discuss your project ${arrowIcon()}</a>
         </div>
       </div>
-    </section>${projectsSection()}${faq('prefab-delivery', 'Getting modules<br>to your site.', [
+    </section>
+    <section id="prefab-discuss" class="division-section prefab-story-end">
+      <div class="section-heading">
+        <h2>Discuss your prefab project</h2>
+        <p>Tell us what you’re planning and where you’d like to build. We’ll help you explore what fits your site.</p>
+      </div>
+      <a class="button" href="#/inquiry?division=prefabrication">Discuss your project ${arrowIcon()}</a>
+    </section>
+    </div>${projectsSection()}${faq('prefab-delivery', 'Getting modules<br>to your site.', [
       [
         'How are modules delivered?',
         'Each module weighs about 25 tonnes, similar to a fully loaded 20-foot container. It travels by truck and is set in place by a large crane, so the site needs room for both.',
@@ -512,10 +526,49 @@ window.TechouseDivisions = (() => {
     addEventListener('scroll', ctaWatch, { passive: true });
     ctaWatch();
   }
+  function mountPrefabStory() {
+    const track = document.getElementById('prefab-story');
+    if (!track) return;
+    const slides = [...track.children];
+    const labels = ['Module', 'How it’s made', 'Applications', 'Your project'];
+    const previous = document.querySelector('[data-prefab-previous]');
+    const next = document.querySelector('[data-prefab-next]');
+    const progress = document.querySelector('[data-prefab-progress]');
+    const mobile = matchMedia('(max-width: 600px)');
+    const current = () => Math.round(track.scrollLeft / (track.clientWidth || 1));
+    function update() {
+      const active = Math.max(0, Math.min(current(), slides.length - 1));
+      const message = `${active + 1} of ${slides.length} · ${labels[active]}`;
+      if (progress.textContent !== message) progress.textContent = message;
+      previous.disabled = active === 0;
+      next.disabled = active === slides.length - 1;
+      slides.forEach((slide, index) => {
+        slide.inert = mobile.matches && index !== active;
+      });
+    }
+    function go(direction) {
+      track.scrollTo({
+        left: (current() + direction) * track.clientWidth,
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      });
+    }
+    previous.addEventListener('click', () => go(-1));
+    next.addEventListener('click', () => go(1));
+    track.addEventListener('scroll', update, { passive: true });
+    const observer = new ResizeObserver(() => {
+      if (track.isConnected) update();
+      else observer.disconnect();
+    });
+    // Watching the track also handles desktop/mobile changes while the page is open.
+    observer.observe(track);
+    update();
+  }
+
   function mount() {
     window.TechouseSolar?.mount();
     revealBlocks();
     mountBarCta();
+    mountPrefabStory();
     document.querySelectorAll('[data-scroll]').forEach((a) =>
       a.addEventListener('click', (e) => {
         e.preventDefault();
@@ -531,6 +584,15 @@ window.TechouseDivisions = (() => {
         requestAnimationFrame(() => {
           const destination =
             target.id === 'solar-technical' ? target.querySelector('#products') : target;
+          const story = destination?.parentElement;
+          if (story?.id === 'prefab-story' && matchMedia('(max-width: 600px)').matches) {
+            story.scrollLeft = [...story.children].indexOf(destination) * story.clientWidth;
+            story.previousElementSibling.scrollIntoView({
+              behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+              block: 'start',
+            });
+            return;
+          }
           destination?.scrollIntoView({
             behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
             block: 'start',
@@ -1121,5 +1183,17 @@ window.TechouseDivisions = (() => {
       actionTransition = false;
     }
   });
-  return { CTA, page, enter, mount, preservePreviousPage, clearPreviousPage };
+  function navigationDisclosure(items, currentPath = '') {
+    const escape = (text) => String(text).replace(/[&<>"]/g, (character) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[character],
+    );
+    const links = items.map(({ id, short, label }) => {
+      const path = '/divisions/' + encodeURIComponent(id);
+      const current = currentPath === path ? ' aria-current="page"' : '';
+      const closed = window.TechouseContent?.isClosed?.(id) ? ' aria-disabled="true"' : '';
+      return `<li><a href="#${path}"${current}${closed}>${escape(short || label)}</a></li>`;
+    }).join('');
+    return `<details class="division-menu-branch"><summary>Our divisions ${window.TechouseIcons.icon('expand_more')}</summary><ul>${links}<li><a href="#/divisions"${currentPath === '/divisions' ? ' aria-current="page"' : ''}>View all divisions ${arrowIcon()}</a></li></ul></details>`;
+  }
+  return { CTA, page, enter, mount, preservePreviousPage, clearPreviousPage, navigationDisclosure };
 })();

@@ -424,7 +424,6 @@
   html.mh-menu-open,
   html.mh-menu-open body {
     overflow: hidden;
-    touch-action: none;
   }
   .landing .mh-menu {
     display: flex;
@@ -434,6 +433,8 @@
     z-index: 29;
     inset: 0;
     padding: 100px 20px calc(24px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background: rgba(8, 24, 20, 0.78);
     -webkit-backdrop-filter: blur(26px) saturate(1.1);
     backdrop-filter: blur(26px) saturate(1.1);

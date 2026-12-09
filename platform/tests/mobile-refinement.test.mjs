@@ -127,6 +127,12 @@ test('Compact touch homepage keeps one focused story and landscape calculator re
           .then((t) => t.map((x) => x.split('\n')[0].trim())),
         ['Our divisions', 'About Techouse', 'News', 'Be a partner'],
       );
+      const divisionMenu = page.locator('.mh-menu .division-menu-branch');
+      assert.equal(await divisionMenu.getByRole('link').count(), 0);
+      await divisionMenu.locator('summary').press('Enter');
+      assert.equal(await divisionMenu.getByRole('link').count(), 6);
+      assert.equal(await divisionMenu.getByRole('link', { name: 'Construction' }).getAttribute('href'), '#/divisions/construction');
+      assert.equal(await divisionMenu.getByRole('link', { name: 'View all divisions' }).getAttribute('href'), '#/divisions');
       await page.keyboard.press('Escape');
       await page.locator('.mh-pick button[data-index="0"]').click();
       await page.waitForFunction(() =>

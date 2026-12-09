@@ -1,5 +1,13 @@
 # Current handoff
 
+## Mobile Prefab story
+
+On phones, the Prefab module, manufacturing steps, applications and inquiry link form a horizontal swipe story with previous and next buttons. The 3D model and all eight specifications remain available on the first chapter. Desktop retains its section layout, and Projects and Delivery remain below the story.
+
+## Mobile division shortcuts
+
+The public mobile menus open an Our divisions disclosure with direct project-division links and a View all divisions link. The directory remains available as an overview, and the wider header menu keeps its current link.
+
 ## Solar portfolio card
 
 The Our Divisions solar portfolio card uses a centered solar icon in the illustration area and keeps its project link. Satellite roof outlining is already deployed and requires a working production Google Maps browser key.
