@@ -1,5 +1,9 @@
 # Current handoff
 
+## Solar portfolio card
+
+The Our Divisions solar portfolio card uses a centered solar icon in the illustration area and keeps its project link. Satellite roof outlining is already deployed and requires a working production Google Maps browser key.
+
 ## Essential mobile footer
 
 The public mobile footer shows contact details, a native Social media disclosure and the Dexite.dev credit. Explore, the extra action links and build version are hidden at phone widths. Desktop and staff footer layouts retain their existing links and build details.

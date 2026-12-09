@@ -2117,25 +2117,23 @@ html[data-office-theme='dark'] body.office-page :is(.status, .pill, .preview-dra
 }
 .directory-projects-intro {
   aspect-ratio: 3 / 2;
-  padding: 28px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  display: grid;
+  place-items: center;
   background: #2c4d3a;
 }
-.directory-projects-intro .eyebrow {
-  color: #d9c89b;
-  font-size: 13px;
-}
 .directory-projects-intro > svg {
-  width: 42px;
-  height: 42px;
+  width: 54px;
+  height: 54px;
   color: #d9c89b;
 }
-.directory-projects-caption {
-  font-size: clamp(24px, 2.4vw, 34px);
-  line-height: 1.2;
-  letter-spacing: -0.025em;
+@media (max-width: 600px) {
+  .directory-projects-intro {
+    aspect-ratio: auto;
+  }
+  .directory-projects-intro > svg {
+    width: 34px;
+    height: 34px;
+  }
 }
 .directory-projects .directory-copy p {
   color: #ccd7c9;
