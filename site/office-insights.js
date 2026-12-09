@@ -792,7 +792,7 @@ window.TechouseInsights = (() => {
       .toLowerCase()
       .replace(/\s+/g, '-')
       .replace(/[^a-z0-9_.-]/g, '');
-    const url = new URL(location.origin + '/');
+    const url = new URL('/', window.TechouseAdmin?.publicOrigin || location.origin);
     url.searchParams.set('utm_source', f.source.value);
     url.searchParams.set('utm_medium', f.medium.value);
     if (slug) url.searchParams.set('utm_campaign', slug);
