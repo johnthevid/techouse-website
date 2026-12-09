@@ -505,6 +505,26 @@ async function route(request, env, context) {
     if (/^\/(?:admin|office|staff)(?:\.html)?(?:\/|$)|^\/api\/(?:admin|auth)(?:\/|$)/i.test(decodedPath))
       return json({ error: 'Not found.' }, 404, { 'Cache-Control': 'no-store' });
   }
+  const officialOrigin = 'https://techouseph.com';
+  const officialSite = env.APP_ORIGIN === officialOrigin;
+  const onOfficialSite = officialSite && url.origin === officialOrigin;
+  if (officialSite && read && url.hostname === 'www.techouseph.com') {
+    const canonical = new URL(officialOrigin);
+    canonical.pathname = path === '/index.html' ? '/' : path;
+    canonical.search = url.search;
+    return Response.redirect(canonical, 301);
+  }
+  if (onOfficialSite && read && path === '/robots.txt') {
+    return new Response(request.method === 'HEAD' ? null : `User-agent: *\nAllow: /\nSitemap: ${officialOrigin}/sitemap.xml\n`, {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    });
+  }
+  if (onOfficialSite && read && path === '/sitemap.xml') {
+    return new Response(request.method === 'HEAD' ? null :
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${officialOrigin}/</loc></url></urlset>\n`, {
+      headers: { 'Content-Type': 'application/xml; charset=utf-8' },
+    });
+  }
   if (onOffice && read && (path === '/' || path === '/index.html'))
     return Response.redirect(new URL('/admin', url), 302);
   if (request.method === 'OPTIONS') return new Response(null, { status: 405 });
@@ -1232,10 +1252,17 @@ async function route(request, env, context) {
       '<script src="icons.js',
       '<script src="/platform-mode.js"></script><script src="/api/bootstrap.js"></script><script src="icons.js',
     );
-    if (asset.ok && url.origin === 'https://techouseph.com' && url.origin === env.APP_ORIGIN) {
+    if (asset.ok && onOfficialSite) {
       html = html.replace(
         '<meta name="robots" content="noindex,nofollow,noarchive" />',
-        '<link rel="canonical" href="https://techouseph.com/" />',
+        `<link rel="canonical" href="${officialOrigin}/" />
+    <script type="application/ld+json">${JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'Techouse PH',
+      alternateName: 'Techouse Construction',
+      url: officialOrigin + '/',
+    })}</script>`,
       );
     }
     return new Response(html, { status: asset.status, headers: asset.headers });

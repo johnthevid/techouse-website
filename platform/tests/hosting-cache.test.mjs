@@ -65,6 +65,15 @@ test('Only the official Techouse homepage is indexable', async (t) => {
   const official = await read('https://techouseph.com/');
   assert.match(official, /rel="canonical" href="https:\/\/techouseph\.com\/"/);
   assert.doesNotMatch(official, /name="robots" content="noindex/);
+  assert.match(official, /"name":"Techouse PH"/);
+  assert.match(official, /rel="icon" href="assets\/techouse-construction-favicon\.svg"/);
+  assert.match(await read('https://techouseph.com/assets/techouse-construction-favicon.svg'), /<svg/);
+  assert.match(await read('https://techouseph.com/robots.txt'), /Sitemap: https:\/\/techouseph\.com\/sitemap\.xml/);
+  assert.match(await read('https://techouseph.com/sitemap.xml'), /<loc>https:\/\/techouseph\.com\/<\/loc>/);
+  const redirect = await hostedWorker.fetch(new Request('https://www.techouseph.com/?source=search'), env);
+  assert.equal(redirect.status, 301);
+  assert.equal(redirect.headers.get('Location'), 'https://techouseph.com/?source=search');
+
   assert.match(await read('https://techouse.johndavidceasar.workers.dev/'), /noindex,nofollow/);
   assert.match(await read('https://techouseph.com/admin'), /noindex,nofollow/);
 });

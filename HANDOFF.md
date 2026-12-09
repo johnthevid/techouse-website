@@ -1,5 +1,9 @@
 # Current handoff
 
+## Google search appearance
+
+The official homepage publishes Techouse PH site-name markup, a stable icon-only favicon URL, an updated description, robots.txt and an apex sitemap. The Worker redirects the www hostname to the apex when the request reaches it. Confirm the live www DNS and Cloudflare redirect and request recrawling of the apex homepage in Google Search Console. Google controls when the result and favicon refresh.
+
 ## Inquiry retries after verification
 
 The current inquiry form retains verification for the same address when submission fails validation, up to the existing 30-minute lifetime. Success or rejected verification clears it. The server still requires a single-use proof and now accepts valid coarse GPS accuracy above 10 km. No migration. Live reproduction of the original pin payload is unverified.
