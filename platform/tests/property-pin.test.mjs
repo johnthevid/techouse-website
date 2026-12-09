@@ -217,7 +217,7 @@ test('property pin: pin on the map, outline the roof and send it with a solar in
   await f.login();
   const snapshot = await f.request('/api/admin/content');
   const body = structuredClone(snapshot.value.content);
-  body.settings = { googleMapsKey: KEY };
+  body.settings = { googleMapsKey: KEY, geoapifyKey: 'test-geoapify-key-12345' };
   assert.equal(
     (
       await f.request('/api/admin/content', 'PUT', {
@@ -242,6 +242,10 @@ test('property pin: pin on the map, outline the roof and send it with a solar in
   await page.route('**/*', async (route) => {
     const req = route.request();
     const url = new URL(req.url());
+    if (url.host === 'maps.geoapify.com') return route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#6f7d4c"/></svg>',
+    });
     if (url.host === 'maps.googleapis.com' && url.pathname === '/maps/api/js')
       return route.fulfill({ contentType: 'text/javascript', body: fakeMaps });
     if (url.host === 'maps.googleapis.com' && url.pathname === '/maps/api/staticmap') {
@@ -285,7 +289,15 @@ test('property pin: pin on the map, outline the roof and send it with a solar in
 
   // Move the pin on the map; the pin stays centred while the map moves.
   await page.locator('.pin-status [data-pin-map]').click();
+  await page.waitForSelector('.pin-sheet.is-street[open]');
+  await page.getByRole('button', { name: 'Satellite view' }).click();
   await page.waitForSelector('.pin-sheet[open] [data-fake-map="hybrid"]');
+  await page.evaluate(() => window.__fakeMap.setCenter({ lat: 14.07321, lng: 120.63456 }));
+  await page.getByRole('button', { name: 'Street view' }).click();
+  await page.waitForSelector('.pin-sheet.is-street[open]');
+  await page.getByRole('button', { name: 'Satellite view' }).click();
+  await page.waitForSelector('.pin-sheet[open] [data-fake-map="hybrid"]');
+  assert.match(await page.locator('[data-pin-coords]').textContent(), /14\.07321° N, 120\.63456° E/);
   await page.evaluate(() => window.__fakeMap.setCenter({ lat: 14.07202, lng: 120.63297 }));
   assert.match(
     await page.locator('[data-pin-coords]').textContent(),
@@ -346,6 +358,7 @@ test('property pin: pin on the map, outline the roof and send it with a solar in
   // Save the street-map key and verify the real Leaflet flow with fixture tiles.
   const street = await f.request('/api/admin/content');
   const geoapifyKey = 'a'.repeat(32);
+  delete street.value.content.settings.googleMapsKey;
   street.value.content.settings.geoapifyKey = geoapifyKey;
   assert.equal(
     (

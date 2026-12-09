@@ -1,5 +1,9 @@
 # Current handoff
 
+## Solar satellite view
+
+Solar inquiries can switch between Geoapify street maps and Google satellite imagery while placing a property pin when both browser keys are saved. Switching preserves the map centre. Google also enables the existing roof outline and satellite preview. Geoapify remains available if satellite loading fails. Live Google credentials and billing are unverified.
+
 ## Compact mobile division layouts
 
 Division header call, quote, and menu controls share a 44-pixel height. The mobile directory uses image-and-copy rows. Construction and Elevators use shorter photo covers, tighter section spacing, and more compact cards while keeping their menus and planner controls.
