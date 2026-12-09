@@ -92,7 +92,8 @@ window.TechousePropertyPin = (() => {
   }
 
   // GOOGLE MAPS: one script, loaded on first use with the Places and geometry libraries.
-  function loadMaps() {
+  function loadMaps(onAuthFailure) {
+    window.gm_authFailure = onAuthFailure;
     if (window.google?.maps?.Map) return Promise.resolve(window.google.maps);
     if (!key()) return Promise.reject(new Error('No Google Maps key'));
     mapsReady ||= new Promise((resolve, reject) => {
@@ -102,14 +103,6 @@ window.TechousePropertyPin = (() => {
         clearTimeout(timer);
         delete window[callback];
         resolve(window.google.maps);
-      };
-      // Google calls this when the key is rejected (wrong address, API not enabled, billing).
-      window.gm_authFailure = () => {
-        mapsFailed = true;
-        closeSheet();
-        render(
-          'The map is not available right now. Use your location instead, or describe the address in the form.',
-        );
       };
       const script = document.createElement('script');
       script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key())}&libraries=places,geometry&callback=${callback}&loading=async&v=weekly&region=PH&language=en`;
@@ -127,7 +120,7 @@ window.TechousePropertyPin = (() => {
   // CARD IN THE FORM
   function render(message = '') {
     if (!host) return;
-    const hasSatellite = !!key() && !mapsFailed && !geoapifyKey();
+    const hasSatellite = !!key() && !mapsFailed;
     const hasMap = !!geoapifyKey() || hasSatellite;
     const note = message ? `<p class="pin-message" role="status">${esc(message)}</p>` : '';
     const privacy =
@@ -224,15 +217,38 @@ window.TechousePropertyPin = (() => {
     return { centre: MANILA, zoom: 12 };
   }
 
-  async function openSheet(mode) {
-    const streetKey = mode === 'pin' ? geoapifyKey() : '';
-    const opener = document.activeElement;
-    sheet?.remove();
+  async function openSheet(mode, {
+    view = geoapifyKey() ? 'street' : 'satellite',
+    position,
+    opener = document.activeElement,
+    message,
+  } = {}) {
+    const streetKey = mode === 'pin' && view === 'street' ? geoapifyKey() : '';
+    if (sheet?.open) sheet.close();
     sheet = document.createElement('dialog');
     sheet.className = `pin-sheet is-${mode}`;
     sheet.setAttribute('aria-labelledby', 'pin-sheet-title');
     sheet.innerHTML = `<div class="pin-map" aria-label="Satellite map"></div>${mode === 'pin' ? `<div class="pin-centre" aria-hidden="true"><svg viewBox="-16 -44 32 48"><ellipse cx="0" cy="2" rx="7" ry="3" opacity=".3"/><path d="M0 0C-4-8-14-14-14-26a14 14 0 1 1 28 0C14-14 4-8 0 0Z"/><circle cx="0" cy="-26" r="5"/></svg></div>` : ''}<div class="pin-sheet-top"><div class="pin-sheet-title"><button type="button" class="pin-icon-button" data-pin-close aria-label="Close map">${icon('arrow_back')}</button><h2 id="pin-sheet-title">${mode === 'pin' ? 'Pin your roof' : 'Outline your roof'}</h2></div>${mode === 'pin' ? '<div class="pin-search" data-pin-search></div>' : '<p class="pin-sheet-hint">Tap each corner of the roof. Drag a corner to adjust it.</p>'}</div>${mode === 'outline' ? '<p class="pin-chip" role="status" aria-live="polite" data-pin-chip></p>' : `<button type="button" class="pin-fab" data-pin-here aria-label="Go to my location">${icon('my_location')}</button>`}<div class="pin-sheet-bottom">${mode === 'pin' ? `<p>Move the map until the pin sits on your roof</p><small data-pin-coords>Loading the map…</small><button type="button" class="pin-primary" data-pin-confirm disabled>Confirm pin ${icon('check')}</button>` : `<p class="pin-sheet-hint">Press Done when the outline matches your roof.</p><div class="pin-tools"><button type="button" class="pin-secondary" data-pin-undo>${icon('undo')}Undo</button><button type="button" class="pin-secondary" data-pin-clear>Clear</button><button type="button" class="pin-primary" data-pin-done disabled>Done ${icon('check')}</button></div>`}</div>`;
     const dialog = sheet;
+    const canSwitch = mode === 'pin' && geoapifyKey() && key() && !mapsFailed;
+    if (canSwitch) {
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'pin-secondary pin-view-switch';
+      toggle.textContent = streetKey ? 'Satellite view' : 'Street view';
+      toggle.disabled = true;
+      dialog.querySelector('.pin-sheet-title').append(toggle);
+    }
+    const bindSwitch = (currentPosition) => {
+      const toggle = dialog.querySelector('.pin-view-switch');
+      if (!toggle) return;
+      toggle.disabled = false;
+      toggle.onclick = () => openSheet(mode, {
+        view: streetKey ? 'satellite' : 'street',
+        position: currentPosition(),
+        opener,
+      });
+    };
     if (streetKey) {
       dialog.classList.add('is-street');
       dialog.querySelector('.pin-map').setAttribute('aria-label', 'Street map');
@@ -242,9 +258,18 @@ window.TechousePropertyPin = (() => {
       dialog.querySelector('[data-pin-search]').innerHTML =
         '<small>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a></small>';
     }
-    document.body.append(sheet);
-    sheet.addEventListener('close', () => {
-      sheet.remove();
+    if (message) {
+      const note = document.createElement('p');
+      note.className = 'pin-sheet-hint';
+      note.setAttribute('role', 'status');
+      note.textContent = message;
+      dialog.querySelector('.pin-sheet-top').append(note);
+    }
+    document.body.append(dialog);
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      if (sheet !== dialog) return;
+      sheet = null;
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     });
     sheet.addEventListener('click', (e) => e.target.closest('[data-pin-close]') && closeSheet());
@@ -259,8 +284,11 @@ window.TechousePropertyPin = (() => {
       );
     if (streetKey) {
       try {
-        const [leaflet, { centre, zoom }] = await Promise.all([loadLeaflet(), startCentre()]);
-        if (dialog.open) streetPin(dialog, leaflet, centre, zoom, streetKey);
+        const [leaflet, { centre, zoom }] = await Promise.all([loadLeaflet(), position || startCentre()]);
+        if (dialog.open) {
+          const map = streetPin(dialog, leaflet, centre, zoom, streetKey);
+          bindSwitch(() => ({ centre: map.getCenter(), zoom: map.getZoom() }));
+        }
       } catch {
         if (dialog.open) {
           dialog.close();
@@ -269,20 +297,32 @@ window.TechousePropertyPin = (() => {
       }
       return;
     }
+    const mapUnavailable = () => {
+      mapsFailed = true;
+      if (!dialog.open) return;
+      dialog.close();
+      if (mode === 'pin' && geoapifyKey()) {
+        openSheet('pin', {
+          view: 'street',
+          position,
+          opener,
+          message: 'Satellite imagery could not load. You can still use the street map.',
+        });
+      } else {
+        render('The map could not load. Use your location instead, or enter the address.');
+      }
+    };
     let maps;
     try {
-      maps = await loadMaps();
+      maps = await loadMaps(mapUnavailable);
     } catch {
-      closeSheet();
-      mapsFailed = true;
-      render(
-        'The map could not load. Use your location instead, or describe the address in the form.',
-      );
+      mapUnavailable();
       return;
     }
-    if (!sheet.open) return;
-    const { centre, zoom } = await startCentre();
-    const map = new maps.Map(sheet.querySelector('.pin-map'), {
+    if (!dialog.open) return;
+    const { centre, zoom } = position || await startCentre();
+    if (!dialog.open) return;
+    const map = new maps.Map(dialog.querySelector('.pin-map'), {
       center: centre,
       zoom: mode === 'outline' ? 20 : zoom,
       mapTypeId: mode === 'outline' ? 'satellite' : 'hybrid',
@@ -294,8 +334,13 @@ window.TechousePropertyPin = (() => {
       clickableIcons: false,
       draggableCursor: mode === 'outline' ? 'crosshair' : undefined,
     });
-    if (mode === 'pin') pinMode(maps, map);
-    else outlineMode(maps, map);
+    if (mode === 'pin') {
+      pinMode(maps, map);
+      bindSwitch(() => {
+        const centre = map.getCenter();
+        return centre ? { centre: { lat: centre.lat(), lng: centre.lng() }, zoom: map.getZoom() } : position;
+      });
+    } else outlineMode(maps, map);
   }
 
   function streetPin(dialog, leaflet, centre, zoom, streetKey) {
@@ -349,6 +394,7 @@ window.TechousePropertyPin = (() => {
       host.querySelector('[data-pin-map]')?.focus({ preventScroll: true });
     };
     update();
+    return map;
   }
 
   function pinMode(maps, map) {

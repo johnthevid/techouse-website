@@ -459,3 +459,9 @@
 .pin-sheet.is-street .pin-centre {
   top: calc(50% + 4px);
 }
+
+.pin-sheet-title .pin-view-switch {
+  margin-inline-start: auto;
+  min-height: 44px;
+  white-space: nowrap;
+}
