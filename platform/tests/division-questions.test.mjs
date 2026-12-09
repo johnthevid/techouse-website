@@ -532,6 +532,7 @@ test('prefab shows the supplier imagery and keeps the interactive module on desk
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(f.env.APP_ORIGIN + '/#/divisions/prefabrication');
   const hero = page.locator('.prefab-cover-image img');
+  assert.match(await hero.getAttribute('src'), /prefab-homes\.webp$/);
   await hero.evaluate((img) => img.decode());
   const canvas = page.locator('[data-module-3d] canvas');
   await canvas.waitFor();
@@ -539,7 +540,7 @@ test('prefab shows the supplier imagery and keeps the interactive module on desk
   await stack.click();
   assert.equal(await page.locator('[data-m3d-stack]').getAttribute('aria-pressed'), 'true');
   assert.equal(await page.locator('.prefab-module-specs dt').count(), 8);
-  assert.match(await page.locator('.prefab-supplier-figure figcaption').textContent(), /Supplier examples/);
+  assert.equal(await page.locator('.prefab-supplier-figure figcaption').count(), 0);
   await page.locator('.prefab-supplier-figure img').evaluate((img) => {
     img.loading = 'eager';
     return img.decode();
