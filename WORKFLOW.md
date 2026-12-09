@@ -23,10 +23,9 @@ On the other computer, fetch, switch to the same branch and pull the saved chang
 ## Releasing an update
 
 1. Test the update locally and review its changes and visual behavior.
-2. Obtain the user's approval to merge the update into `main`.
-3. Publish only after the user instructs a production release. GitHub automatic deployment is not configured.
-4. Deploy from `deployments/techouse-1.0/` using an authenticated, pinned Wrangler installation. Its custom build refreshes asset cache versions. Keep credentials outside the repository.
-5. Verify the live website, record the deployed Worker version and update HANDOFF.md and deployment records. Commit any generated asset-version changes and release records so GitHub reflects what was deployed.
+2. Push the completed update to `main` and `deploy/techouse` under the user's standing approval. Honor any request to hold an individual release. Preserve the production Wrangler configuration on the deploy branch.
+3. Cloudflare Workers Builds deploys `deploy/techouse` to the live Techouse domains. Verify that the build passes for the pushed commit. For a manual release, use authenticated, pinned Wrangler from `deployments/techouse-1.0/` with the production configuration. Keep credentials outside the repository.
+4. Verify the live behavior where access allows and record unresolved production checks in HANDOFF.md.
 
 ## Presentation demo
 
