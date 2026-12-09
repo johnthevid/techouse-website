@@ -825,3 +825,119 @@
     white-space: nowrap;
   }
 }
+
+/* Align the call, inquiry and menu controls on public division routes. */
+body #header .nav-menu-desktop .nav-actions {
+  align-items: center;
+  margin-inline-start: auto;
+}
+
+body #header .nav-menu-desktop .nav-actions > :is(.header-call, .button, .menu-button) {
+  box-sizing: border-box;
+  height: 44px;
+  min-height: 44px;
+  margin-block: 0;
+  padding-block: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 600px) {
+  .divisions-introduction {
+    gap: 12px;
+    padding-block: 22px 26px;
+  }
+  .divisions-introduction h1 {
+    font-size: clamp(32px, 9vw, 40px);
+  }
+  .divisions-introduction > p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .division-directory {
+    gap: 12px;
+    padding-bottom: 36px;
+  }
+  .division-directory .directory-card {
+    display: grid;
+    grid-template-columns: clamp(86px, 27vw, 132px) minmax(0, 1fr);
+  }
+  .division-directory .directory-image {
+    aspect-ratio: auto;
+  }
+  .division-directory .directory-image > span {
+    display: none;
+  }
+  .division-directory .directory-copy {
+    min-height: 0;
+    padding: 14px;
+  }
+  .division-directory .directory-copy h2 {
+    margin-bottom: 6px;
+    font-size: 20px;
+  }
+  .division-directory .directory-copy p {
+    margin-bottom: 12px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .division-directory .directory-link {
+    gap: 6px;
+    padding-top: 8px;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  :is([data-division-page='construction'], [data-division-page='elevators']) .division-cover {
+    height: auto;
+    min-height: 0;
+    padding-block: 100px 40px;
+  }
+  :is([data-division-page='construction'], [data-division-page='elevators']) .section-heading {
+    margin-bottom: 20px;
+  }
+  :is([data-division-page='construction'], [data-division-page='elevators']) .section-heading h2 {
+    margin: 0 0 10px;
+    font-size: clamp(28px, 7.2vw, 36px);
+  }
+  :is([data-division-page='construction'], [data-division-page='elevators']) .division-section {
+    padding-block: 34px;
+  }
+  [data-division-page='construction'] .construction-type {
+    min-height: 0;
+    padding: 18px;
+  }
+  [data-division-page='construction'] .construction-type h3 {
+    margin-block: 14px 8px;
+    font-size: 24px;
+  }
+  [data-division-page='construction'] .construction-type p {
+    margin-bottom: 0;
+  }
+  [data-division-page='construction'] .construction-type-action {
+    margin-top: 12px;
+    padding-top: 8px;
+  }
+  [data-division-page='construction'] .construction-brief {
+    gap: 16px;
+    padding: 22px;
+  }
+  [data-division-page='elevators'] .ev-plan > .ev-progress {
+    padding-block: 14px;
+  }
+  [data-division-page='elevators'] .ev-step {
+    padding: 16px 14px 20px;
+  }
+  [data-division-page='elevators'] .ev-service {
+    padding-block: 12px;
+  }
+  [data-division-page='elevators'] #elevator-range .ev-slide-visual {
+    height: 220px;
+    min-height: 220px;
+  }
+  [data-division-page='elevators'] .ev-slide-copy {
+    gap: 12px;
+    padding: 18px;
+  }
+}
