@@ -859,8 +859,8 @@ async function route(request, env, context) {
         await sendMail(
           connection,
           recipient,
-          'Techouse test inquiry digest',
-          `This is a test email. No inquiry record was created.\n${new URL('/office.html#/office/inquiries', env.OFFICE_ORIGIN || env.APP_ORIGIN)}`,
+          'Techouse Construction | Email delivery test',
+          `Techouse Construction sent this message to verify email delivery from the Back Office.\n\nNo inquiry was created and no action is required.\n\nOpen the Back Office\n${new URL('/office.html#/office/inquiries', env.OFFICE_ORIGIN || env.APP_ORIGIN)}`,
         );
       } catch (error) {
         console.warn('Techouse email test failed', {

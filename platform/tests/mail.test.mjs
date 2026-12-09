@@ -23,7 +23,7 @@ test('admin mail settings, test digest, daily deduplication and MFA-preserving p
   };
   assert.equal((await f.request('/api/admin/mail', 'PUT', settings)).status, 200);
   assert.equal((await f.request('/api/admin/mail/test', 'POST', {})).status, 200);
-  assert.equal(messages[0].subject, 'Techouse test inquiry digest');
+  assert.equal(messages[0].subject, 'Techouse Construction | Email delivery test');
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM inquiries').get().n, 0);
 
   const run = Date.UTC(2026, 11, 3, 4);
@@ -106,8 +106,8 @@ test('back office can select Brevo and send a transactional test email', async (
     assert.deepEqual(payload, {
       sender: { email: 'alerts@example.test' },
       to: [{ email: 'office@example.test' }],
-      subject: 'Techouse test inquiry digest',
-      textContent: `This is a test email. No inquiry record was created.\n${new URL('/office.html#/office/inquiries', f.env.APP_ORIGIN)}`,
+      subject: 'Techouse Construction | Email delivery test',
+      textContent: `Techouse Construction sent this message to verify email delivery from the Back Office.\n\nNo inquiry was created and no action is required.\n\nOpen the Back Office\n${new URL('/office.html#/office/inquiries', f.env.APP_ORIGIN)}`,
     });
     return new Response('{}', { status: 201 });
   });

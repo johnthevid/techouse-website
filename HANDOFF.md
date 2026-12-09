@@ -2,6 +2,8 @@
 
 ## Branded email
 
+The delivery test clearly identifies itself and the quote OTP puts the six-digit code on its own line. The inbox sender avatar is a separate mail-client feature. Use the icon-only Techouse mark for a mailbox profile or prepare a compliant BIMI asset after confirming sender-domain authentication. Live inbox verification is pending.
+
 Outgoing emails use the existing Techouse wordmark in HTML and retain their plain-text content. Back Office test-email failures log the provider, HTTP status when available, and a failure category. Direct Resend delivery was confirmed by the user. Cloudflare workerd rejected the prior fetch redirect mode before making an outbound request. The mail transport uses manual redirect handling and rejects non-success statuses. Back Office delivery still needs a live test after the release.
 
 ## Approved solar catalogue defaults

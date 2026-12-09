@@ -103,8 +103,8 @@ export async function inquiryEmailRoute(request, env, action, { query, rate, bod
     await sendMail(
       settings.connection,
       email,
-      'Your Techouse verification code',
-      `Your six-digit verification code is ${code}. It expires in 10 minutes. Ignore this email if you did not request a quote.`,
+      'Techouse Construction | Your quote verification code',
+      `Enter this code on the Techouse Construction quote form to verify your email address.\n\n${code}\n\nThis code expires in 10 minutes. If you did not request a quote, you can ignore this email.`,
     );
   } catch {
     await query(env, 'DELETE FROM inquiry_email_codes WHERE challenge=?', challenge).run();
