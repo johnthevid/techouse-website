@@ -515,6 +515,14 @@ test('division pages: own call to action in the header and section bar; menu on 
     await page.goto(f.env.APP_ORIGIN + '/#/divisions/' + id);
     await page.waitForSelector('.construction-subnav .division-subnav-cta', { state: 'attached' });
     const header = page.locator('#header .nav-actions a.button');
+    const actions = await page.locator('#header .nav-actions > :is(.header-call, .button, .menu-button)').evaluateAll(
+      (controls) => controls.map((control) => {
+        const rect = control.getBoundingClientRect();
+        return { top: rect.top, height: rect.height };
+      }).filter(({ height }) => height),
+    );
+    assert.equal(actions.length, 3);
+    assert.ok(actions.every(({ top, height }) => top === actions[0].top && height === 44));
     assert.match(await header.textContent(), new RegExp(label));
     assert.equal(await header.getAttribute('href'), '#/inquiry?division=' + id);
     const bar = page.locator('.construction-subnav .division-subnav-cta');
@@ -538,6 +546,16 @@ test('division pages: own call to action in the header and section bar; menu on 
   assert.equal(await page.locator('.division-subnav-links a').first().isVisible(), true);
   await page.keyboard.press('Escape');
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  for (const id of ['', '/construction', '/elevators']) {
+    await page.goto(f.env.APP_ORIGIN + '/#/divisions' + id);
+    await page.locator(id ? `[data-division-page="${id.slice(1)}"]` : '.division-directory').waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    if (!id) {
+      const image = await page.locator('.directory-image').first().boundingBox();
+      const copy = await page.locator('.directory-copy').first().boundingBox();
+      assert.ok(image.x < copy.x && image.y === copy.y, 'mobile directory image and copy share a row');
+    }
+  }
   assert.deepEqual(errors, []);
 });
 
