@@ -1,5 +1,9 @@
 # Current handoff
 
+## Campaign links
+
+The campaign builder uses the public origin supplied by the Worker, so tracked links copied from the office subdomain open the customer-facing site with their UTM fields and selected page.
+
 ## Mobile Prefab story
 
 On phones, the Prefab module, manufacturing steps, applications and inquiry link form a horizontal swipe story with a visible next-chapter edge and labelled previous and next controls. The 3D model and all eight specifications remain available on the first chapter. Desktop retains its section layout, and Projects and Delivery remain below the story.
