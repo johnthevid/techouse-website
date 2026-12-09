@@ -1995,3 +1995,87 @@ body.division-page #header .menu-button[aria-expanded='true'] {
     line-height: 1.6;
   }
 }
+
+/* Keep public reading and form widths steady on widescreen displays. */
+@media (min-width: 1600px) {
+  body:not(.office-page) {
+    --site-gutter: max(80px, calc((100vw - 1440px) / 2));
+  }
+  body.division-content-page:not(.office-page) {
+    --site-gutter: max(140px, calc((100vw - 1280px) / 2));
+  }
+  /* The full-bleed homepage panels and opening sequence use their own insets. */
+  .landing .division-landing {
+    --landing-gutter: clamp(28px, 5vw, 96px);
+  }
+  body.division-page:not(.office-page) .division-cover {
+    min-height: clamp(640px, 76svh, 780px);
+    padding-block: 112px 72px;
+  }
+  body.division-page:not(.office-page) .cover-copy {
+    padding-top: 0;
+  }
+  body.division-page:not(.office-page) .cover-copy h1 {
+    font-size: 5.25rem;
+    max-width: 900px;
+  }
+  body.division-page:not(.office-page) .cover-copy p {
+    font-size: 1.25rem;
+    max-width: 58ch;
+  }
+  body.division-page:not(.office-page) .section-heading h2 {
+    font-size: 3.5rem;
+  }
+  .division-landing .banner-title-row h2 {
+    font-size: 2.125rem;
+  }
+  .division-landing .is-open .banner-title-row h2 {
+    font-size: 3rem;
+  }
+  .division-landing .banner-description {
+    font-size: 1.0625rem;
+    max-width: 58ch;
+  }
+}
+
+@media (min-width: 901px) {
+  #header .nav-menu-desktop {
+    position: relative;
+  }
+  #header .nav-menu-desktop .menu-button {
+    display: inline-grid;
+    place-items: center;
+  }
+  #header .nav-menu-desktop #site-nav:not(.open) {
+    display: none;
+  }
+  body #header .nav-menu-desktop #site-nav.open {
+    position: absolute;
+    inset: calc(100% + 8px) 0 auto auto;
+    width: min(280px, calc(100vw - 48px));
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 8px;
+    background: #fffdf7;
+    border: 1px solid #cfd8ce;
+    box-shadow: 0 16px 36px #09201826;
+  }
+  body #header .nav-menu-desktop #site-nav.open > a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px 14px;
+    color: #173b30;
+    background: transparent;
+    text-shadow: none;
+  }
+  body #header .nav-menu-desktop #site-nav.open > a:is(.active, :hover, :focus-visible) {
+    color: #173b30;
+    background: #e5ede4;
+  }
+  body #header .nav-menu-desktop #site-nav.open > .mobile-inquiry {
+    display: none;
+  }
+}

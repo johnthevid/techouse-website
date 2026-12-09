@@ -18,7 +18,7 @@
     },
     {
       id: 'prefabrication',
-      href: 'assets/architecture.26e250a22279.jpg',
+      href: 'assets/prefab/prefab-homes.webp',
     },
     {
       id: 'development',

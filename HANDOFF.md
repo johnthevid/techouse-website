@@ -1,5 +1,9 @@
 # Current handoff
 
+## Widescreen public layout
+
+Starting at 1600 CSS pixels, the public layout limits general content to 1440 pixels and division content to 1280 pixels. Cover headings and section titles have a lower ceiling and cover heights are bounded. The opening homepage sequence and mobile widths retain the established behavior. Desktop division routes use a compact navigation menu with the main action beside it. The homepage Prefab banner and division directory use the approved hillside photo. Verified the homepage, Prefab, Solar, partnership, and inquiry at 390, 1440, 2560, 3072, and 3440 pixels in Chromium.
+
 ## Clearer prefab images
 
 The Prefab hero and gallery use cropped, non-generatively upscaled WebP versions of the supplied presentation images. The Applications caption was removed. Back Office hero overrides still take precedence.

@@ -303,7 +303,7 @@ window.TechouseContent = (() => {
     const defaultImages = {
       solar: 'solar.c391b72bc407.jpg',
       construction: 'construction.5154dbc7c67d.jpg',
-      prefabrication: 'architecture.26e250a22279.jpg',
+      prefabrication: 'prefab/prefab-homes.webp',
       development: 'development.c87084358595.jpg',
       elevators: 'Techouse Images/Elevator.b55adcb70afa.webp',
     };
