@@ -52,6 +52,12 @@ test('quote requests require single-use email verification and get a receipt', a
     ).status,
     403,
   );
+  const rejectedPin = await f.request('/api/inquiries', 'POST', {
+    ...quote,
+    emailProof,
+    site: { lat: 14.072, lng: 120.633, roof: [[14.072, 120.633]] },
+  }, { headers: { "cf-connecting-ip": "192.0.2.10" } });
+  assert.equal(rejectedPin.status, 400);
   const saved = await f.request('/api/inquiries', 'POST', { ...quote, emailProof });
   assert.equal(saved.status, 201);
   assert.equal(saved.value.ticketEmailed, true);

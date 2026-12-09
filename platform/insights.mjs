@@ -152,9 +152,9 @@ export function parseSite(input, fail) {
   const source = input.source === 'gps' ? 'gps' : 'map';
   let accuracy = null;
   if (input.accuracy !== undefined && input.accuracy !== null) {
-    if (typeof input.accuracy !== 'number' || !(input.accuracy >= 0 && input.accuracy <= 10000))
-      bad();
-    accuracy = Math.round(input.accuracy);
+    if (!Number.isFinite(input.accuracy) || input.accuracy < 0) bad();
+    // Devices may supply a coarse GPS fix. Keep its coordinates and uncertainty.
+    accuracy = Math.min(Math.round(input.accuracy), 20_000_000);
   }
   let roof = [];
   if (input.roof !== undefined && input.roof !== null) {

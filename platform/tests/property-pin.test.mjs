@@ -28,6 +28,8 @@ test('property pin: the server validates the pin and computes the roof area itse
     throw Object.assign(new Error(message), { status });
   };
   assert.equal(parseSite(undefined, fail), null);
+  const approximate = parseSite({ lat: 14.072, lng: 120.633, source: 'gps', accuracy: 15000 }, fail);
+  assert.equal(approximate.accuracy, 15000);
   const site = parseSite(
     { lat: 14.072, lng: 120.633, source: 'map', roof: ROOF, roofArea: 1 },
     fail,

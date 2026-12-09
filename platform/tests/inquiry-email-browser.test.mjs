@@ -26,9 +26,15 @@ test('Send inquiry opens verification and submits with the corrected email', asy
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   await page.clock.install();
+  let rejectFirstSubmission = true;
   await page.route('**/*', async (route) => {
     const request = route.request();
     if (!request.url().startsWith(env.APP_ORIGIN)) return route.abort();
+    if (rejectFirstSubmission && new URL(request.url()).pathname === '/api/inquiries' && request.method() === 'POST') {
+      rejectFirstSubmission = false;
+      await route.fulfill({ status: 400, json: { error: 'We could not read the property pin. Remove it and try again.' } });
+      return;
+    }
     const response = await worker.fetch(new Request(request.url(), {
       method: request.method(),
       headers: await request.allHeaders(),
@@ -67,7 +73,11 @@ test('Send inquiry opens verification and submits with the corrected email', asy
   const code = emails[2].text.match(/\b\d{6}\b/)[0];
   await dialog.getByLabel('Verification code').fill(code);
   await dialog.getByRole('button', { name: 'Verify and send inquiry' }).click();
+  await form.getByRole('alert').getByText(/could not read the property pin/).waitFor();
+  assert.equal(emails.length, 3);
+  await form.getByRole('button', { name: 'Send inquiry' }).click();
   await page.locator('.success').waitFor();
+  assert.equal(await dialog.count(), 0);
   assert.deepEqual(db.prepare('SELECT email, requirements FROM inquiries').all().map(row => ({ ...row })), [
     { email: 'customer@example.test', requirements: 'Please quote a small office renovation.' },
   ]);
