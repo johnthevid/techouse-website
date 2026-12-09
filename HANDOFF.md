@@ -1,5 +1,9 @@
 # Current handoff
 
+## Prefab division layout
+
+The Prefab division pairs the existing interactive 3D model with its specifications, adds a clearer production process and applications section, and uses two images from the supplied Zhongke deck. The deck examples are identified as supplier material. Back Office hero overrides take precedence over the new default.
+
 ## Readable inquiry emails
 
 The customer receipt uses a labeled summary and separate project requirements and follow-up sections. The daily staff digest highlights the count, Philippine reporting date, and a Back Office link. Both still send plain-text versions. The sender address, digest recipient, and schedule are unchanged. Live inbox rendering is unverified.

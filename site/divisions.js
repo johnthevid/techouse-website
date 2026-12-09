@@ -25,11 +25,11 @@ window.TechouseDivisions = (() => {
       target: 'construction-start',
     },
     prefabrication: {
-      title: 'Whole rooms,<br>cast in one piece.',
-      text: 'Why build brick by brick? Each module is a complete concrete room, made in a steel mould and stacked up to three storeys.',
+      title: 'Concrete modules.<br>Made for your site.',
+      text: 'Explore how reinforced-concrete rooms can be combined for homes, classrooms and multi-unit developments.',
       icon: 'home_work',
-      action: 'See how it’s made',
-      target: 'prefab-made',
+      action: 'Explore the 3D module',
+      target: 'prefab-specs',
     },
     elevators: {
       title: 'Going up?<br>Every floor, covered.',
@@ -167,24 +167,9 @@ window.TechouseDivisions = (() => {
 
   function prefabricationContent(d) {
     const uses = [
-      [
-        'home_work',
-        'Homes',
-        'Multi-storey homes.',
-        'Two or three storeys, with balconies and sliding doors.',
-      ],
-      [
-        'home',
-        'Schools & dormitories',
-        'Classrooms and dorm rooms.',
-        'About 23 m² of clear space, repeated floor after floor.',
-      ],
-      [
-        'storefront',
-        'Rentals & social housing',
-        'Apartments and rentals.',
-        'One module is roughly one housing unit.',
-      ],
+      ['Homes', 'Combine modules for different room layouts and add storeys where the site and design allow.'],
+      ['Schools and dormitories', 'Repeat a room layout across classrooms or dormitory blocks.'],
+      ['Rentals and housing developments', 'Group modules into repeatable units with shared access and circulation.'],
     ];
     const specs = [
       ['Module size', '7.2 × 3.6 × 3 m'],
@@ -197,33 +182,45 @@ window.TechouseDivisions = (() => {
       ['Shared corridor', 'About 2.5 m between facing modules'],
     ];
     return `${subnav('Prefabrication sections', [
+      ['prefab-specs', '3D module'],
       ['prefab-made', 'How it’s made'],
-      ['prefab-specs', 'Specifications'],
-      ['prefab-uses', 'Where it works'],
+      ['prefab-uses', 'Applications'],
       ['projects', 'Projects'],
       ['prefab-delivery', 'Delivery'],
-    ])}<div class="division-wrap construction-content">${steps(
+    ])}<div class="division-wrap construction-content prefab-content">
+    <section id="prefab-specs" class="division-section">
+      <div class="section-heading"><h2>Explore the standard module</h2><p>See how one concrete room is sized and how modules can stack.</p></div>
+      <div class="prefab-module-layout">
+        <figure class="module-3d" data-module-3d><figcaption><span>Drag to rotate the model.</span><button type="button" data-m3d-stack aria-pressed="false"><span>Stack to 3 storeys</span></button></figcaption></figure>
+        <div class="prefab-module-specs">
+          <h3>Module specifications</h3>
+          <dl class="division-specs">${specs.map(([term, value], i) => `<div${i < 4 ? ' class="is-key"' : ''}><dt>${term}</dt><dd>${value}</dd></div>`).join('')}</dl>
+          <p class="division-note">Single-storey modules can use thinner walls. Module lengths can be adjusted to suit lot setbacks.</p>
+        </div>
+      </div>
+    </section>${steps(
       'prefab-made',
-      'Cast in steel.<br>Finished smooth.',
-      'Every module is one complete room, made in one mould.',
+      'How the modules are made',
+      'From the steel mould to a concrete room ready to install.',
       [
-        [
-          'Moulded in one piece',
-          'Walls, posts and roof beam formed together, so every module matches.',
-        ],
-        ['Steam before the pour', 'Heated moulds drive out air bubbles. No pits, no plastering.'],
-        ['Cured for strength', 'Out of the mould in 12 hours, then cured for another 15 days.'],
+        ['Cast in one mould', 'The walls, posts and roof beam are formed together.'],
+        ['Finish the surfaces', 'The mould forms the room and produces a smooth finish.'],
+        ['Cure the concrete', 'The concrete continues to gain strength after demoulding.'],
       ],
-    )}<section id="prefab-specs" class="division-section"><div class="section-heading"><h2>The standard module.</h2><p>Sizes can be adjusted to suit your lot and layout.</p></div><figure class="module-3d" data-module-3d><figcaption><span>Standard module, drawn to scale. Drag to turn it.</span><button type="button" data-m3d-stack aria-pressed="false"><span>Stack to 3 storeys</span></button></figcaption></figure><dl class="division-specs">${specs.map(([t, v], i) => `<div${i < 4 ? ' class="is-key"' : ''}><dt>${t}</dt><dd>${v}</dd></div>`).join('')}</dl><p class="division-note">Single-storey modules can use thinner walls. Lengths can shorten, for example to 6 m, to fit lot setbacks.</p></section><section id="prefab-uses" class="division-section"><div class="section-heading"><h2>Where modules<br>work best.</h2><p>Anywhere you need the same good room, again and again.</p></div>${cards(
-      uses.map(([icon, label, title, text]) => ({
-        icon,
-        label,
-        title,
-        text,
-        href: '#/inquiry?division=prefabrication',
-        action: 'Discuss your project',
-      })),
-    )}</section>${projectsSection()}${faq('prefab-delivery', 'Getting modules<br>to your site.', [
+    )}
+    <section id="prefab-uses" class="division-section">
+      <div class="section-heading"><h2>What you can build with modules</h2></div>
+      <div class="prefab-applications-layout">
+        <figure class="prefab-supplier-figure">
+          <img src="assets/prefab/zhongke-applications.jpg" alt="Six examples of prefabricated buildings in landscaped, hillside and waterfront settings" loading="lazy" decoding="async">
+          <figcaption>Supplier examples from Zhongke’s prefab presentation.</figcaption>
+        </figure>
+        <div class="prefab-application-list">
+          ${uses.map(([title, description]) => `<section><h3>${title}</h3><p>${description}</p></section>`).join('')}
+          <a class="button" href="#/inquiry?division=prefabrication">Discuss your project ${arrowIcon()}</a>
+        </div>
+      </div>
+    </section>${projectsSection()}${faq('prefab-delivery', 'Getting modules<br>to your site.', [
       [
         'How are modules delivered?',
         'Each module weighs about 25 tonnes, similar to a fully loaded 20-foot container. It travels by truck and is set in place by a large crane, so the site needs room for both.',
@@ -249,7 +246,7 @@ window.TechouseDivisions = (() => {
   }
 
   function page(d, divisions, art, arrow) {
-    return `<article class="division-experience"><section class="division-cover">${window.TechouseContent?.snapshot().images[d.id] ? `<img src="${window.TechouseContent.imageURL(window.TechouseContent.snapshot().images[d.id])}" alt="${d.alt || d.short}" fetchpriority="high">` : d.image ? `<img src="assets/${d.image}" alt="${d.alt}" fetchpriority="high">` : art}<div class="cover-shade"></div><div class="cover-copy"><a href="#/" class="back-divisions">← All divisions</a>${d.id === 'solar' ? `<h1>Turn sunlight into<br>everyday savings.</h1><p>Looking at your electricity bill differently? Explore what solar could mean for your property.</p><a class="button" href="#solar-start" data-scroll="solar-start">${window.TechouseIcons.icon('solar_power')}Let’s find your solar savings </a>` : hero(d, arrow)}</div></section>${d.id === 'solar' ? `<nav class="division-subnav" aria-label="Solar sections"><a href="#products" data-scroll="products">Products</a><a href="#projects" data-scroll="projects">Past projects</a><a href="#estimator" data-scroll="estimator">Cost estimator ↗</a></nav><div class="division-wrap">${solar}</div>` : d.id === 'construction' ? constructionContent(d) : d.id === 'prefabrication' ? prefabricationContent(d) : d.id === 'elevators' ? elevatorContent(d) : d.id === 'development' ? developmentContent(d) : `<div class="division-wrap"><section class="division-section basic-division"><div><h2>${d.tagline}</h2><p>${d.description}</p><a class="text-link" href="#/inquiry?division=${d.id}">Start a conversation ${arrow}</a></div><div><span>Let’s start with the essentials</span><ul>${d.prompts.map((p, i) => `<li><small>0${i + 1}</small>${p}</li>`).join('')}</ul></div></section></div>${projectsSection()}`}<section class="division-next"><h2>What else are you building?</h2><div>${divisions
+    return `<article class="division-experience"><section class="division-cover">${window.TechouseContent?.snapshot().images[d.id] ? `<img src="${window.TechouseContent.imageURL(window.TechouseContent.snapshot().images[d.id])}" alt="${d.alt || d.short}" fetchpriority="high">` : d.id === 'prefabrication' ? `<div class="prefab-cover-image"><img src="assets/prefab/zhongke-homes.jpg" alt="Zhongke supplier example of white prefabricated homes clustered on a hillside" fetchpriority="high"></div>` : d.image ? `<img src="assets/${d.image}" alt="${d.alt}" fetchpriority="high">` : art}<div class="cover-shade"></div><div class="cover-copy"><a href="#/" class="back-divisions">← All divisions</a>${d.id === 'solar' ? `<h1>Turn sunlight into<br>everyday savings.</h1><p>Looking at your electricity bill differently? Explore what solar could mean for your property.</p><a class="button" href="#solar-start" data-scroll="solar-start">${window.TechouseIcons.icon('solar_power')}Let’s find your solar savings </a>` : hero(d, arrow)}</div></section>${d.id === 'solar' ? `<nav class="division-subnav" aria-label="Solar sections"><a href="#products" data-scroll="products">Products</a><a href="#projects" data-scroll="projects">Past projects</a><a href="#estimator" data-scroll="estimator">Cost estimator ↗</a></nav><div class="division-wrap">${solar}</div>` : d.id === 'construction' ? constructionContent(d) : d.id === 'prefabrication' ? prefabricationContent(d) : d.id === 'elevators' ? elevatorContent(d) : d.id === 'development' ? developmentContent(d) : `<div class="division-wrap"><section class="division-section basic-division"><div><h2>${d.tagline}</h2><p>${d.description}</p><a class="text-link" href="#/inquiry?division=${d.id}">Start a conversation ${arrow}</a></div><div><span>Let’s start with the essentials</span><ul>${d.prompts.map((p, i) => `<li><small>0${i + 1}</small>${p}</li>`).join('')}</ul></div></section></div>${projectsSection()}`}<section class="division-next"><h2>What else are you building?</h2><div>${divisions
       .filter((x) => x.id !== d.id)
       .map((x) => `<a href="#/divisions/${x.id}">${x.short} ${arrow}</a>`)
       .join(
