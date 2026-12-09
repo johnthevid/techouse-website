@@ -63,8 +63,8 @@ const divisions = [
     number: '03',
     short: 'Prefabrication',
     name: 'Prefabrication',
-    image: 'architecture.26e250a22279.jpg',
-    alt: 'Illustrative contemporary modular-style residence with geometric building volumes',
+    image: 'prefab/prefab-homes.webp',
+    alt: 'White prefabricated homes clustered on a hillside',
     tagline: 'Explore a different way to build.',
     description:
       'Discover the prefabricated building division and discuss the requirements for your next space.',
@@ -338,6 +338,7 @@ function renderHeader(path) {
     $('#header').innerHTML = window.TechouseBanner.header(brand, arrow, publishedPosts());
     return;
   }
+  const divisionNavigation = /^\/divisions(?:\/|$)/.test(path);
   const solarPage = /^\/divisions\/solar(?:\/|$)/.test(path);
   const divisionId = getDivision(path.split('/')[2])?.id;
   const partnerPage = path === '/partnership';
@@ -353,7 +354,7 @@ function renderHeader(path) {
       ? 'Request a quote'
       : window.TechouseDivisions?.CTA?.[divisionId] || 'Start a project';
   $('#header').innerHTML =
-    `<div class="container nav"><a href="#/" aria-label="Techouse home">${brand}</a><nav class="nav-links" id="site-nav" aria-label="Main navigation"><a class="${path.startsWith('/division') ? 'active' : ''}" href="#/divisions">Our divisions</a><a class="${path === '/about' ? 'active' : ''}" href="#/about">About Techouse</a><a class="${path === '/updates' ? 'active' : ''}" href="#/updates">News</a><a class="${partnerSection ? 'active' : ''}" href="#/partnership">Be a partner</a>${partnerSection ? '' : `<a class="mobile-inquiry" href="${inquiryLink}">${inquiryLabel} ${arrow}</a>`}</nav><div class="nav-actions">${partnerSection ? '' : `<a class="header-call" href="${window.TechouseContent.contact().tel}" aria-label="Call Techouse at ${esc(window.TechouseContent.contact().phone)}">${window.TechouseIcons.icon('call')}<span>Call us</span></a>`}<a class="button small" href="${inquiryLink}">${inquiryLabel} ${arrow}</a><button class="menu-button" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">${window.TechouseIcons.icon('menu')}</button></div></div>`;
+    `<div class="container nav${divisionNavigation ? ' nav-menu-desktop' : ''}"><a href="#/" aria-label="Techouse home">${brand}</a><nav class="nav-links" id="site-nav" aria-label="Main navigation"><a class="${path.startsWith('/division') ? 'active' : ''}" href="#/divisions">Our divisions</a><a class="${path === '/about' ? 'active' : ''}" href="#/about">About Techouse</a><a class="${path === '/updates' ? 'active' : ''}" href="#/updates">News</a><a class="${partnerSection ? 'active' : ''}" href="#/partnership">Be a partner</a>${partnerSection ? '' : `<a class="mobile-inquiry" href="${inquiryLink}">${inquiryLabel} ${arrow}</a>`}</nav><div class="nav-actions">${partnerSection ? '' : `<a class="header-call" href="${window.TechouseContent.contact().tel}" aria-label="Call Techouse at ${esc(window.TechouseContent.contact().phone)}">${window.TechouseIcons.icon('call')}<span>Call us</span></a>`}<a class="button small" href="${inquiryLink}">${inquiryLabel} ${arrow}</a><button class="menu-button" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">${window.TechouseIcons.icon('menu')}</button></div></div>`;
 }
 function renderFooter(path) {
   const office = path === '/office' || path.startsWith('/office/');
@@ -1423,6 +1424,12 @@ document.addEventListener(
   { capture: true },
 );
 
+function setPublicMenu(button, open) {
+  button.setAttribute('aria-expanded', String(open));
+  button.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  $('#site-nav')?.classList.toggle('open', open);
+}
+
 // DELEGATED EVENTS: handlers stay attached while route-specific markup is replaced.
 document.addEventListener('click', (event) => {
   if (event.target.closest('.skip-link')) {
@@ -1434,10 +1441,16 @@ document.addEventListener('click', (event) => {
   const menu = event.target.closest('.menu-button');
   if (menu) {
     const open = menu.getAttribute('aria-expanded') !== 'true';
-    menu.setAttribute('aria-expanded', String(open));
-    menu.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-    $('#site-nav').classList.toggle('open', open);
+    setPublicMenu(menu, open);
+    if (open && menu.closest('.nav-menu-desktop') && matchMedia('(min-width: 901px)').matches)
+      $('#site-nav a')?.focus({ preventScroll: true });
     return;
+  }
+  const openMenu = $('.nav-menu-desktop .menu-button[aria-expanded="true"]');
+  if (openMenu && matchMedia('(min-width: 901px)').matches &&
+      (!event.target.closest('#site-nav') || event.target.closest('#site-nav a'))) {
+    setPublicMenu(openMenu, false);
+    if (event.target.closest('#site-nav a')) openMenu.focus({ preventScroll: true });
   }
   const deletePost = event.target.closest('[data-delete-post]');
   if (deletePost) {
@@ -1482,11 +1495,11 @@ document.addEventListener('change', (event) => {
 });
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
-    $('#site-nav')?.classList.remove('open');
-    const b = $('.menu-button');
+    const b = $('.menu-button[aria-expanded="true"]');
     if (b) {
-      b.setAttribute('aria-expanded', 'false');
-      b.setAttribute('aria-label', 'Open menu');
+      setPublicMenu(b, false);
+      if (b.closest('.nav-menu-desktop') && matchMedia('(min-width: 901px)').matches)
+        b.focus({ preventScroll: true });
     }
   }
 });

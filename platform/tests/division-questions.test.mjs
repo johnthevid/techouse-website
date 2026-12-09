@@ -492,6 +492,21 @@ test('division pages: Real estate development starts closed and staff can open i
 test('division pages: own call to action in the header and section bar; menu on narrow screens', async (t) => {
   const f = await fixture(t);
   const { page, errors } = await open(t, f);
+  await page.goto(f.env.APP_ORIGIN + '/');
+  assert.match(await page.locator('.banner-prefabrication .banner-background img').first().getAttribute('src'), /prefab-homes\.webp/);
+  for (const route of ['/divisions', '/divisions/prefabrication', '/divisions/solar/products/panels']) {
+    await page.goto(f.env.APP_ORIGIN + '/#' + route);
+    const menu = page.getByRole('button', { name: 'Open menu' });
+    await menu.waitFor();
+    const nav = page.locator('#site-nav');
+    assert.equal(await nav.isVisible(), false);
+    await menu.click();
+    assert.equal(await nav.isVisible(), true);
+    assert.equal(await nav.getByRole('link', { name: 'Our divisions' }).evaluate((link) => link === document.activeElement), true);
+    await page.keyboard.press('Escape');
+    assert.equal(await nav.isVisible(), false);
+    assert.equal(await menu.evaluate((button) => button === document.activeElement), true);
+  }
   for (const [id, label] of [
     ['construction', 'Let’s start building'],
     ['prefabrication', 'Let’s start forming'],
@@ -545,6 +560,11 @@ test('prefab shows the supplier imagery and keeps the interactive module on desk
     img.loading = 'eager';
     return img.decode();
   });
+  await page.setViewportSize({ width: 3072, height: 1080 });
+  const wide = await page.locator('.prefab-content').boundingBox();
+  assert.equal(wide.width, 1280);
+  assert.equal(wide.x, (3072 - 1280) / 2);
+  assert.equal(await page.locator('.cover-copy h1').evaluate((h) => getComputedStyle(h).fontSize), '84px');
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   await page.locator('[data-m3d-stack]').click();
