@@ -40,7 +40,8 @@ test('admin mail settings, test digest, daily deduplication and MFA-preserving p
   assert.equal(messages.length, 2);
   assert.match(messages[1].text, /1 new inquiry/);
   assert.match(messages[1].html, /alt="Techouse Construction"/);
-  assert.match(messages[1].html, /1 new inquiry/);
+  assert.match(messages[1].html, /Daily inquiry summary/);
+  assert.match(messages[1].html, /Review inquiries/);
   assert.doesNotMatch(messages[1].text, /Private name|private@example.test/);
 
   const unknown = await f.request('/api/auth/forgot-password', 'POST', {

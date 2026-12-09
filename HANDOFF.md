@@ -1,5 +1,9 @@
 # Current handoff
 
+## Readable inquiry emails
+
+The customer receipt uses a labeled summary and separate project requirements and follow-up sections. The daily staff digest highlights the count, Philippine reporting date, and a Back Office link. Both still send plain-text versions. The sender address, digest recipient, and schedule are unchanged. Live inbox rendering is unverified.
+
 ## Google search appearance
 
 The official homepage publishes Techouse PH site-name markup, a stable icon-only favicon URL, an updated description, robots.txt and an apex sitemap. The Worker redirects the www hostname to the apex when the request reaches it. Confirm the live www DNS and Cloudflare redirect and request recrawling of the apex homepage in Google Search Console. Google controls when the result and favicon refresh.

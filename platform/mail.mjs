@@ -98,24 +98,39 @@ export async function mailSettings(env, query) {
   return { ...settings, connection: await mailConnection(env, query, settings.provider) };
 }
 
-function brandedEmail(text) {
-  const escape = (value) =>
-    value.replace(/[&<>"']/g, (character) =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character],
-    );
-  const content = text.split(/(https?:\/\/[^\s<>"']+)/g).map((part, i) => {
-    const safe = escape(part);
-    return i % 2 ? `<a href="${safe}">${safe}</a>` : safe.replace(/\r?\n/g, '<br>');
-  }).join('');
-  return `<!doctype html><html lang="en"><body style="margin:0;background:#fff;color:#18372e;font:16px/1.55 Arial,sans-serif"><div style="max-width:600px;margin:0 auto;padding:24px"><img src="https://techouseph.com/assets/techouse-logo-horizontal.png" width="180" height="60" alt="Techouse Construction" style="display:block;margin-bottom:24px"><div style="overflow-wrap:anywhere">${content}</div></div></body></html>`;
+const escapeEmail = (value) =>
+  String(value).replace(/[&<>"']/g, (character) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character],
+  );
+
+const emailText = (text) => String(text).split(/(https?:\/\/[^\s<>"']+)/g).map((part, i) => {
+  const safe = escapeEmail(part);
+  return i % 2 ? `<a href="${safe}" style="color:#235840">${safe}</a>` : safe.replace(/\r?\n/g, '<br>');
+}).join('');
+
+function brandedEmail(content) {
+  return `<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f4f6f2;color:#18372e;font:16px/1.55 Arial,sans-serif"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td style="padding:20px 12px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" align="center" style="max-width:600px;background:#fff"><tr><td style="padding:24px;border-top:4px solid #235840"><img src="https://techouseph.com/assets/techouse-logo-horizontal.png" width="180" height="60" alt="Techouse Construction" style="display:block;margin-bottom:24px"><div style="overflow-wrap:anywhere">${content}</div></td></tr></table></td></tr></table></body></html>`;
 }
 
-export async function sendMail(connection, to, subject, text, idempotencyKey, attachment) {
+export function inquiryEmailLayout({ title, intro, fields, sections = [], action }) {
+  const rows = fields.map(([label, value]) =>
+    `<dt style="margin:0;color:#37574c;font-size:13px;font-weight:bold">${escapeEmail(label)}</dt><dd style="margin:0 0 12px">${emailText(value)}</dd>`,
+  ).join('');
+  const blocks = sections.map(([heading, text]) =>
+    `<h2 style="margin:24px 0 6px;font-size:18px">${escapeEmail(heading)}</h2><p style="margin:0 0 12px">${emailText(text)}</p>`,
+  ).join('');
+  const button = action
+    ? `<p style="margin:24px 0 0"><a href="${escapeEmail(action.url)}" style="display:inline-block;background:#235840;color:#fff;padding:10px 16px;text-decoration:none;font-weight:bold">${escapeEmail(action.label)}</a></p>`
+    : '';
+  return brandedEmail(`<h1 style="margin:0 0 8px;font-size:26px;line-height:1.25">${escapeEmail(title)}</h1><p style="margin:0 0 20px">${emailText(intro)}</p><dl style="margin:0;padding:16px 16px 4px;background:#f1f5ee;border-left:3px solid #235840">${rows}</dl>${blocks}${button}`);
+}
+
+export async function sendMail(connection, to, subject, text, idempotencyKey, attachment, html) {
   if (!connection?.fingerprint) throw Error('Email provider is not configured.');
   const { key, from, provider } = connection;
   const { url, request, htmlField } = providers[provider];
   const { headers, body } = request(key, from, to, subject, text, idempotencyKey);
-  body[htmlField] = brandedEmail(text);
+  body[htmlField] = html || brandedEmail(emailText(text));
   if (attachment) {
     const { filename, content, type } = attachment;
     if (provider === 'resend') body.attachments = [{ filename, content }];
@@ -158,12 +173,23 @@ export async function sendInquiryDigest(env, query, now, settings) {
     now - 60000,
   ).first();
   if (!claim) return;
+  const reviewUrl = new URL('/office.html#/office/inquiries', env.OFFICE_ORIGIN || env.APP_ORIGIN).href;
+  const summary = `${total} new ${total === 1 ? 'inquiry' : 'inquiries'}`;
+  const intro = `${summary} on ${day} (Philippine time).`;
+  const next = 'Open the Back Office to review the requests and follow up.';
   await sendMail(
     settings.connection,
     settings.recipient,
-    `Techouse inquiry digest · ${day}`,
-    `${total} new ${total === 1 ? 'inquiry' : 'inquiries'} on ${day} (Philippine time). Open the back office to review them:\n${new URL('/office.html#/office/inquiries', env.OFFICE_ORIGIN || env.APP_ORIGIN)}`,
+    `Techouse | ${summary} · ${day}`,
+    `${intro}\n\n${next}\n${reviewUrl}`,
     `techouse-inquiry-digest-${day}`,
+    undefined,
+    inquiryEmailLayout({
+      title: 'Daily inquiry summary',
+      intro: next,
+      fields: [['New inquiries', total], ['Reporting date (Philippine time)', day]],
+      action: { url: reviewUrl, label: 'Review inquiries' },
+    }),
   );
   await query(env, 'UPDATE mail_digests SET sent=1 WHERE day=?', day).run();
 }
