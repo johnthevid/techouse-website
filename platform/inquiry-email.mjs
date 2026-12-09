@@ -126,15 +126,88 @@ export async function consumeInquiryProof(env, query, email, proof) {
   );
 }
 
-export async function emailInquiryTicket(env, query, email, id, division) {
+const divisionNames = {
+  solar: 'Solar Energy',
+  construction: 'Construction',
+  prefabrication: 'Prefabricated Buildings',
+  development: 'Real Estate Development',
+  elevators: 'Elevator Engineering',
+};
+
+const detailLabels = {
+  roofType: 'Roof type',
+  service: 'Service',
+  building: 'Building type',
+  elevatorType: 'Elevator type',
+  capacity: 'Elevator capacity (kg)',
+  item: 'Items transported',
+  doors: 'Doors',
+  machineRoom: 'Machine room',
+  shaft: 'Shaft',
+  timeline: 'Timeline',
+  condition: 'Current condition',
+  age: 'Equipment age',
+  contract: 'Maintenance contract',
+  scope: 'Project scope',
+  brand: 'Equipment brand',
+  stopped: 'Elevator stopped',
+  client: 'Existing Techouse client',
+  floors: 'Floors',
+  units: 'Units',
+  quantity: 'Quantity',
+  part: 'Part',
+  partNumber: 'Part number',
+  model: 'Model',
+  issues: 'Reported issues',
+};
+
+const detailValues = {
+  install: 'New installation',
+  maintenance: 'Maintenance and repair',
+  modernisation: 'Modernisation and replacement',
+  parts: 'Parts and components',
+  '2-opposite': '2 opposite doors',
+  '2-adjacent': '2 adjacent doors',
+  under10: 'Under 10 years',
+  '10to20': '10–20 years',
+  over20: 'Over 20 years',
+  '3m': 'Within 3 months',
+  '6m': 'Within 6 months',
+  '12m': 'Within 12 months',
+};
+
+export async function emailInquiryTicket(env, query, id, record, { details, site, sector, savings }) {
   try {
     const settings = await mailSettings(env, query);
     if (!settings) return false;
+    const fields = [
+      ['Reference', id],
+      ['Division', divisionNames[record.division]],
+      ['Name', record.name],
+      ['Email', record.email],
+      ['Mobile number', record.phone],
+      ['Company', record.company],
+      ['Project location', record.location],
+      ['Size or required capacity', record.capacity],
+      ['Property type', sector],
+      ['Estimated monthly solar savings', savings ? `PHP ${savings.toLocaleString('en-PH')}` : ''],
+      ...Object.entries(details || {}).map(([key, value]) => [
+        detailLabels[key] || key,
+        Array.isArray(value) ? value.join(', ') : detailValues[value] || value,
+      ]),
+      ['Estimated roof area', site?.roofArea ? `${site.roofArea} m²` : ''],
+      ['Property pin', site ? `https://www.google.com/maps/search/?api=1&query=${site.lat},${site.lng}` : ''],
+    ].filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`);
     await sendMail(
       settings.connection,
-      email,
-      `Techouse inquiry ticket ${id}`,
-      `Techouse received your quote request.\n\nReference: ${id}\nDivision: ${division}\n\nKeep this reference if you contact our team. We will follow up using the details you supplied.`,
+      record.email,
+      `Techouse Construction | Inquiry received · ${id}`,
+      [
+        'Thank you for requesting a quote from Techouse Construction.',
+        fields.join('\n'),
+        'Project requirements\n' + record.requirements,
+        'Our team will review your request and contact you shortly about the next steps. Keep this reference handy if you contact us.',
+      ].join('\n\n'),
       'techouse-inquiry-ticket-' + id,
     );
     return true;

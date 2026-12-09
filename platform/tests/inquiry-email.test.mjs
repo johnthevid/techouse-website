@@ -23,6 +23,9 @@ test('quote requests require single-use email verification and get a receipt', a
     email: 'customer@example.test',
     location: 'Quezon City',
     requirements: 'A residential solar quote',
+    phone: '+63 912 345 6789',
+    capacity: '10 kW',
+    details: { roofType: 'metal' },
   };
   assert.equal((await f.request('/api/inquiries', 'POST', quote)).status, 403);
 
@@ -53,6 +56,10 @@ test('quote requests require single-use email verification and get a receipt', a
   assert.equal(saved.status, 201);
   assert.equal(saved.value.ticketEmailed, true);
   assert.ok(messages.at(-1).text.includes(saved.value.id));
+  for (const detail of [
+    quote.name, quote.email, quote.phone, quote.location, quote.capacity, quote.requirements,
+    'Roof type: metal', 'contact you shortly',
+  ]) assert.ok(messages.at(-1).text.includes(detail), detail);
   assert.deepEqual(messages.at(-1).to, [quote.email]);
   assert.equal((await f.request('/api/inquiries', 'POST', { ...quote, emailProof })).status, 403);
 

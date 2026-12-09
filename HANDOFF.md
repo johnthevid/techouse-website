@@ -1,5 +1,9 @@
 # Current handoff
 
+## Quote verification and receipt
+
+With quote verification enabled, Send inquiry opens the verification dialog and requests a code. The customer can resend after a minute or correct the email. The inquiry and detailed receipt follow successful verification. Receipt content uses validated details, including available project, contact and property information. No database migration is required. Live delivery remains to be checked after the production release.
+
 ## Branded email
 
 The delivery test clearly identifies itself and the quote OTP puts the six-digit code on its own line. The inbox sender avatar is a separate mail-client feature. Use the icon-only Techouse mark for a mailbox profile or prepare a compliant BIMI asset after confirming sender-domain authentication. Live inbox verification is pending.

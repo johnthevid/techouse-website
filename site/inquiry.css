@@ -1311,22 +1311,27 @@ html.inquiry-prompt-open {
   );
 }
 
-.inquiry-email-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+.inquiry-verification-dialog {
+  width: min(480px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  margin: auto;
+  overflow: auto;
+}
+
+.inquiry-verification-dialog::backdrop {
+  background: rgb(15 31 25 / 64%);
+}
+
+.inquiry-verification-dialog .field {
+  margin-bottom: 12px;
+}
+
+.inquiry-verification-dialog input {
+  font-size: 16px;
+}
+
+.inquiry-verification-actions {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  align-items: stretch;
-}
-
-.inquiry-email-row input {
-  min-width: 0;
-}
-
-.inquiry-email-row button {
-  min-height: 44px;
-  white-space: nowrap;
-}
-
-[data-inquiry-code-field] {
-  margin-top: 12px;
 }

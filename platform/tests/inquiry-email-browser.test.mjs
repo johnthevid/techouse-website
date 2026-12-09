@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fixture } from './helpers.mjs';
+import worker from '../worker.mjs';
+
+const require = createRequire(process.env.PLAYWRIGHT_MODULE || import.meta.url);
+const { chromium } = require('playwright');
+
+test('Send inquiry opens verification and submits with the corrected email', async (t) => {
+  const { db, env } = await fixture(t);
+  Object.assign(env, {
+    INQUIRY_OTP_ENABLED: 'true',
+    MAIL_FROM: 'alerts@example.test',
+    RESEND_API_KEY: 'fixture',
+  });
+  db.prepare("INSERT INTO mail_settings VALUES(1,'resend','office@example.test',0)").run();
+  const emails = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://api.resend.com/emails');
+    emails.push(JSON.parse(options.body));
+    return new Response('{}', { status: 201 });
+  });
+
+  const browser = await chromium.launch({ headless: true, channel: 'chrome' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  await page.clock.install();
+  await page.route('**/*', async (route) => {
+    const request = route.request();
+    if (!request.url().startsWith(env.APP_ORIGIN)) return route.abort();
+    const response = await worker.fetch(new Request(request.url(), {
+      method: request.method(),
+      headers: await request.allHeaders(),
+      ...(request.postDataBuffer() ? { body: request.postDataBuffer() } : {}),
+    }), env);
+    await route.fulfill({
+      status: response.status,
+      headers: Object.fromEntries(response.headers),
+      body: Buffer.from(await response.arrayBuffer()),
+    });
+  });
+  await page.goto(env.APP_ORIGIN + '/#/inquiry?division=construction');
+  const form = page.locator('#inquiry-form');
+  await form.locator('[name="name"]').fill('Sample Customer');
+  await form.locator('[name="email"]').fill('typo@example.test');
+  await form.locator('[name="location"]').fill('Quezon City');
+  await form.locator('[name="requirements"]').fill('Please quote a small office renovation.');
+  assert.equal(await page.getByRole('dialog', { name: 'Check your inbox' }).count(), 0);
+  assert.equal(emails.length, 0);
+  await form.getByRole('button', { name: 'Send inquiry' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Check your inbox' });
+  await dialog.getByText(/Code sent/).waitFor();
+  assert.equal(await dialog.getByRole('button', { name: 'Resend code' }).isDisabled(), true);
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM inquiries').get().count, 0);
+  // Advance the browser cooldown and expire the fixture rate-limit window.
+  db.prepare('UPDATE limits SET expires=0').run();
+  await page.clock.fastForward(60000);
+  await dialog.getByRole('button', { name: 'Resend code' }).click();
+  await dialog.getByText(/Code sent/).waitFor();
+  await dialog.getByRole('button', { name: 'Change email' }).click();
+  await dialog.getByLabel('Corrected email address').fill('customer@example.test');
+  await dialog.getByRole('button', { name: 'Send code to this address' }).click();
+  await dialog.getByText(/Code sent/).waitFor();
+  assert.deepEqual(emails.map((email) => email.to[0]), ['typo@example.test', 'typo@example.test', 'customer@example.test']);
+  const code = emails[2].text.match(/\b\d{6}\b/)[0];
+  await dialog.getByLabel('Verification code').fill(code);
+  await dialog.getByRole('button', { name: 'Verify and send inquiry' }).click();
+  await page.locator('.success').waitFor();
+  assert.deepEqual(db.prepare('SELECT email, requirements FROM inquiries').all().map(row => ({ ...row })), [
+    { email: 'customer@example.test', requirements: 'Please quote a small office renovation.' },
+  ]);
+  assert.equal(emails.length, 4);
+  assert.equal(emails[3].to[0], 'customer@example.test');
+  assert.match(emails[3].text, /Please quote a small office renovation/);
+});
