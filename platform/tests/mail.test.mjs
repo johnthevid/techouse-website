@@ -7,6 +7,7 @@ test('admin mail settings, test digest, daily deduplication and MFA-preserving p
   const f = await fixture(t);
   const messages = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(options.redirect, 'manual');
     assert.equal(url, 'https://api.resend.com/emails');
     messages.push(JSON.parse(options.body));
     return new Response('{}', { status: 200 });
@@ -38,6 +39,8 @@ test('admin mail settings, test digest, daily deduplication and MFA-preserving p
   await worker.scheduled({ scheduledTime: run }, f.env);
   assert.equal(messages.length, 2);
   assert.match(messages[1].text, /1 new inquiry/);
+  assert.match(messages[1].html, /alt="Techouse Construction"/);
+  assert.match(messages[1].html, /1 new inquiry/);
   assert.doesNotMatch(messages[1].text, /Private name|private@example.test/);
 
   const unknown = await f.request('/api/auth/forgot-password', 'POST', {
@@ -98,7 +101,9 @@ test('back office can select Brevo and send a transactional test email', async (
   const send = t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(url, 'https://api.brevo.com/v3/smtp/email');
     assert.equal(options.headers['api-key'], 'fixture-key');
-    assert.deepEqual(JSON.parse(options.body), {
+    const { htmlContent, ...payload } = JSON.parse(options.body);
+    assert.match(htmlContent, /techouse-logo-horizontal\.png/);
+    assert.deepEqual(payload, {
       sender: { email: 'alerts@example.test' },
       to: [{ email: 'office@example.test' }],
       subject: 'Techouse test inquiry digest',

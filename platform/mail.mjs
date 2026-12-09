@@ -3,6 +3,7 @@ import { createCipheriv, createDecipheriv, createHmac, randomBytes } from 'node:
 const providers = {
   resend: {
     key: 'RESEND_API_KEY',
+    htmlField: 'html',
     url: 'https://api.resend.com/emails',
     request: (key, from, to, subject, text, idempotencyKey) => ({
       headers: {
@@ -14,6 +15,7 @@ const providers = {
   },
   postmark: {
     key: 'POSTMARK_API_KEY',
+    htmlField: 'HtmlBody',
     url: 'https://api.postmarkapp.com/email',
     request: (key, from, to, subject, text) => ({
       headers: { 'X-Postmark-Server-Token': key },
@@ -22,6 +24,7 @@ const providers = {
   },
   brevo: {
     key: 'BREVO_API_KEY',
+    htmlField: 'htmlContent',
     url: 'https://api.brevo.com/v3/smtp/email',
     request: (key, from, to, subject, text) => ({
       headers: { 'api-key': key },
@@ -95,11 +98,24 @@ export async function mailSettings(env, query) {
   return { ...settings, connection: await mailConnection(env, query, settings.provider) };
 }
 
+function brandedEmail(text) {
+  const escape = (value) =>
+    value.replace(/[&<>"']/g, (character) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character],
+    );
+  const content = text.split(/(https?:\/\/[^\s<>"']+)/g).map((part, i) => {
+    const safe = escape(part);
+    return i % 2 ? `<a href="${safe}">${safe}</a>` : safe.replace(/\r?\n/g, '<br>');
+  }).join('');
+  return `<!doctype html><html lang="en"><body style="margin:0;background:#fff;color:#18372e;font:16px/1.55 Arial,sans-serif"><div style="max-width:600px;margin:0 auto;padding:24px"><img src="https://techouseph.com/assets/techouse-logo-horizontal.png" width="180" height="60" alt="Techouse Construction" style="display:block;margin-bottom:24px"><div style="overflow-wrap:anywhere">${content}</div></div></body></html>`;
+}
+
 export async function sendMail(connection, to, subject, text, idempotencyKey, attachment) {
   if (!connection?.fingerprint) throw Error('Email provider is not configured.');
   const { key, from, provider } = connection;
-  const { url, request } = providers[provider];
+  const { url, request, htmlField } = providers[provider];
   const { headers, body } = request(key, from, to, subject, text, idempotencyKey);
+  body[htmlField] = brandedEmail(text);
   if (attachment) {
     const { filename, content, type } = attachment;
     if (provider === 'resend') body.attachments = [{ filename, content }];
@@ -111,7 +127,8 @@ export async function sendMail(connection, to, subject, text, idempotencyKey, at
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(body),
-    redirect: 'error',
+    // Workers supports manual redirects. The status check below rejects them.
+    redirect: 'manual',
     signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) throw Object.assign(Error('Email provider rejected delivery.'), {

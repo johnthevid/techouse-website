@@ -1,5 +1,9 @@
 # Current handoff
 
+## Branded email
+
+Outgoing emails use the existing Techouse wordmark in HTML and retain their plain-text content. Back Office test-email failures log the provider, HTTP status when available, and a failure category. Direct Resend delivery was confirmed by the user. Cloudflare workerd rejected the prior fetch redirect mode before making an outbound request. The mail transport uses manual redirect handling and rejects non-success statuses. Back Office delivery still needs a live test after the release.
+
 ## Approved solar catalogue defaults
 
 The public catalogue and Solar products editor use the three approved panel models and four approved inverter models on fresh clones. These records come from the earlier database import. The saved catalogue in an existing database takes precedence. Battery defaults are unchanged. Production catalogue contents could not be independently read from this workspace.
