@@ -458,7 +458,10 @@ export async function insightsRoute(request, env, path, tools) {
     }
     await env.DB.batch(statements);
     const ticketEmailed = verifyEmail && !spamReason
-      ? await emailInquiryTicket(env, query, record.email, id, record.division)
+      ? await emailInquiryTicket(env, query, id, record, {
+          details, site, sector: record.division === 'solar' ? sector : '',
+          savings: record.division === 'solar' ? savings : null,
+        })
       : undefined;
     return json({ id, token, createdAt: new Date(now).toISOString(), ticketEmailed }, 201);
   }

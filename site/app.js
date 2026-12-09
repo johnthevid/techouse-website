@@ -718,135 +718,142 @@ window.TechouseInquiries = {
     return q;
   },
 };
-const inquiryEmailChecks = new WeakMap();
+const pendingInquirySubmissions = new WeakSet();
 
-function mountInquiryEmailCheck(form) {
-  if (!form || !window.TechousePlatformMode || !window.TechouseInquiryOtp) return;
-  const email = form.elements.email;
-  const submit = form.querySelector('[type="submit"]');
-  const emailRow = document.createElement('div');
-  emailRow.className = 'inquiry-email-row';
-  email.before(emailRow);
-  emailRow.append(email);
-  emailRow.insertAdjacentHTML(
-    'beforeend',
-    '<button class="button outline" type="button" data-send-email-code>Send code</button>',
-  );
-  emailRow.insertAdjacentHTML(
-    'afterend',
-    `
-    <div data-inquiry-code-field hidden>
-      <label for="inquiry-email-code">Six-digit email code</label>
-      <div class="inquiry-email-row">
-        <input id="inquiry-email-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-describedby="inquiry-email-status">
-        <button class="button outline" type="button" data-verify-email-code>Verify email</button>
+function verifyInquiryEmail(form, initialEmail) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'form-card inquiry-verification-dialog';
+  dialog.setAttribute('aria-labelledby', 'inquiry-verification-title');
+  dialog.innerHTML = `
+    <h2 id="inquiry-verification-title">Check your inbox</h2>
+    <p>Enter the six-digit code to verify your email and send your inquiry.</p>
+    <p>Email address <strong data-verification-recipient></strong></p>
+    <form data-inquiry-verify>
+      <div class="field">
+        <label for="inquiry-email-code">Verification code</label>
+        <input id="inquiry-email-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+          pattern="[0-9]{6}" required aria-describedby="inquiry-email-status">
       </div>
-    </div>
-    <p class="form-note" id="inquiry-email-status" role="status">Verify your email to send the inquiry and receive your ticket.</p>`,
-  );
-  const send = form.querySelector('[data-send-email-code]');
-  const verify = form.querySelector('[data-verify-email-code]');
-  const codeField = form.querySelector('[data-inquiry-code-field]');
-  const code = form.querySelector('#inquiry-email-code');
-  const status = form.querySelector('#inquiry-email-status');
+      <button class="button" type="submit">Verify and send inquiry</button>
+    </form>
+    <form data-inquiry-change hidden>
+      <div class="field">
+        <label for="inquiry-new-email">Corrected email address</label>
+        <input id="inquiry-new-email" type="email" autocomplete="email" maxlength="200" required>
+      </div>
+      <button class="button" type="submit">Send code to this address</button>
+    </form>
+    <p id="inquiry-email-status" role="status"></p>
+    <div class="inquiry-verification-actions">
+      <button class="button outline" type="button" data-resend>Resend code</button>
+      <button class="button outline" type="button" data-change-email>Change email</button>
+      <button class="button outline" type="button" data-cancel>Cancel</button>
+    </div>`;
+  form.after(dialog);
+  const verify = dialog.querySelector('[data-inquiry-verify]');
+  const change = dialog.querySelector('[data-inquiry-change]');
+  const code = verify.querySelector('input');
+  const corrected = change.querySelector('input');
+  const status = dialog.querySelector('[role="status"]');
+  const recipient = dialog.querySelector('[data-verification-recipient]');
+  const resend = dialog.querySelector('[data-resend]');
+  const changeButton = dialog.querySelector('[data-change-email]');
+  let email = initialEmail;
   let challenge = '';
-  let proof = '';
-  let verifiedAddress = '';
-  let busy = false;
-  const address = () => email.value.trim().toLowerCase();
+  let verified;
+  let controller;
+  let resendTimer;
+  let retryAt = 0;
   const sync = () => {
-    submit.disabled = busy || !proof || verifiedAddress !== address();
-    send.disabled = busy;
-    verify.disabled = busy;
-    email.readOnly = busy;
+    for (const control of dialog.querySelectorAll('button:not([data-cancel]), input'))
+      control.disabled = Boolean(controller);
+    verify.querySelector('button').disabled = Boolean(controller) || !challenge;
+    resend.disabled = Boolean(controller) || Date.now() < retryAt;
   };
-  const reset = (message) => {
-    challenge = proof = verifiedAddress = '';
-    code.value = '';
-    codeField.hidden = true;
-    send.textContent = 'Send code';
+
+  async function request(action, payload, message) {
+    controller = new AbortController();
+    const { signal } = controller;
     status.textContent = message;
-    sync();
-  };
-  async function request(action, payload) {
-    busy = true;
     sync();
     try {
       const response = await fetch('/api/inquiry/otp/' + action, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
+        signal,
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
+      if (!response.ok) throw Error(result.error || 'Email verification is unavailable.');
       return result;
     } catch (error) {
-      status.textContent =
-        error instanceof TypeError
-          ? 'Could not connect. Please try again.'
-          : error.message || 'Email verification is unavailable.';
+      if (!signal.aborted)
+        status.textContent = error instanceof TypeError ? 'Could not connect. Please try again.' : error.message;
       return null;
     } finally {
-      busy = false;
+      controller = null;
       sync();
     }
   }
-  email.addEventListener('input', () => {
-    if (verifiedAddress && address() !== verifiedAddress)
-      reset('Email address changed. Send a code to verify the new address.');
-    else sync();
-  });
-  send.addEventListener('click', async () => {
-    if (busy || !email.reportValidity()) return;
-    const recipient = address();
-    status.textContent = 'Sending a code…';
-    const result = await request('send', { email: recipient });
-    if (!result?.challenge || !form.isConnected) return;
+
+  async function send(address) {
+    if (controller) return;
+    const result = await request('send', { email: address }, 'Sending your verification code…');
+    if (!result?.challenge || !dialog.open || !form.isConnected) return;
+    email = address;
+    form.elements.email.value = email;
+    recipient.textContent = email;
     challenge = result.challenge;
-    verifiedAddress = recipient;
-    proof = '';
     code.value = '';
-    codeField.hidden = false;
-    send.textContent = 'Resend code';
-    status.textContent =
-      'Check your inbox. The code expires in 10 minutes. Wait one minute before resending.';
+    retryAt = Date.now() + 60000;
+    clearTimeout(resendTimer);
+    resendTimer = setTimeout(sync, 60000);
+    change.hidden = true;
+    verify.hidden = false;
+    resend.hidden = false;
+    changeButton.hidden = false;
+    status.textContent = 'Code sent. It expires in 10 minutes. If it doesn’t arrive, check Spam or resend after one minute.';
     sync();
     code.focus();
-  });
-  verify.addEventListener('click', async () => {
-    if (busy || !challenge) return;
-    if (!/^\d{6}$/.test(code.value.trim())) {
-      status.textContent = 'Enter the six-digit code from your email.';
-      code.focus();
-      return;
-    }
-    status.textContent = 'Verifying your email…';
-    const result = await request('verify', {
-      email: address(),
-      challenge,
-      code: code.value.trim(),
+  }
+
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => {
+      controller?.abort();
+      clearTimeout(resendTimer);
+      dialog.remove();
+      resolve(verified);
+    }, { once: true });
+    dialog.querySelector('[data-cancel]').addEventListener('click', () => dialog.close());
+    changeButton.addEventListener('click', () => {
+      corrected.value = email;
+      verify.hidden = true;
+      resend.hidden = true;
+      changeButton.hidden = true;
+      change.hidden = false;
+      status.textContent = '';
+      corrected.focus();
+      corrected.select();
     });
-    if (!result?.proof || !form.isConnected) return;
-    proof = result.proof;
-    codeField.hidden = true;
-    send.textContent = 'Send new code';
-    status.textContent = 'Email verified. You can send your inquiry.';
-    sync();
+    change.addEventListener('submit', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      send(corrected.value.trim().toLowerCase());
+    });
+    resend.addEventListener('click', () => send(email));
+    verify.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (controller || !challenge) return;
+      const result = await request('verify', { email, challenge, code: code.value }, 'Verifying your code…');
+      if (!result?.proof || !dialog.open || !form.isConnected) return;
+      verified = result.proof;
+      dialog.close();
+    });
+    recipient.textContent = email;
+    dialog.showModal();
+    send(email);
   });
-  code.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter') return;
-    event.preventDefault();
-    verify.click();
-  });
-  inquiryEmailChecks.set(form, {
-    proof: () => (!busy && verifiedAddress === address() ? proof : ''),
-    reset,
-    lock: (value) => {
-      busy = value;
-      sync();
-    },
-  });
-  sync();
 }
 
 function inquiryPage(selected) {
@@ -1225,10 +1232,7 @@ function render() {
   if (path === '/inquiry')
     window.TechouseInquiryDetails?.mount(document.querySelector('#inquiry-form'));
   window.TechouseElevators?.mount();
-  if (path === '/inquiry') {
-    mountInquiryHistory();
-    mountInquiryEmailCheck(document.querySelector('#inquiry-form'));
-  }
+  if (path === '/inquiry') mountInquiryHistory();
   window.TechouseReadability?.mount();
   window.TechouseExperience?.mount();
   window.TechouseSolarExtras?.mount();
@@ -1526,16 +1530,24 @@ document.addEventListener('submit', async (event) => {
   if (event.target.id === 'inquiry-form') {
     event.preventDefault();
     const form = event.target;
-    if (!form.reportValidity()) return;
+    if (pendingInquirySubmissions.has(form) || !form.reportValidity()) return;
     const data = Object.fromEntries(new FormData(form));
     for (const k of Object.keys(data)) data[k] = String(data[k]).trim();
     if (!data.name || !data.location || data.requirements.length < 10) {
       showToast('Add your name, location, and at least 10 characters of project details.');
       return;
     }
-    const emailCheck = inquiryEmailChecks.get(form);
-    const emailProof = emailCheck?.proof();
-    if (emailCheck && !emailProof) return;
+    let emailProof;
+    if (window.TechousePlatformMode && window.TechouseInquiryOtp) {
+      pendingInquirySubmissions.add(form);
+      try {
+        emailProof = await verifyInquiryEmail(form, data.email.toLowerCase());
+      } finally {
+        pendingInquirySubmissions.delete(form);
+      }
+      if (!emailProof || !form.isConnected) return;
+      data.email = form.elements.email.value;
+    }
     let ticketEmailed;
     const solarSavings = data.division === 'solar' ? Number(form.dataset.solarSavings) : NaN;
     const trap = data.website;
@@ -1560,7 +1572,7 @@ document.addEventListener('submit', async (event) => {
     if (window.TechousePlatformMode) {
       const submit = form.querySelector('[type="submit"]'),
         error = form.querySelector('.form-error');
-      emailCheck?.lock(true);
+      pendingInquirySubmissions.add(form);
       submit.disabled = true;
       error.hidden = true;
       submit.dataset.label ||= submit.innerHTML;
@@ -1578,8 +1590,6 @@ document.addEventListener('submit', async (event) => {
         });
         const value = await response.json().catch(() => ({}));
         if (!response.ok) {
-          if (response.status === 403 && emailCheck)
-            emailCheck.reset('Send a new code to verify your email again.');
           throw Error(
             value.error ||
               'We could not send your inquiry. Please try again, or call or email the team.',
@@ -1598,7 +1608,7 @@ document.addEventListener('submit', async (event) => {
       } finally {
         submit.disabled = false;
         submit.innerHTML = submit.dataset.label;
-        emailCheck?.lock(false);
+        pendingInquirySubmissions.delete(form);
       }
     }
     const next = [...inquiries, q];
