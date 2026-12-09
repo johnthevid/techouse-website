@@ -1,5 +1,5 @@
 import { createHmac, randomBytes, randomInt } from 'node:crypto';
-import { mailSettings, sendMail } from './mail.mjs';
+import { inquiryEmailLayout, mailSettings, sendMail } from './mail.mjs';
 
 export async function inquiryEmailSettings(env, query) {
   let saved;
@@ -197,18 +197,27 @@ export async function emailInquiryTicket(env, query, id, record, { details, site
       ]),
       ['Estimated roof area', site?.roofArea ? `${site.roofArea} m²` : ''],
       ['Property pin', site ? `https://www.google.com/maps/search/?api=1&query=${site.lat},${site.lng}` : ''],
-    ].filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`);
+    ].filter(([, value]) => value);
+    const intro = 'Thank you for requesting a quote from Techouse Construction. We’ve received your request.';
+    const next = 'Our team will review your project and contact you shortly using the contact details you provided. Please include your reference number if you contact us.';
     await sendMail(
       settings.connection,
       record.email,
       `Techouse Construction | Inquiry received · ${id}`,
       [
-        'Thank you for requesting a quote from Techouse Construction.',
-        fields.join('\n'),
+        intro,
+        fields.map(([label, value]) => `${label}: ${value}`).join('\n'),
         'Project requirements\n' + record.requirements,
-        'Our team will review your request and contact you shortly about the next steps. Keep this reference handy if you contact us.',
+        'What happens next\n' + next,
       ].join('\n\n'),
       'techouse-inquiry-ticket-' + id,
+      undefined,
+      inquiryEmailLayout({
+        title: 'Your inquiry has been received',
+        intro,
+        fields,
+        sections: [['Project requirements', record.requirements], ['What happens next', next]],
+      }),
     );
     return true;
   } catch {

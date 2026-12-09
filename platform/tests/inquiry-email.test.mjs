@@ -62,6 +62,9 @@ test('quote requests require single-use email verification and get a receipt', a
   assert.equal(saved.status, 201);
   assert.equal(saved.value.ticketEmailed, true);
   assert.ok(messages.at(-1).text.includes(saved.value.id));
+  assert.match(messages.at(-1).html, /Your inquiry has been received/);
+  assert.match(messages.at(-1).html, /What happens next/);
+  assert.match(messages.at(-1).html, /Project requirements/);
   for (const detail of [
     quote.name, quote.email, quote.phone, quote.location, quote.capacity, quote.requirements,
     'Roof type: metal', 'contact you shortly',
