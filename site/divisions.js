@@ -189,9 +189,9 @@ window.TechouseDivisions = (() => {
       ['prefab-delivery', 'Delivery'],
     ])}<div class="division-wrap construction-content prefab-content">
     <div class="prefab-story-controls" aria-label="Prefab story navigation">
-      <div><p>Swipe left or right</p><p data-prefab-progress aria-live="polite">1 of 4 · Module</p></div>
-      <button type="button" data-prefab-previous aria-label="Previous chapter" aria-controls="prefab-story" disabled>←</button>
-      <button type="button" data-prefab-next aria-label="Next chapter" aria-controls="prefab-story">→</button>
+      <div><p data-prefab-progress aria-live="polite">1 of 4 · Module</p><p>Swipe left or right</p></div>
+      <button type="button" data-prefab-previous aria-label="Previous chapter" aria-controls="prefab-story" disabled>${window.TechouseIcons.icon('arrow_back')}</button>
+      <button type="button" data-prefab-next aria-label="Next chapter" aria-controls="prefab-story">${window.TechouseIcons.icon('arrow_forward')}</button>
     </div>
     <div class="prefab-story-track" id="prefab-story">
     <section id="prefab-specs" class="division-section">
@@ -526,6 +526,10 @@ window.TechouseDivisions = (() => {
     addEventListener('scroll', ctaWatch, { passive: true });
     ctaWatch();
   }
+  function prefabSlideOffset(track, slide) {
+    return slide.offsetLeft - track.firstElementChild.offsetLeft;
+  }
+
   function mountPrefabStory() {
     const track = document.getElementById('prefab-story');
     if (!track) return;
@@ -535,7 +539,7 @@ window.TechouseDivisions = (() => {
     const next = document.querySelector('[data-prefab-next]');
     const progress = document.querySelector('[data-prefab-progress]');
     const mobile = matchMedia('(max-width: 600px)');
-    const current = () => Math.round(track.scrollLeft / (track.clientWidth || 1));
+    const current = () => Math.round(track.scrollLeft / (prefabSlideOffset(track, slides[1]) || 1));
     function update() {
       const active = Math.max(0, Math.min(current(), slides.length - 1));
       const message = `${active + 1} of ${slides.length} · ${labels[active]}`;
@@ -548,7 +552,7 @@ window.TechouseDivisions = (() => {
     }
     function go(direction) {
       track.scrollTo({
-        left: (current() + direction) * track.clientWidth,
+        left: prefabSlideOffset(track, slides[current() + direction]),
         behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
       });
     }
@@ -586,7 +590,7 @@ window.TechouseDivisions = (() => {
             target.id === 'solar-technical' ? target.querySelector('#products') : target;
           const story = destination?.parentElement;
           if (story?.id === 'prefab-story' && matchMedia('(max-width: 600px)').matches) {
-            story.scrollLeft = [...story.children].indexOf(destination) * story.clientWidth;
+            story.scrollLeft = prefabSlideOffset(story, destination);
             story.previousElementSibling.scrollIntoView({
               behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
               block: 'start',
