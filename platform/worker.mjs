@@ -863,6 +863,12 @@ async function route(request, env, context) {
           `This is a test email. No inquiry record was created.\n${new URL('/office.html#/office/inquiries', env.OFFICE_ORIGIN || env.APP_ORIGIN)}`,
         );
       } catch (error) {
+        console.warn('Techouse email test failed', {
+          provider: settings.provider,
+          httpStatus: Number.isInteger(error.providerStatus) ? error.providerStatus : null,
+          reason: error.providerStatus ? 'provider_response' :
+            error.name === 'TimeoutError' || error.name === 'AbortError' ? 'timeout' : 'request_error',
+        });
         status = error.providerStatus === 429
           ? 'limited'
           : error.providerStatus === 401 || error.providerStatus === 403

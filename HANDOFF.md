@@ -1,5 +1,9 @@
 # Current handoff
 
+## Branded email
+
+Outgoing emails use the existing Techouse wordmark in HTML and retain their plain-text content. Back Office test-email failures log the provider, HTTP status when available, and a failure category. Direct Resend delivery was confirmed by the user. Cloudflare workerd rejected the prior fetch redirect mode before making an outbound request. The mail transport uses manual redirect handling and rejects non-success statuses. Back Office delivery still needs a live test after the release.
+
 ## 7 December 2026 security review
 
 Patched the Worker script policy and JSON media-type validation. See the [security report](deliverables/Techouse_Security_Review_2026-12-07.md) for scope, verification and remaining exposure. Approved for main. Cloudflare release awaits deployment verification.
