@@ -369,8 +369,34 @@ function renderFooter(path) {
     .filter(([key]) => contact[key])
     .map(([key, name]) => `<a href="${esc(contact[key])}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`)
     .join('');
-  $('#footer').innerHTML =
-    `<div class="container"><div class="footer-top"><div class="footer-brand"><a href="#/" aria-label="Techouse home">${brand}</a><p class="footer-company-name">Techouse Technology Construction Corp</p><p class="footer-copyright">© ${new Date().getFullYear()} Techouse. All rights reserved.</p></div><div class="footer-col footer-explore"><span>Explore</span><a href="#/divisions">Our divisions</a><a href="#/about">About Techouse</a><a href="#/updates">Company updates</a></div><div class="footer-col footer-contact"><span>Let’s talk</span><a href="mailto:${esc(window.TechouseContent.contact().email)}">${esc(window.TechouseContent.contact().email)}</a><a href="${window.TechouseContent.contact().tel}">${esc(window.TechouseContent.contact().phone)}</a><a href="#/inquiry">Start a project ${arrow}</a><a class="footer-partner-link" href="#/partnership">Refer &amp; earn 5% ${arrow}</a></div>${socialLinks ? `<nav class="footer-col footer-socials" aria-label="Social media"><span>Social</span>${socialLinks}</nav>` : ''}</div>${buildStamp()}</div>`;
+  $('#footer').innerHTML = `<div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a href="#/" aria-label="Techouse home">${brand}</a>
+        <p class="footer-company-name">Techouse Technology Construction Corp</p>
+        <p class="footer-copyright">© ${new Date().getFullYear()} Techouse. All rights reserved.</p>
+      </div>
+      <div class="footer-col footer-explore">
+        <span>Explore</span><a href="#/divisions">Our divisions</a>
+        <a href="#/about">About Techouse</a><a href="#/updates">Company updates</a>
+      </div>
+      <div class="footer-col footer-contact">
+        <span>Let’s talk</span>
+        <a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a>
+        <a href="${esc(contact.tel)}">${esc(contact.phone)}</a>
+        <a class="footer-extra-link" href="#/inquiry">Start a project ${arrow}</a>
+        <a class="footer-extra-link footer-partner-link" href="#/partnership">Refer &amp; earn 5% ${arrow}</a>
+      </div>
+      ${socialLinks ? `
+        <nav class="footer-col footer-socials" aria-label="Social media"><span>Social</span>${socialLinks}</nav>
+        <details class="footer-mobile-socials">
+          <summary>Social media ${window.TechouseIcons.icon('expand_more')}</summary>
+          <nav aria-label="Social media">${socialLinks}</nav>
+        </details>` : ''}
+    </div>
+    <p class="footer-studio">Website developed and managed by <a href="https://dexite.dev/">Dexite.dev</a></p>
+    ${buildStamp()}
+  </div>`;
 }
 const breadcrumb = (title) =>
   `<div class="container breadcrumb"><a href="#/">Home</a><span>/</span><span>${esc(title)}</span></div>`;

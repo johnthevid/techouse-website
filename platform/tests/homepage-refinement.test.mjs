@@ -71,6 +71,19 @@ test('Homepage refinement preserves navigation, responsive layout and image reco
     assert.equal(await page.locator('#company p').count(), 2);
     assert.equal(await page.locator('#footer .footer-bottom').count(), 0);
     assert.equal(await page.locator('#footer .footer-top .footer-socials a').count(), 3);
+    if (width === 390) {
+      const social = page.locator('.footer-mobile-socials');
+      assert.equal(await page.locator('#footer .footer-explore').isVisible(), false);
+      assert.equal(await page.locator('#footer .footer-build').isVisible(), false);
+      assert.equal(await page.locator('#footer .footer-contact a[href^="mailto:"]').isVisible(), true);
+      assert.equal(await page.locator('#footer .footer-contact a[href^="tel:"]').isVisible(), true);
+      assert.equal(await page.getByRole('link', { name: 'Dexite.dev' }).getAttribute('href'), 'https://dexite.dev/');
+      assert.equal(await social.getByRole('link', { name: /Facebook/ }).count(), 0);
+      await social.locator('summary').click();
+      assert.equal(await social.getByRole('link', { name: /Facebook/ }).isVisible(), true);
+      await social.locator('summary').press('Enter');
+      assert.equal(await social.getByRole('link', { name: /Facebook/ }).count(), 0);
+    }
     assert.equal(await page.locator('#footer .footer-brand .footer-company-name').count(), 1);
     assert.match(await page.locator('.footer-copyright').innerText(), /All rights reserved/);
     assert.equal(await page.locator('.banner-scroll-label').innerText(), 'About Techouse');

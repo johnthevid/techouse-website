@@ -5,7 +5,7 @@ export default {
   "/banner.css": "203486f30dde",
   "/divisions.css": "c66432776450",
   "/readability.css": "ffcd3044747d",
-  "/build-info.js": "b092f179c5cc",
+  "/build-info.js": "222d171e51e6",
   "/icons.js": "91ff30f38fcc",
   "/readability.js": "110dd2e081ee",
   "/catalogue.js": "40e6837c6cb4",
@@ -32,7 +32,7 @@ export default {
   "/hover-performance.css": "115422a0d180",
   "/division-content.css": "60ec098152a3",
   "/partner.css": "eef12edd1b0c",
-  "/mobile-refinement.css": "4d52ba8a0dba",
+  "/mobile-refinement.css": "e54c6a7c168d",
   "/brand-intro.css": "cf41a1bd4362",
   "/mobile-home.css": "1d9cb5e0ee15",
   "/office-products.css": "4e2795ec3298",
@@ -61,7 +61,7 @@ export default {
   "/staff-helper.css": "b470ee8ae52b",
   "/tip-avatar.js": "b8d60a155ff0",
   "/staff-helper.js": "f3d5b5585bbf",
-  "/app.js": "077ea62a453d",
+  "/app.js": "000a7558b2f8",
   "/admin.css": "661bba48d8f6",
   "/admin.js": "47b38e26a944"
 };
