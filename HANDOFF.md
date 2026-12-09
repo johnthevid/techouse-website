@@ -1,5 +1,9 @@
 # Current handoff
 
+## Clearer prefab images
+
+The Prefab hero and gallery use cropped, non-generatively upscaled WebP versions of the supplied presentation images. The Applications caption was removed. Back Office hero overrides still take precedence.
+
 ## Prefab division layout
 
 The Prefab division pairs the existing interactive 3D model with its specifications, adds a clearer production process and applications section, and uses two images from the supplied Zhongke deck. The deck examples are identified as supplier material. Back Office hero overrides take precedence over the new default.
