@@ -956,7 +956,7 @@ body #header .nav-menu-desktop .nav-actions > :is(.header-call, .button, .menu-b
 }
 
 @media (max-width: 900px) {
-  #site-nav.open > .nav-division-directory {
+  body #header #site-nav.open > a.nav-division-directory {
     display: none;
   }
   #site-nav.open > .division-menu-branch {
@@ -995,9 +995,14 @@ body #header .nav-menu-desktop .nav-actions > :is(.header-call, .button, .menu-b
   transform: rotate(180deg);
 }
 
+.division-menu-branch[open] > summary {
+  font-weight: 700;
+}
+
 .division-menu-branch ul {
-  margin: 2px 0 6px;
-  padding: 0 0 0 12px;
+  margin: 0 14px 8px;
+  padding: 2px 0 2px 8px;
+  border-inline-start: 1px solid #98ad9f;
   list-style: none;
 }
 
@@ -1013,6 +1018,19 @@ body #header .nav-menu-desktop .nav-actions > :is(.header-call, .button, .menu-b
   font-weight: 600;
   letter-spacing: normal;
   text-decoration: none;
+}
+
+.division-menu-branch li:not(:last-child) > a {
+  font-weight: 500;
+}
+
+.division-menu-branch li > a[aria-current='page'] {
+  background: #e5ede4;
+  font-weight: 700;
+}
+
+.division-menu-branch li:last-child {
+  border-top: 1px solid #d1dcd3;
 }
 
 .division-menu-branch li > a:is(:hover, :focus-visible, [aria-current='page']) {

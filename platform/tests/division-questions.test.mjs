@@ -551,13 +551,14 @@ test('division pages: own call to action in the header and section bar; menu on 
     await page.goto(f.env.APP_ORIGIN + '/#/divisions' + id);
     await page.locator(id ? `[data-division-page="${id.slice(1)}"]` : '.division-directory').waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    const branches = page.locator('#site-nav .division-menu-branch');
+    assert.equal(await page.locator('#site-nav .nav-division-directory').isVisible(), false);
+    await branches.locator('summary').click();
+    assert.equal(await branches.getByRole('link').count(), 6);
+    assert.equal(await branches.locator('[aria-current="page"]').getAttribute('href'), '#/divisions' + id);
+    await page.keyboard.press('Escape');
     if (!id) {
-      await page.getByRole('button', { name: 'Open menu' }).click();
-      const branches = page.locator('#site-nav .division-menu-branch');
-      await branches.locator('summary').click();
-      assert.equal(await branches.getByRole('link').count(), 6);
-      assert.equal(await branches.getByRole('link', { name: 'View all divisions' }).getAttribute('aria-current'), 'page');
-      await page.keyboard.press('Escape');
       const solarProjects = page.locator('.directory-projects');
       assert.equal(await solarProjects.getAttribute('href'), '#/divisions/solar?section=projects');
       assert.equal(await solarProjects.locator('.directory-projects-intro svg').count(), 1);
@@ -604,8 +605,14 @@ test('prefab shows the supplier imagery and keeps the interactive module on desk
   const previous = page.getByRole('button', { name: 'Previous chapter' });
   await progress.getByText('1 of 4 · Module').waitFor();
   assert.equal(await previous.isDisabled(), true);
-  assert.ok((await page.locator('#prefab-specs').boundingBox()).height < 640);
-  await track.evaluate((rail) => { rail.scrollLeft = rail.clientWidth; });
+  assert.ok((await page.locator('#prefab-specs').boundingBox()).height < 700);
+  assert.ok(await track.evaluate((rail) => {
+    const peek = rail.getBoundingClientRect().right - rail.children[1].getBoundingClientRect().left;
+    return peek >= 16 && peek <= 24;
+  }));
+  await track.evaluate((rail) => {
+    rail.scrollLeft = rail.children[1].offsetLeft - rail.children[0].offsetLeft;
+  });
   await progress.getByText('2 of 4 · How it’s made').waitFor();
   await next.click();
   await progress.getByText('3 of 4 · Applications').waitFor();

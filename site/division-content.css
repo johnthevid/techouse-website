@@ -776,9 +776,13 @@ article.construction-type:hover {
     line-height: 1.5;
   }
   .prefab-story-controls [data-prefab-progress] {
+    color: #173b30;
+    font-size: 15px;
     font-weight: 700;
   }
   .prefab-story-controls button {
+    display: grid;
+    place-items: center;
     width: 44px;
     height: 44px;
     border: 1px solid #173b30;
@@ -795,7 +799,9 @@ article.construction-type:hover {
   .prefab-story-track {
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: 100%;
+    grid-template-columns: repeat(3, calc(100% - 28px)) 100%;
+    gap: 8px;
+    margin-top: 8px;
     align-items: start;
     overflow-x: auto;
     overscroll-behavior-x: contain;
@@ -808,8 +814,9 @@ article.construction-type:hover {
   .prefab-story-track > .division-section,
   .prefab-story-track > .division-section:first-child {
     min-width: 0;
-    padding: 16px 2px 20px;
-    border: 0;
+    padding: 12px 10px 14px;
+    border: 1px solid #d1d8cb;
+    background: #f8f7f1;
     scroll-snap-align: start;
     scroll-snap-stop: always;
   }
@@ -831,7 +838,7 @@ article.construction-type:hover {
     gap: 12px;
   }
   .prefab-story-track .m3d-stage {
-    height: clamp(145px, 22svh, 180px);
+    height: clamp(145px, 20svh, 164px);
   }
   .prefab-story-track .module-3d figcaption {
     flex-direction: row;
@@ -906,6 +913,7 @@ article.construction-type:hover {
     background: #e9ede2;
   }
   .prefab-story-track > .prefab-story-end {
+    background: #e9ede2;
     padding-inline: 18px;
     align-content: center;
   }
