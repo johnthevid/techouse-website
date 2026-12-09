@@ -432,7 +432,7 @@ function divisionDirectory() {
     })
     .join(
       '',
-    )}<a class="directory-card directory-projects" href="#/divisions/solar?section=projects"><div class="directory-projects-intro">${window.TechouseIcons.icon('solar_power')}<span class="directory-projects-caption">From the idea<br>to the rooftop.</span></div><div class="directory-copy"><h2>See solar in action.</h2><p>Explore the solar portfolio for project details, images and estimated savings. Approved project stories appear as they’re published.</p><span class="directory-link">Explore project stories ${arrow}</span></div></a></section>`;
+    )}<a class="directory-card directory-projects" href="#/divisions/solar?section=projects"><div class="directory-projects-intro">${window.TechouseIcons.icon('solar_power')}</div><div class="directory-copy"><h2>See solar in action.</h2><p>Explore the solar portfolio for project details, images and estimated savings. Approved project stories appear as they’re published.</p><span class="directory-link">Explore project stories ${arrow}</span></div></a></section>`;
 }
 function postCard(p) {
   return `<a class="post-card" href="#/updates/${encodeURIComponent(p.id)}"><img src="${coverURL(p.cover)}" alt="Illustrative ${esc(category(p.division).toLowerCase())} cover image" loading="lazy" width="400" height="400"><div class="post-card-content"><div class="post-meta"><span>${esc(category(p.division))}</span>${p.sample ? '<span class="pill">Example post</span>' : ''}</div><h3>${esc(p.title)}</h3><p>${esc(p.summary)}</p><span class="text-link">Read update ${arrow}</span></div></a>`;

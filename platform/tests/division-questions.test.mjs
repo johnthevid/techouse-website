@@ -551,6 +551,10 @@ test('division pages: own call to action in the header and section bar; menu on 
     await page.locator(id ? `[data-division-page="${id.slice(1)}"]` : '.division-directory').waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
     if (!id) {
+      const solarProjects = page.locator('.directory-projects');
+      assert.equal(await solarProjects.getAttribute('href'), '#/divisions/solar?section=projects');
+      assert.equal(await solarProjects.locator('.directory-projects-intro svg').count(), 1);
+      assert.equal(await solarProjects.locator('.directory-projects-intro').textContent(), '');
       const image = await page.locator('.directory-image').first().boundingBox();
       const copy = await page.locator('.directory-copy').first().boundingBox();
       assert.ok(image.x < copy.x && image.y === copy.y, 'mobile directory image and copy share a row');
