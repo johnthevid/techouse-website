@@ -5,7 +5,7 @@ export default {
   "/banner.css": "203486f30dde",
   "/divisions.css": "c66432776450",
   "/readability.css": "ffcd3044747d",
-  "/build-info.js": "8c87d14d721a",
+  "/build-info.js": "d55c47ea4b4c",
   "/icons.js": "91ff30f38fcc",
   "/readability.js": "110dd2e081ee",
   "/catalogue.js": "1db39915698d",
@@ -61,7 +61,7 @@ export default {
   "/staff-helper.css": "b470ee8ae52b",
   "/tip-avatar.js": "b8d60a155ff0",
   "/staff-helper.js": "f3d5b5585bbf",
-  "/app.js": "aaee1b29c444",
+  "/app.js": "d3289ad1a6d1",
   "/admin.css": "661bba48d8f6",
   "/admin.js": "47b38e26a944"
 };

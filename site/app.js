@@ -719,6 +719,7 @@ window.TechouseInquiries = {
   },
 };
 const pendingInquirySubmissions = new WeakSet();
+const verifiedInquiryEmails = new WeakMap();
 
 function verifyInquiryEmail(form, initialEmail) {
   const dialog = document.createElement('dialog');
@@ -1539,14 +1540,24 @@ document.addEventListener('submit', async (event) => {
     }
     let emailProof;
     if (window.TechousePlatformMode && window.TechouseInquiryOtp) {
-      pendingInquirySubmissions.add(form);
-      try {
-        emailProof = await verifyInquiryEmail(form, data.email.toLowerCase());
-      } finally {
-        pendingInquirySubmissions.delete(form);
+      const cached = verifiedInquiryEmails.get(form);
+      if (cached?.email === data.email.toLowerCase() && cached.expiresAt > Date.now()) {
+        emailProof = cached.proof;
+      } else {
+        pendingInquirySubmissions.add(form);
+        try {
+          emailProof = await verifyInquiryEmail(form, data.email.toLowerCase());
+        } finally {
+          pendingInquirySubmissions.delete(form);
+        }
+        if (!emailProof || !form.isConnected) return;
+        data.email = form.elements.email.value;
+        verifiedInquiryEmails.set(form, {
+          email: data.email.toLowerCase(),
+          proof: emailProof,
+          expiresAt: Date.now() + 30 * 60 * 1000,
+        });
       }
-      if (!emailProof || !form.isConnected) return;
-      data.email = form.elements.email.value;
     }
     let ticketEmailed;
     const solarSavings = data.division === 'solar' ? Number(form.dataset.solarSavings) : NaN;
@@ -1590,11 +1601,13 @@ document.addEventListener('submit', async (event) => {
         });
         const value = await response.json().catch(() => ({}));
         if (!response.ok) {
+          if (response.status === 403) verifiedInquiryEmails.delete(form);
           throw Error(
             value.error ||
               'We could not send your inquiry. Please try again, or call or email the team.',
           );
         }
+        verifiedInquiryEmails.delete(form);
         ticketEmailed = value.ticketEmailed;
         Object.assign(q, { id: value.id, createdAt: value.createdAt, token: value.token });
       } catch (failure) {

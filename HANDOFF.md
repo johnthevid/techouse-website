@@ -1,5 +1,9 @@
 # Current handoff
 
+## Inquiry retries after verification
+
+The current inquiry form retains verification for the same address when submission fails validation, up to the existing 30-minute lifetime. Success or rejected verification clears it. The server still requires a single-use proof and now accepts valid coarse GPS accuracy above 10 km. No migration. Live reproduction of the original pin payload is unverified.
+
 ## Quote verification and receipt
 
 With quote verification enabled, Send inquiry opens the verification dialog and requests a code. The customer can resend after a minute or correct the email. The inquiry and detailed receipt follow successful verification. Receipt content uses validated details, including available project, contact and property information. No database migration is required. Live delivery remains to be checked after the production release.
