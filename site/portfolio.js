@@ -155,7 +155,7 @@ window.TechousePortfolio = (() => {
           : 'Projects include illustrative samples and credited references; savings are estimates, not verified customer results. Images do not represent completed Techouse installations.'
         : '';
     const heading = `<div class="section-heading"><h2>${kind.heading}</h2><p>${kind.intro}${note ? ' ' + note : ''}</p></div>`;
-    // A division without published projects yet keeps its place on the page with an honest note.
+    // A division without published projects yet keeps its place on the page with a short note.
     if (!projects.length) {
       section.innerHTML = `${heading}<div class="portfolio-coming-soon"><span>${window.TechouseIcons.icon('construction')}</span><div><h3>Project stories are on the way.</h3><p>We’re preparing photos and details of our ${kind.noun} work. In the meantime, tell us about your project and we’ll share relevant examples.</p><a class="text-link" href="#/inquiry?division=${division}">Start a conversation ${window.TechouseIcons.icon('arrow_outward')}</a></div></div>`;
       cleanup = () => {};

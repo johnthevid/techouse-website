@@ -99,6 +99,25 @@ window.TechouseVisits = (() => {
       return record;
     },
   };
+  // A configured Cal.com or Google Calendar booking page replaces the built-in calendar.
+  function bookingLink(inquiryId) {
+    const value = window.TechouseContent?.snapshot().settings?.bookingUrl;
+    if (!value) return '';
+    let url;
+    try {
+      url = new URL(value);
+    } catch {
+      return '';
+    }
+    if (url.protocol !== 'https:') return '';
+    if (/(^|\.)cal\.com$/.test(url.hostname)) {
+      url.searchParams.set('embed', 'true');
+      if (currentInquiry?.name) url.searchParams.set('name', currentInquiry.name);
+      if (currentInquiry?.email) url.searchParams.set('email', currentInquiry.email);
+      if (inquiryId) url.searchParams.set('notes', 'Techouse inquiry ' + inquiryId);
+    } else if (url.hostname !== 'calendar.google.com') return '';
+    return url.href;
+  }
   function open(button) {
     const host = button.closest('.success, dialog');
     if (!host || host.querySelector('.visit-card')) {
@@ -109,6 +128,11 @@ window.TechouseVisits = (() => {
     card.className = 'visit-card';
     card.tabIndex = -1;
     const hosted = Boolean(window.TechousePlatformMode);
+    const external = hosted ? bookingLink(button.dataset.inquiryId) : '';
+    if (external) {
+      card.classList.add('visit-card-external');
+      card.innerHTML = `<h3>Book a site visit</h3><p>Choose a time that suits you. You’ll get a confirmation email, and you can reschedule from it.</p><div class="visit-booking-frame"><iframe src="${escape(external)}" title="Site visit booking calendar" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="solar-confirmation-note">Calendar not loading? <a href="${escape(external)}" target="_blank" rel="noopener">Open the booking page</a> in a new tab, or call the team.</p><div class="modal-actions"><button class="button outline" type="button" data-cancel-visit>Close</button></div>`;
+    } else
     card.innerHTML = `<h3>Request a site visit</h3><p>${hosted ? 'Reserve an available time. Techouse will contact you to confirm the visit.' : 'Choose a day and time to try the calendar.'}</p><p class="solar-confirmation-note">${window.TechousePlatformMode ? 'All times are Philippine time (UTC+8).' : 'Demo calendar · sample times · Philippine time (UTC+8). No live availability.'}</p><form><div class="visit-month"><button type="button" data-month="-1" aria-label="Previous month">←</button><strong aria-live="polite"></strong><button type="button" data-month="1" aria-label="Next month">→</button></div><div class="visit-calendar" role="group" aria-label="Preferred visit date"></div><fieldset><legend>${hosted ? 'Available times' : 'Preferred time'}</legend><div class="visit-times">${slots.map((s) => `<label><input type="radio" name="time" value="${s}" required><span>${s}</span></label>`).join('')}</div></fieldset><p data-selected aria-live="polite">Select a future weekday, then a time.</p><p data-error role="alert"></p><div class="modal-actions"><button class="button" type="submit">${hosted ? 'Reserve site visit' : 'Done · save visit request'}</button><button class="button outline" type="button" data-cancel-visit>Cancel</button></div></form>`;
     // Keep the confirmation intact in the left column while the calendar opens beside it.
     let confirmation = host.querySelector('.visit-confirmation-column');
@@ -149,6 +173,23 @@ window.TechouseVisits = (() => {
           { duration: 480, easing: 'cubic-bezier(.16,1,.3,1)' },
         );
     };
+    if (external) {
+      let closing = false;
+      card.querySelector('[data-cancel-visit]').addEventListener('click', async () => {
+        if (closing) return;
+        closing = true;
+        const expanded = host.getBoundingClientRect();
+        card.remove();
+        host.classList.remove('has-visit-card');
+        button.hidden = false;
+        button.setAttribute('aria-expanded', 'false');
+        animateLayout(expanded);
+        button.focus({ preventScroll: true });
+      });
+      animateLayout();
+      card.focus({ preventScroll: true });
+      return;
+    }
     let month = day(today());
     month.setUTCDate(1);
     let selected = '';

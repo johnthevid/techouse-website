@@ -3995,7 +3995,7 @@ html.contact-dialog-open {
   color: var(--muted);
 }
 
-/* Division showcase before its first published project: keeps its place with an honest note. */
+/* Division showcase before its first published project: keeps its place with a short note. */
 .portfolio-coming-soon {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

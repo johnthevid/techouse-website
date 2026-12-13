@@ -7,6 +7,9 @@
     "nodejs_compat"
   ],
   "workers_dev": true,
+  "observability": {
+    "enabled": true
+  },
   "preview_urls": false,
   "assets": {
     "directory": "../../site",
