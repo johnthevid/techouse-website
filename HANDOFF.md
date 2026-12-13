@@ -1,5 +1,14 @@
 # Current handoff
 
+## Reliability, booking and TIP update (13 December 2026)
+
+- TIP now asks before starting a walkthrough. Picking a topic or asking a question shows the steps and offers "Yes, show me" or "Just list the steps"; it only changes page once the person agrees. Walkthroughs dim the page around the highlighted control, glide the spotlight and panel between steps, number the target and pulse once on arrival. Panel opening, closing and step changes animate; reduced motion turns all of it off.
+- Site visits can use Cal.com. Paste a Cal.com event link (or a Google Calendar appointment schedule link) in Website & company info → Site visit booking page. Customers then book in an embedded Cal.com page prefilled with their name, email and inquiry reference, and Cal.com handles confirmations, reminders and rescheduling. Without a link the built-in visit calendar stays in use. Bookings made through Cal.com appear in Cal.com, not in the Visit calendar tab. The client chose Cal.com's free plan; the account and event link are still to be created.
+- Server: unexpected errors are logged for Cloudflare Workers Logs (observability enabled in the Wrangler configuration); each daily scheduled job runs on its own so one failure no longer skips the inquiry digest; failed password attempts lock an account only for the network they come from (8 per 15 minutes), with a wider cap of 60 per account; non-object JSON bodies now return "Send a JSON object." instead of "Invalid JSON.".
+- Performance: solar panel category photo resized from 8001 px wide (995 KB) to 2400 px (223 KB); module photos resized to 1000 px (about 1.9 MB down to 1.1 MB).
+- Removed internal HTML comments from the public pages and reworded a few source comments.
+- Checks: 79 of 79 tests pass (73 existing plus 6 in platform/tests/reliability.test.mjs), repeated three times; Wrangler 4.157.0 dry-run build succeeds.
+
 ## Campaign links
 
 The campaign builder uses the public origin supplied by the Worker, so tracked links copied from the office subdomain open the customer-facing site with their UTM fields and selected page.

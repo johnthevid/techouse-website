@@ -645,7 +645,7 @@
   z-index: 1;
 }
 
-/* Demo visit calendar: keyboard-native controls and honest preference selection. */
+/* Built-in visit calendar. */
 .visit-card {
   margin-top: 24px;
   padding: clamp(16px, 3vw, 24px);
@@ -721,6 +721,22 @@
 }
 .visit-card [data-error] {
   color: #942d26;
+}
+/* Third-party booking page (Cal.com or Google Calendar) shown in place of the built-in calendar. */
+.visit-booking-frame {
+  margin: 16px 0 12px;
+  border: 1px solid #cbd6c8;
+  background: #fff;
+}
+.visit-booking-frame iframe {
+  display: block;
+  width: 100%;
+  height: min(640px, 70dvh);
+  border: 0;
+}
+.visit-card-external a {
+  color: #224d3c;
+  font-weight: 600;
 }
 @media (max-width: 480px) {
   .visit-times {

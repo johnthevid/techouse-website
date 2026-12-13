@@ -48,12 +48,27 @@ test('TIP is staff-only and guides current tasks without making writes', async (
   assert.equal(await launcher.getAttribute('aria-expanded'), 'true');
   await page.locator('#staff-helper-input').fill('How do I add a project?');
   await page.getByRole('button', { name: 'Ask TIP' }).click();
+  // TIP asks before starting a walkthrough, and stays on the current page until the user agrees.
+  await panel.getByRole('heading', { name: 'Want me to show you, step by step?' }).waitFor();
+  assert.match(page.url(), /#\/office$/);
+  assert.equal(await page.locator('.staff-helper-highlight').count(), 0);
+  await panel.getByRole('button', { name: 'Just list the steps' }).click();
+  await panel.getByText('Click Add project to give your new project a place of its own.').waitFor();
+  assert.match(page.url(), /#\/office$/);
+  await panel.getByRole('button', { name: 'Show me on screen' }).click();
   await page.waitForURL('**#/office/projects');
   await page.locator('.staff-helper-highlight').waitFor();
   for (const name of ['Next step', 'Next step', 'Finish guide'])
     await panel.getByRole('button', { name, exact: true }).click();
   await panel.getByRole('button', { name: 'Edit public contact details' }).click();
+  await panel.getByRole('button', { name: 'Back to topics' }).click();
+  await panel.getByRole('button', { name: 'Edit public contact details' }).click();
+  await panel.getByRole('button', { name: 'Yes, show me' }).click();
   await page.waitForURL('**#/office/contact');
+  assert.match(
+    await page.locator('.staff-helper-highlight').evaluate((el) => getComputedStyle(el).boxShadow),
+    /9999px/,
+  );
   await panel.getByRole('heading', { name: 'Update the public details' }).waitFor();
   await panel.getByRole('button', { name: 'Exit guide' }).click();
   await page.locator('#staff-helper-input').fill('Can you delete this inquiry?');
