@@ -19,12 +19,14 @@ export async function fixture(t) {
     await passwordHash(credentials.password),
   );
   let cookie = '',
-    csrf = '';
+    csrf = '',
+    unlock = '';
   async function request(path, method = 'GET', data, options = {}) {
     const headers = {
       ...(method !== 'GET' ? { Origin: env.APP_ORIGIN, 'Content-Type': 'application/json' } : {}),
       ...(cookie ? { Cookie: cookie } : {}),
       ...(csrf ? { 'X-CSRF-Token': csrf } : {}),
+      ...(unlock ? { 'X-Settings-Unlock': unlock } : {}),
       ...options.headers,
     };
     const response = await worker.fetch(
@@ -55,11 +57,18 @@ export async function fixture(t) {
     const second = await request('/api/auth/verify', 'POST', { code });
     return { first, second, secret };
   }
+  // Company settings need a password unlock; later requests send the token.
+  async function unlockSettings() {
+    const result = await request('/api/admin/settings/unlock', 'POST', { password: credentials.password });
+    unlock = result.value.token;
+    return result;
+  }
   return {
     env,
     db,
     request,
     login,
+    unlockSettings,
     getCookie: () => cookie,
     getCsrf: () => csrf,
   };

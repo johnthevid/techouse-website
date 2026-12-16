@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { fixture } from './helpers.mjs';
+import { fixture, credentials } from './helpers.mjs';
 import worker from '../worker.mjs';
 const require = createRequire(process.env.PLAYWRIGHT_MODULE || import.meta.url);
 const { chromium } = require('playwright');
@@ -26,8 +26,15 @@ test('office forms ask to save, discard or keep editing before leaving', async (
   const hash = () => new URL(page.url()).hash;
   const open = () => page.locator('#leave-guard-dialog[open]');
 
+  const unlock = async () => {
+    await page.locator('[data-settings-unlock]').click();
+    await page.locator('#settings-unlock-password').fill(credentials.password);
+    await page.locator('#settings-unlock-dialog [type="submit"]').click();
+    await page.locator('#public-contact-phone:enabled').waitFor();
+  };
   await page.goto(f.env.APP_ORIGIN + '/office.html#/office/contact');
-  const phone = page.locator('#office-contact-form input').nth(1);
+  const phone = page.locator('#public-contact-phone');
+  await unlock();
   await phone.click();
   // Untouched forms never ask.
   await page.locator('a[href="#/office/projects"]').first().click();
@@ -35,6 +42,7 @@ test('office forms ask to save, discard or keep editing before leaving', async (
   assert.equal(await open().count(), 0);
 
   await page.goto(f.env.APP_ORIGIN + '/office.html#/office/contact');
+  await unlock();
   await phone.click();
   await phone.fill('+63 900 000 0000');
   await page.locator('a[href="#/office/inquiries"]').first().click();

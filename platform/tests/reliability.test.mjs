@@ -33,6 +33,7 @@ test('booking page links accept only Cal.com and Google Calendar schedules', () 
 test('staff save a booking link and the server rejects other sites', async (t) => {
   const f = await fixture(t);
   await f.login();
+  await f.unlockSettings();
   const snapshot = await f.request('/api/admin/content');
   const body = structuredClone(snapshot.value.content);
   body.settings = { bookingUrl: 'https://evil.test/book' };

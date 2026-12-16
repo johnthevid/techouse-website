@@ -9,7 +9,7 @@ window.TechouseSettingsLock = (() => {
   // Markup for a locked group. `fields` is the inner HTML; `what` names it for screen readers.
   function wrap(fields, what) {
     const locked = enabled();
-    return `<div class="settings-lock" data-settings-lock data-locked="${locked}"${locked ? '' : ' hidden'}><p class="settings-lock-state" role="status" aria-live="polite">${icon('lock')}<span>${locked ? `${what} are locked. Editing needs your password.` : ''}</span></p><button type="button" class="button outline small" data-settings-unlock aria-label="Edit ${what.toLowerCase()}">Edit</button><button type="button" class="button outline small" data-settings-relock hidden>Cancel editing</button></div><fieldset class="settings-lock-fields" data-sensitive-fields data-what="${what}"${locked ? ' disabled' : ''}>${fields}</fieldset>`;
+    return `<div class="settings-lock" data-settings-lock data-locked="${locked}"${locked ? '' : ' hidden'}><p class="settings-lock-state">${icon('lock')}<span aria-live="polite">${locked ? `${what} are locked. Editing needs your password.` : ''}</span></p><button type="button" class="button outline small" data-settings-unlock aria-label="Edit ${what.toLowerCase()}">Edit</button><button type="button" class="button outline small" data-settings-relock hidden>Cancel editing</button></div><fieldset class="settings-lock-fields" data-sensitive-fields data-what="${what}"${locked ? ' disabled' : ''}>${fields}</fieldset>`;
   }
   const icon = (name) => window.TechouseIcons?.icon(name) || '';
   const groups = () => [...document.querySelectorAll('[data-sensitive-fields]')];

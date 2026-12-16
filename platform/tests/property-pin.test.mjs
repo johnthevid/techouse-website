@@ -99,6 +99,7 @@ test('property pin: the server validates the pin and computes the roof area itse
     400,
   );
   await f.login();
+  await f.unlockSettings();
   const list = (await f.request('/api/admin/inquiries')).value.inquiries;
   const pinned = list.find((q) => q.id === sent.value.id);
   assert.deepEqual(
@@ -215,6 +216,7 @@ test('an ancillary write failure rolls back the entire inquiry', async (t) => {
 test('property pin: pin on the map, outline the roof and send it with a solar inquiry', async (t) => {
   const f = await fixture(t);
   await f.login();
+  await f.unlockSettings();
   const snapshot = await f.request('/api/admin/content');
   const body = structuredClone(snapshot.value.content);
   body.settings = { googleMapsKey: KEY, geoapifyKey: 'test-geoapify-key-12345' };
