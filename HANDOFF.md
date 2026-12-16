@@ -1,5 +1,23 @@
 # Current handoff
 
+## Back-office issues #8–#19 (16 December 2026)
+
+Branch `claude/project-thread-lftoyg`, stacked on the reliability/Cal.com/TIP branch (PR #7). One commit per issue.
+
+- #19 Dark-mode customizer sections now show which one is open; office menu hover and current page are distinct in every theme.
+- #13 Solar calculator section no longer shows the banner live view.
+- #11 Delete actions share one red style; inquiry delete no longer inherits the page footer fill; posts confirm in red; projects confirm in the row instead of a browser prompt.
+- #12 Overview card arrows no longer flicker on hover.
+- #15 Opening message has an opening animation duration slider (1–5 s, half steps). Default stays 3.5 s and is not saved, so the approved opening is unchanged until staff pick another value. Server validates `settings.introSeconds`.
+- #14 One `divisionImage()` source for each division photo (banner, Our divisions, division cover, About story).
+- #16 Contact details, Bug report, post editor and inquiry notes ask Save / Discard / Keep editing before leaving with unsaved changes. Customizer change tracking now counts setting fields too.
+- #17 Contact details and the booking page and map keys are locked until staff re-enter their password (`POST /api/admin/settings/unlock`, 5 tries per 15 min). The unlock is a 10-minute token signed with AUTH_KEY and bound to the session; content saves that change `contact`, `bookingUrl`, `googleMapsKey` or `geoapifyKey` without it get 403. No migration.
+- #18 Traffic & leads leads with Visits, Inquiries and Top division interest, then the chart, inquiries by division and sources; everything else is under More details (layout chosen by Dex).
+- #8 #9 #10 TIP: navigation is an explicit step (highlight the menu link and wait), 18 guides cover every section, and search matches synonyms and the kind of task.
+- Checks: 84 of 84 tests pass (new: intro-duration, division-images, leave-guard, settings-lock; staff-helper updated). Wrangler 4.157.0 dry-run build succeeds.
+- Not done here: #20 needs Dex's Cal.com event link and a real test booking (on hold until Dex has the account). #21 production checks (HTTPS, live deploy, email delivery) need access to the live site, which this environment can't reach.
+- Release: nothing deployed. Release #7 first, then this branch, by cherry-picking onto `deploy/techouse` as usual.
+
 ## Reliability, booking and TIP update (13 December 2026)
 
 - TIP now asks before starting a walkthrough. Picking a topic or asking a question shows the steps and offers "Yes, show me" or "Just list the steps"; it only changes page once the person agrees. Walkthroughs dim the page around the highlighted control, glide the spotlight and panel between steps, number the target and pulse once on arrival. Panel opening, closing and step changes animate; reduced motion turns all of it off.
