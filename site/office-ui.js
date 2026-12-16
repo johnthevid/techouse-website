@@ -223,7 +223,7 @@ window.TechouseOfficeUI = (() => {
         const target = change.image
           ? form.querySelector(`[data-banner-upload="${change.name}"]`)
           : form.elements.namedItem(change.name);
-        target.closest('.content-field').scrollIntoView({
+        (target.closest('.content-field, label') || target).scrollIntoView({
           behavior: 'instant',
           block: 'center',
         });
