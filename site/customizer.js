@@ -235,12 +235,18 @@ window.TechouseContent = (() => {
           `<label class="division-page-toggle"><input type="checkbox" name="open-${id}" data-default-checked="${!DEFAULT_CLOSED.includes(id)}" ${closedDivisions().includes(id) ? '' : 'checked'}><span><strong>${divisionNames[id]}</strong><small data-open-label>${closedDivisions().includes(id) ? 'Closed · visitors see “Coming soon”' : 'Open to visitors'}</small></span></label>`,
       )
       .join('')}</div>`;
+  // How long the logo opening plays before the homepage appears. 3.5 s is the approved timing.
+  const INTRO_DEFAULT = 3.5;
+  function introField() {
+    const value = data.settings.introSeconds ?? INTRO_DEFAULT;
+    return `<div class="content-field intro-duration-field"><div class="customizer-field-heading"><label for="custom-intro-seconds">Opening animation duration</label><button type="button" data-reset-field="introSeconds" aria-label="Restore default opening animation duration">Restore default</button></div><div class="intro-duration-control"><input id="custom-intro-seconds" name="introSeconds" type="range" min="1" max="5" step="0.5" value="${escape(value)}" data-default="${INTRO_DEFAULT}" aria-describedby="custom-intro-seconds-note"><output for="custom-intro-seconds" data-intro-seconds-output>${escape(value)} s</output></div><small id="custom-intro-seconds-note">How long the logo and company promise play before the homepage appears, from 1 to 5 seconds. The default is ${INTRO_DEFAULT} seconds. Use Replay intro animation to preview it.</small></div>`;
+  }
   // Default rate comes from the calculator model; saved settings override it on the public site.
   const defaultRate = () => window.TechouseSolarCalculator?.DEFAULTS.rate ?? 16;
   function rateFields() {
     const rate = data.settings.electricityRate ?? defaultRate();
     const note = data.settings.electricityRateNote || '';
-    return `<div class="content-field"><div class="customizer-field-heading"><label for="custom-electricity-rate">Electricity rate (₱ per kWh)</label><button type="button" data-reset-field="electricityRate" aria-label="Restore default electricity rate">Restore default</button></div><input id="custom-electricity-rate" name="electricityRate" type="number" min="1" max="100" step="0.0001" required value="${escape(rate)}" data-default="${escape(defaultRate())}"><small>Use the all-in residential rate from Meralco’s monthly advisory, for example 15.5510.</small></div><div class="content-field"><div class="customizer-field-heading"><label for="custom-electricity-rate-note">Rate source shown to visitors (optional)</label><button type="button" data-reset-field="electricityRateNote" aria-label="Clear rate source">Clear</button></div><input id="custom-electricity-rate-note" name="electricityRateNote" maxlength="120" value="${escape(note)}" data-default="" placeholder="Meralco, November 2026"></div><div class="content-field"><div class="customizer-field-heading"><label for="custom-google-maps-key">Google Maps API key (optional)</label><button type="button" data-reset-field="googleMapsKey" aria-label="Clear Google Maps API key">Clear</button></div><input id="custom-google-maps-key" name="googleMapsKey" data-default="" autocomplete="off" spellcheck="false" pattern="AIza[0-9A-Za-z_\\-]{35}" maxlength="39" placeholder="AIza…" value="${escape(data.settings.googleMapsKey || '')}"><small>Enables satellite view and roof outlining in solar inquiries, including when Geoapify is configured. Create a browser key with the Maps JavaScript, Places (New) and Maps Static APIs, restricted to this website’s addresses.</small></div><div class="content-field"><label for="custom-geoapify-key">Geoapify API key (optional)</label><input id="custom-geoapify-key" name="geoapifyKey" autocomplete="off" spellcheck="false" maxlength="128" value="${escape(data.settings.geoapifyKey || '')}"><small>Enables the street map for placing a property pin. Restrict this browser key to your website in Geoapify.</small></div><div class="content-field"><div class="customizer-field-heading"><label for="custom-booking-url">Site visit booking page (optional)</label><button type="button" data-reset-field="bookingUrl" aria-label="Clear booking page">Clear</button></div><input id="custom-booking-url" name="bookingUrl" type="url" data-default="" autocomplete="off" spellcheck="false" maxlength="300" placeholder="https://cal.com/techouse/site-visit" value="${escape(data.settings.bookingUrl || '')}"><small>Paste a Cal.com event link or a Google Calendar appointment schedule link. Customers then book visits there, with confirmations and reminders from that service. Leave it empty to use the built-in visit calendar.</small></div>`;
+    return `<div class="content-field"><div class="customizer-field-heading"><label for="custom-electricity-rate">Electricity rate (₱ per kWh)</label><button type="button" data-reset-field="electricityRate" aria-label="Restore default electricity rate">Restore default</button></div><input id="custom-electricity-rate" name="electricityRate" type="number" min="1" max="100" step="0.0001" required value="${escape(rate)}" data-default="${escape(defaultRate())}"><small>Use the all-in residential rate from Meralco’s monthly advisory, for example 15.5510.</small></div><div class="content-field"><div class="customizer-field-heading"><label for="custom-electricity-rate-note">Rate source shown to visitors (optional)</label><button type="button" data-reset-field="electricityRateNote" aria-label="Clear rate source">Clear</button></div><input id="custom-electricity-rate-note" name="electricityRateNote" maxlength="120" value="${escape(note)}" data-default="" placeholder="Meralco, November 2026"></div>${(window.TechouseSettingsLock?.wrap || ((html) => html))(`<div class="content-field"><div class="customizer-field-heading"><label for="custom-google-maps-key">Google Maps API key (optional)</label><button type="button" data-reset-field="googleMapsKey" aria-label="Clear Google Maps API key">Clear</button></div><input id="custom-google-maps-key" name="googleMapsKey" data-default="" autocomplete="off" spellcheck="false" pattern="AIza[0-9A-Za-z_\\-]{35}" maxlength="39" placeholder="AIza…" value="${escape(data.settings.googleMapsKey || '')}"><small>Enables satellite view and roof outlining in solar inquiries, including when Geoapify is configured. Create a browser key with the Maps JavaScript, Places (New) and Maps Static APIs, restricted to this website’s addresses.</small></div><div class="content-field"><label for="custom-geoapify-key">Geoapify API key (optional)</label><input id="custom-geoapify-key" name="geoapifyKey" autocomplete="off" spellcheck="false" maxlength="128" value="${escape(data.settings.geoapifyKey || '')}"><small>Enables the street map for placing a property pin. Restrict this browser key to your website in Geoapify.</small></div><div class="content-field"><div class="customizer-field-heading"><label for="custom-booking-url">Site visit booking page (optional)</label><button type="button" data-reset-field="bookingUrl" aria-label="Clear booking page">Clear</button></div><input id="custom-booking-url" name="bookingUrl" type="url" data-default="" autocomplete="off" spellcheck="false" maxlength="300" placeholder="https://cal.com/techouse/site-visit" value="${escape(data.settings.bookingUrl || '')}"><small>Paste a Cal.com event link or a Google Calendar appointment schedule link. Customers then book visits there, with confirmations and reminders from that service. Leave it empty to use the built-in visit calendar.</small></div>`, 'Booking page and map keys')}`;
   }
   function page(home, about, top, tabs) {
     const roots = {};
@@ -260,7 +266,7 @@ window.TechouseContent = (() => {
       {
         id: 'banners',
         title: 'Division banners',
-        note: 'Edit each headline and its division label.',
+        note: 'Edit each headline, its division label and its photo. Each division has one photo: it also appears on that division’s page, in Our divisions and in the About story.',
         filter: ([, selector]) => selector.startsWith('[data-banner'),
       },
       {
@@ -272,7 +278,7 @@ window.TechouseContent = (() => {
       {
         id: 'about',
         title: 'Detailed About',
-        note: 'The complete company introduction on the About page.',
+        note: 'The complete company introduction on the About page. Its story photos are each division’s photo; change them in Division banners.',
         filter: ([page]) => page === 'about',
       },
       {
@@ -328,7 +334,7 @@ window.TechouseContent = (() => {
                           const index = fields.findIndex((f) => f[1] === selector);
                           return `<div class="content-field"><div class="customizer-field-heading"><label for="custom-text-${index}">${escape(label)}</label><button type="button" data-reset-field="${escape(selector)}" aria-label="Restore default for ${escape(label)}">Restore default</button></div><textarea id="custom-text-${index}" name="${escape(selector)}" rows="${label.includes('paragraph') || label.includes('description') ? 4 : 2}" maxlength="2000" data-default="${escape(original)}">${escape(data.text[selector] ?? original)}</textarea></div>`;
                         })
-                        .join('')
+                        .join('') + (group.id === 'opening' ? introField() : '')
           }</section>`,
       )
       .join(
@@ -345,6 +351,9 @@ window.TechouseContent = (() => {
       .slice(1, 3)
       .map((input) => input.value)
       .join('\n\n');
+    const intro = form.elements.namedItem('introSeconds');
+    const introOutput = form.querySelector('[data-intro-seconds-output]');
+    if (intro && introOutput) introOutput.textContent = `${intro.value} s`;
     if (message) {
       form.querySelector('#customizer-save-state').textContent = 'Unsaved changes';
       form.querySelector('#content-status').textContent = message;
@@ -545,6 +554,9 @@ window.TechouseContent = (() => {
       if (geoapifyKey) next.settings.geoapifyKey = geoapifyKey;
       const bookingUrl = form.elements.namedItem('bookingUrl').value.trim();
       if (bookingUrl) next.settings.bookingUrl = bookingUrl;
+      const introSeconds = Number(form.elements.namedItem('introSeconds').value);
+      if (Number.isFinite(introSeconds) && introSeconds !== INTRO_DEFAULT)
+        next.settings.introSeconds = introSeconds;
       // Always saved, so an empty list means "every page open" rather than the default.
       next.settings.closedDivisions = divisions.filter(
         (id) => !form.elements.namedItem('open-' + id).checked,
@@ -570,6 +582,7 @@ window.TechouseContent = (() => {
         form.inert = false;
       }
       if (saved) {
+        window.TechouseSettingsLock?.lock();
         window.TechouseOfficeUI?.markSaved();
         form.querySelector('#customizer-save-state').textContent = 'All changes saved';
         form.querySelector('#content-status').textContent = window.TechouseAdmin
@@ -633,14 +646,27 @@ window.TechouseContent = (() => {
   });
   document.addEventListener('click', async (event) => {
     const button = event.target.closest(
-      '[data-edit-project],[data-delete-project],[data-new-project]',
+      '[data-edit-project],[data-delete-project],[data-confirm-delete-project],[data-keep-project],[data-new-project]',
     );
     if (!button) return;
     const form = document.querySelector('#project-editor');
+    // Removing asks in the row first, the same way inquiries and products do.
     if (button.hasAttribute('data-delete-project')) {
-      if (!confirm('Remove this project story?')) return;
+      const id = button.dataset.deleteProject;
+      const title = data.projects.find((p) => p.id === id)?.title || 'this project';
+      const actions = button.closest('.managed-project-actions');
+      actions.classList.add('ix-danger-confirm');
+      actions.innerHTML = `<span>Remove “${escape(title)}” from the website? This cannot be undone.</span><button type="button" class="button small ix-danger" data-confirm-delete-project="${escape(id)}">Remove project</button><button type="button" class="button outline small" data-keep-project>Keep project</button>`;
+      actions.querySelector('[data-keep-project]').focus();
+      return;
+    }
+    if (button.hasAttribute('data-keep-project')) {
+      render();
+      return;
+    }
+    if (button.hasAttribute('data-confirm-delete-project')) {
       const next = structuredClone(data);
-      next.projects = next.projects.filter((p) => p.id !== button.dataset.deleteProject);
+      next.projects = next.projects.filter((p) => p.id !== button.dataset.confirmDeleteProject);
       if (await persist(next)) render();
       return;
     }
@@ -720,6 +746,9 @@ window.TechouseContent = (() => {
             typeof value === 'string',
         ),
       );
+      const introSeconds = Number(draft.settings?.introSeconds);
+      if (Number.isFinite(introSeconds) && introSeconds >= 1 && introSeconds <= 5)
+        data.settings.introSeconds = introSeconds;
       const view = event.data.view || 'opening';
       const url = new URL(location.href);
       // Elevator photos and logos preview on the Elevators page, at the slot being edited.

@@ -120,6 +120,16 @@ const divisions = [
   },
 ];
 const getDivision = (id) => divisions.find((d) => d.id === id);
+// One source for each division's photo: the staff upload from Division banners, otherwise the
+// default asset. The homepage banner, Our divisions list, division page cover and About story all
+// read it, so a replaced photo shows the same everywhere.
+function divisionImage(id) {
+  const d = getDivision(id);
+  const saved = window.TechouseContent?.snapshot().images?.[id];
+  if (saved) return { src: window.TechouseContent.imageURL(saved), alt: d?.alt || d?.short || '', saved: true };
+  return { src: d?.image ? 'assets/' + d.image : '', alt: d?.alt || d?.short || '', saved: false };
+}
+window.TechouseDivisionImage = divisionImage;
 const divisionOptions = (selected = '', includeGeneral = false) =>
   `<option value="">Select a division</option>${includeGeneral ? `<option value="general" ${selected === 'general' ? 'selected' : ''}>Company updates</option>` : ''}${divisions.map((d) => `<option value="${d.id}" ${selected === d.id ? 'selected' : ''}>${d.name}</option>`).join('')}`;
 const category = (id) =>
@@ -419,15 +429,10 @@ function divisionDirectory() {
     ],
     elevators: ['Rise to new possibilities.', 'Connect the floors of your building.'],
   };
-  const images = window.TechouseContent?.snapshot().images || {};
   return `<section class="division-directory container" aria-label="Explore our five divisions">${divisions
     .map((d) => {
       const [heading, description] = copy[d.id];
-      const image = images[d.id]
-        ? window.TechouseContent.imageURL(images[d.id])
-        : d.image
-          ? 'assets/' + d.image
-          : '';
+      const image = divisionImage(d.id).src;
       return `<a class="directory-card" href="#/divisions/${d.id}"><div class="directory-image">${image ? `<img src="${esc(image)}" alt="${esc(d.alt || d.short)}" loading="lazy" width="900" height="600">` : elevatorArt}<span>${window.TechouseIcons.icon({ solar: 'solar_power', construction: 'construction', prefabrication: 'shapes', development: 'real_estate_agent', elevators: 'elevator' }[d.id])} ${esc(d.short)}</span></div><div class="directory-copy"><h2>${heading}</h2><p>${description}</p><span class="directory-link">Explore ${esc(d.short.toLowerCase())} ${arrow}</span></div></a>`;
     })
     .join(
@@ -446,10 +451,8 @@ function divisionPage(id) {
 // each division's banner (including staff replacements) so the story matches the homepage.
 function about() {
   const photo = (id) => {
-    const d = getDivision(id);
-    const saved = window.TechouseContent?.snapshot().images[id];
-    const src = saved ? window.TechouseContent.imageURL(saved) : 'assets/' + d.image;
-    return `<figure class="about-chapter-photo"><img src="${esc(src)}" alt="${esc(d.alt || d.short)}" loading="lazy"></figure>`;
+    const { src, alt } = divisionImage(id);
+    return `<figure class="about-chapter-photo"><img src="${esc(src)}" alt="${esc(alt)}" loading="lazy"></figure>`;
   };
   const chapters = [
     [
@@ -998,7 +1001,7 @@ function editorPage(id) {
     status: 'draft',
     sample: false,
   };
-  return `<section class="container admin-shell"><a class="back-link" href="#/office/posts">← Back to posts</a><div style="height:24px"></div>${adminTop(p ? 'Edit website post' : 'Create a website post', 'Write in plain text, choose a cover, and save a draft or publish to the website.')}<form id="post-form" data-id="${esc(id || '')}"><div class="editor-layout"><div class="form-card"><div class="field"><label for="post-title">Post title *</label><input id="post-title" name="title" required maxlength="120" placeholder="Give your update a clear title" value="${esc(draft.title)}"></div><div class="field"><label for="post-summary">Short introduction *</label><textarea id="post-summary" name="summary" required maxlength="220" rows="3" placeholder="A short summary for the Updates page">${esc(draft.summary)}</textarea></div><div class="field"><label for="post-body">Post content *</label><textarea class="editor-body" id="post-body" name="body" required maxlength="12000" placeholder="Write your update here. Separate paragraphs with a blank line.">${esc(draft.body)}</textarea></div><div class="field"><label for="post-example">Content label</label><select id="post-example" name="sample"><option value="false" ${!draft.sample ? 'selected' : ''}>Regular post</option><option value="true" ${draft.sample ? 'selected' : ''}>Example / presentation content</option></select></div></div><aside class="editor-aside"><h3>Post settings</h3><div class="field"><label for="post-division">Division *</label><select id="post-division" name="division" required>${divisionOptions(draft.division, true)}</select></div><div class="field"><label for="post-cover">Cover image</label><select id="post-cover" name="cover">${covers.map((name, i) => `<option value="${name}" ${draft.cover === name ? 'selected' : ''}>${['Architecture', 'Solar panels', 'Construction site', 'Building facade'][i]} · illustrative</option>`).join('')}</select></div><img class="editor-cover" id="cover-preview" src="${coverURL(draft.cover)}" alt="Selected illustrative cover"><button class="button" type="submit" name="action" value="published">${p?.status === 'published' ? 'Update published post' : 'Publish post'} ${arrow}</button><button class="button outline" type="submit" name="action" value="draft">Save as draft</button><p>Published posts appear in the website’s Updates section. A draft stays in this back office.<br><br>${window.TechouseAdmin ? 'Saved changes publish to the shared website.' : 'Changes save in this browser.'}</p></aside></div></form></section>`;
+  return `<section class="container admin-shell"><a class="back-link" href="#/office/posts">← Back to posts</a><div style="height:24px"></div>${adminTop(p ? 'Edit website post' : 'Create a website post', 'Write in plain text, choose a cover, and save a draft or publish to the website.')}<form id="post-form" data-id="${esc(id || '')}"><div class="editor-layout"><div class="form-card"><div class="field"><label for="post-title">Post title *</label><input id="post-title" name="title" required maxlength="120" placeholder="Give your update a clear title" value="${esc(draft.title)}"></div><div class="field"><label for="post-summary">Short introduction *</label><textarea id="post-summary" name="summary" required maxlength="220" rows="3" placeholder="A short summary for the Updates page">${esc(draft.summary)}</textarea></div><div class="field"><label for="post-body">Post content *</label><textarea class="editor-body" id="post-body" name="body" required maxlength="12000" placeholder="Write your update here. Separate paragraphs with a blank line.">${esc(draft.body)}</textarea></div><div class="field"><label for="post-example">Content label</label><select id="post-example" name="sample"><option value="false" ${!draft.sample ? 'selected' : ''}>Regular post</option><option value="true" ${draft.sample ? 'selected' : ''}>Example / presentation content</option></select></div></div><aside class="editor-aside"><h3>Post settings</h3><div class="field"><label for="post-division">Division *</label><select id="post-division" name="division" required>${divisionOptions(draft.division, true)}</select></div><div class="field"><label for="post-cover">Cover image</label><select id="post-cover" name="cover">${covers.map((name, i) => `<option value="${name}" ${draft.cover === name ? 'selected' : ''}>${['Architecture', 'Solar panels', 'Construction site', 'Building facade'][i]} · illustrative</option>`).join('')}</select></div><img class="editor-cover" id="cover-preview" src="${coverURL(draft.cover)}" alt="Selected illustrative cover"><button class="button" type="submit" name="action" value="published"${p?.status === 'published' ? ' data-leave-save-button' : ''}>${p?.status === 'published' ? 'Update published post' : 'Publish post'} ${arrow}</button><button class="button outline" type="submit" name="action" value="draft"${p?.status === 'published' ? '' : ' data-leave-save-button'}>Save as draft</button><p>Published posts appear in the website’s Updates section. A draft stays in this back office.<br><br>${window.TechouseAdmin ? 'Saved changes publish to the shared website.' : 'Changes save in this browser.'}</p></aside></div></form></section>`;
 }
 function adminInquiries() {
   return `<section class="container admin-shell office-wide">${adminTop('Inquiries', 'Every request sent from the website. Open one to contact the person, set its status and keep notes for the team.')}${adminTabs('inquiries')}<div id="office-inquiries" class="ix"></div></section>`;
@@ -1021,9 +1024,9 @@ function adminContact() {
   ];
   return `<section class="container admin-shell">${adminTop('Contact details', 'Update the public contact details shown across the website.')}${adminTabs('contact')}
     <form class="form-card office-contact-form" id="office-contact-form">
-      <div class="field-grid">${fields.map(([key, label, type, limit]) => `<div class="field${key === 'address' ? ' full' : ''}"><label for="public-contact-${key}">${label}${type === 'url' ? ' <small>(optional)</small>' : ''}</label><input id="public-contact-${key}" name="${key}" type="${type}" maxlength="${limit}" value="${esc(details[key])}"${type === 'url' ? '' : ' required'}>${key === 'phone' ? '<small>Include the country code, for example +63. This number also powers the call and Viber QR codes.</small>' : key === 'address' ? '<small>The office map uses this address.</small>' : ''}</div>`).join('')}</div>
-      <p>Leave a social link blank to remove it from the footer.</p>
-      <button class="button" type="submit">Save contact details</button>
+      ${(window.TechouseSettingsLock?.wrap || ((html) => html))(`<div class="field-grid">${fields.map(([key, label, type, limit]) => `<div class="field${key === 'address' ? ' full' : ''}"><label for="public-contact-${key}">${label}${type === 'url' ? ' <small>(optional)</small>' : ''}</label><input id="public-contact-${key}" name="${key}" type="${type}" maxlength="${limit}" value="${esc(details[key])}"${type === 'url' ? '' : ' required'}>${key === 'phone' ? '<small>Include the country code, for example +63. This number also powers the call and Viber QR codes.</small>' : key === 'address' ? '<small>The office map uses this address.</small>' : ''}</div>`).join('')}</div>
+      <p>Leave a social link blank to remove it from the footer.</p>`, 'Contact details')}
+      <button class="button" type="submit" data-sensitive-save${window.TechouseSettingsLock?.enabled() ? ' hidden' : ''}>Save contact details</button>
       <p class="office-bug-status" role="status"></p>
     </form>
   </section>`;
@@ -1322,7 +1325,7 @@ function confirmDelete(id) {
     ? 'It will be removed from the shared website content.'
     : 'It will be removed from this browser’s sample.';
   openModal(
-    `<h2 id="modal-title">Delete this post?</h2><p>${esc(item.title)}: ${where}${item.status === 'published' ? ' It will also disappear from the website’s Updates section.' : ''}</p><div class="modal-actions"><button class="button outline" data-close-modal>Keep post</button><button class="button" id="confirm-delete">Delete post</button></div>`,
+    `<h2 id="modal-title">Delete this post?</h2><p>${esc(item.title)}: ${where}${item.status === 'published' ? ' It will also disappear from the website’s Updates section.' : ''}</p><div class="modal-actions"><button class="button outline" data-close-modal>Keep post</button><button class="button ix-danger" id="confirm-delete">Delete post</button></div>`,
   );
   $('#confirm-delete').addEventListener(
     'click',
@@ -1562,6 +1565,7 @@ document.addEventListener('submit', async (event) => {
     const next = previous ? posts.map((p) => (p.id === id ? post : p)) : [post, ...posts];
     if (!(await saveStore(postKey, next))) return;
     posts = next;
+    window.TechouseLeaveGuard?.markSaved(form);
     location.hash = '/office/posts';
     showToast(
       status === 'published' ? 'Post published. It is now visible in Updates.' : 'Draft saved.',

@@ -522,6 +522,9 @@ body.office-page .admin-shell.office-wide {
   resize: vertical;
 }
 #main .ix-detail-foot {
+  /* It is a <footer>; keep the page footer's fill and padding off it. */
+  background: transparent;
+  color: inherit;
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -1473,5 +1476,72 @@ html[data-office-theme='dark'] body.office-page .office-footer-bar strong {
   }
   #main .office-dashboard .ix-latest-list time {
     grid-area: 2 / 2;
+  }
+}
+
+/* Traffic & leads: three headlines first; everything technical waits behind More details. */
+#main .ix-stats.ix-headlines {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#main .ix-headlines > div > .ix-delta + .ix-delta {
+  margin-top: 2px;
+}
+#main .ix-more {
+  margin-top: 28px;
+  border: 1px solid var(--ix-line);
+  background: var(--ix-surface);
+}
+#main .ix-more > summary {
+  display: grid;
+  gap: 4px;
+  padding: 18px 20px 18px 44px;
+  position: relative;
+  cursor: pointer;
+  list-style: none;
+}
+#main .ix-more > summary::-webkit-details-marker {
+  display: none;
+}
+#main .ix-more > summary::before {
+  content: '';
+  position: absolute;
+  left: 20px;
+  top: 25px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+#main .ix-more[open] > summary::before {
+  transform: rotate(45deg);
+}
+#main .ix-more > summary span {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+#main .ix-more > summary small {
+  color: var(--ix-muted);
+  font-size: 13px;
+}
+#main .ix-more > summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+#main .ix-more[open] {
+  padding-bottom: 20px;
+}
+#main .ix-more[open] > :not(summary) {
+  margin-inline: 20px;
+}
+@media (max-width: 900px) {
+  #main .ix-stats.ix-headlines {
+    grid-template-columns: 1fr;
+  }
+  #main .ix-stats.ix-headlines > div {
+    border-left: 0;
+  }
+  #main .ix-stats.ix-headlines > div + div {
+    border-top: 1px solid var(--ix-line);
   }
 }

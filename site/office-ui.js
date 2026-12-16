@@ -48,13 +48,20 @@ window.TechouseOfficeUI = (() => {
       if (src) value.images[id] = src;
       else delete value.images[id];
     }
-    return { text: value.text, images: value.images };
+    const intro = form.elements.namedItem('introSeconds');
+    return { text: value.text, images: value.images, settings: intro ? { introSeconds: Number(intro.value) } : {} };
   }
   function fingerprint() {
     return {
-      text: [...form.querySelectorAll('textarea[name]')].map((input) => ({
+      // Every field staff can change counts, not only text: settings, keys and page switches too.
+      // Remove-photo boxes are left out because the image list already tracks them.
+      text: [
+        ...form.querySelectorAll(
+          'textarea[name], input[name]:not([type="file"]):not([type="hidden"]):not([name^="remove-"]), select[name]',
+        ),
+      ].map((input) => ({
         name: input.name,
-        value: input.value.trim(),
+        value: input.type === 'checkbox' ? (input.checked ? 'On' : 'Off') : input.value.trim(),
         label: input.labels?.[0]?.textContent || input.name,
         group: input.closest('[data-customizer-group]').dataset.customizerGroup,
       })),
@@ -97,8 +104,8 @@ window.TechouseOfficeUI = (() => {
       const changed = field.value !== baseline.text[i].value;
       form.elements
         .namedItem(field.name)
-        .closest('.content-field')
-        .classList.toggle('field-changed', changed);
+        ?.closest('.content-field, label')
+        ?.classList.toggle('field-changed', changed);
       if (changed) changes.push({ ...field, before: baseline.text[i].value, after: field.value });
     });
     current.images.forEach((image, i) => {
@@ -136,8 +143,10 @@ window.TechouseOfficeUI = (() => {
         button.insertAdjacentHTML('beforeend', `<small class="change-count">${count}</small>`);
     });
     const group = form.querySelector('.customizer-panel:not([hidden])').dataset.customizerGroup;
-    form.querySelector('.banner-preview-panel').hidden = false;
-    form.querySelector('.customizer-panels').classList.add('with-banner-preview');
+    // The solar calculator rate has nothing to preview, so its section uses the full width.
+    const noPreview = group === 'solar-rate';
+    form.querySelector('.banner-preview-panel').hidden = noPreview;
+    form.querySelector('.customizer-panels').classList.toggle('with-banner-preview', !noPreview);
     form.querySelector('.customizer-live-preview').hidden = true;
     syncPhotoPicker();
     const about = group === 'about',
@@ -214,7 +223,7 @@ window.TechouseOfficeUI = (() => {
         const target = change.image
           ? form.querySelector(`[data-banner-upload="${change.name}"]`)
           : form.elements.namedItem(change.name);
-        target.closest('.content-field').scrollIntoView({
+        (target.closest('.content-field, label') || target).scrollIntoView({
           behavior: 'instant',
           block: 'center',
         });

@@ -56,24 +56,50 @@ test('TIP is staff-only and guides current tasks without making writes', async (
   await panel.getByText('Click Add project to give your new project a place of its own.').waitFor();
   assert.match(page.url(), /#\/office$/);
   await panel.getByRole('button', { name: 'Show me on screen' }).click();
-  await page.waitForURL('**#/office/projects');
+  // Navigation is a step of its own: TIP highlights the menu link and waits for the click.
+  await panel.getByRole('heading', { name: 'Open Projects' }).waitFor();
+  assert.match(page.url(), /#\/office$/);
   await page.locator('.staff-helper-highlight').waitFor();
-  for (const name of ['Next step', 'Next step', 'Finish guide'])
+  await panel.getByRole('button', { name: 'Next step' }).click();
+  await panel.getByText('Click the highlighted Projects in the menu first.', { exact: false }).waitFor();
+  assert.match(page.url(), /#\/office$/);
+  await page.locator('.office-menu-nav a[href="#/office/projects"]').click();
+  await page.waitForURL('**#/office/projects');
+  await panel.getByRole('heading', { name: 'Start a separate project' }).waitFor();
+  // Clicking the highlighted control moves the walkthrough on.
+  await page.locator('[data-new-project]:visible').first().click();
+  await panel.getByRole('heading', { name: 'Add project facts and photos' }).waitFor();
+  for (const name of ['Next step', 'Finish guide'])
     await panel.getByRole('button', { name, exact: true }).click();
   await panel.getByRole('button', { name: 'Edit public contact details' }).click();
   await panel.getByRole('button', { name: 'Back to topics' }).click();
   await panel.getByRole('button', { name: 'Edit public contact details' }).click();
   await panel.getByRole('button', { name: 'Yes, show me' }).click();
+  await page.locator('.office-menu-nav a[href="#/office/contact"]').click();
   await page.waitForURL('**#/office/contact');
   assert.match(
     await page.locator('.staff-helper-highlight').evaluate((el) => getComputedStyle(el).boxShadow),
     /9999px/,
   );
-  await panel.getByRole('heading', { name: 'Update the public details' }).waitFor();
+  await panel.getByRole('heading', { name: 'Unlock the details' }).waitFor();
   await panel.getByRole('button', { name: 'Exit guide' }).click();
-  await page.locator('#staff-helper-input').fill('Can you delete this inquiry?');
+  // Search understands synonyms and the kind of task, including the failed searches from #10.
+  for (const [question, heading] of [
+    ['add product', 'Add a solar product'],
+    ['How do I add a solar product?', 'Add a solar product'],
+    ['delete a battery', 'Delete a solar product'],
+    ['Can you delete this inquiry?', 'Delete an inquiry'],
+  ]) {
+    await page.locator('#staff-helper-input').fill(question);
+    await page.getByRole('button', { name: 'Ask TIP' }).click();
+    await panel.locator('.staff-helper-step-label', { hasText: heading }).waitFor();
+    await panel.getByRole('button', { name: 'Back to topics' }).click();
+  }
+  await page.locator('#staff-helper-input').fill('zebra crossing');
   await page.getByRole('button', { name: 'Ask TIP' }).click();
   await panel.getByRole('status').getByText(/couldn’t match/).waitFor();
+  await panel.getByRole('button', { name: /Show all \d+ guides/ }).click();
+  assert.ok((await panel.locator('[data-guide]').count()) >= 18);
   await page.keyboard.press('Escape');
   assert(await panel.isHidden());
   assert.equal(await launcher.getAttribute('aria-expanded'), 'false');

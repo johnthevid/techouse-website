@@ -1935,11 +1935,27 @@ html[data-office-theme='dark']
   :is(
     .filter-buttons button.active,
     .office-status-tabs button[aria-pressed='true'],
-    .office-sector-tabs button[aria-pressed='true'],
-    .customizer-sidebar button.active
+    .office-sector-tabs button[aria-pressed='true']
   ) {
   background: #415f4c;
   color: #fff;
+}
+/* The open customizer section reads as selected in every theme: a light fill
+   with dark text and an accent edge, not just a slightly different green. */
+html[data-office-theme='dark'] body.office-page .customizer-sidebar button[aria-pressed='true'] {
+  background: #cbdcc8;
+  color: #183025;
+  border-color: #cbdcc8;
+  box-shadow: inset 4px 0 0 #5f8f6f;
+}
+html[data-office-theme='dark'] body.office-page .customizer-sidebar button[aria-pressed='true'] span {
+  opacity: 0.8;
+}
+.customizer-sidebar button[aria-pressed='true'] {
+  box-shadow: inset 4px 0 0 #8fc29f;
+}
+html[data-office-theme='dark'] body.office-page .customizer-sidebar button:not([aria-pressed='true']):hover {
+  border-color: #8fa894;
 }
 html[data-office-theme='dark'] body.office-page :is(input, textarea)::placeholder {
   color: #aabcae;
@@ -4628,16 +4644,19 @@ html[data-office-theme='dark'] body.office-page .photo-editor input[type='file']
     --office-card: #fbfcf7;
     --office-focus-panel: #e3ecdf;
     --office-rail-active: #dce9da;
+    --office-rail-hover: #ebf1e8;
   }
   html[data-office-theme='dark'] body.office-page {
     --office-card: #22312a;
     --office-focus-panel: #2a4035;
-    --office-rail-active: #3b5647;
+    --office-rail-active: #4a6a56;
+    --office-rail-hover: #2e4338;
   }
   html[data-office-theme='grey'] body.office-page {
     --office-card: #eceeed;
     --office-focus-panel: #dce4dc;
-    --office-rail-active: #d4dad4;
+    --office-rail-active: #c5cfc7;
+    --office-rail-hover: #dde2de;
   }
   body.office-page > #header {
     backdrop-filter: none;
@@ -4702,11 +4721,15 @@ html[data-office-theme='dark'] body.office-page .photo-editor input[type='file']
   body.office-page .admin-disclosure > a[href='/admin#security'] {
     display: none;
   }
-  .office-menu-nav a:is(:hover, [aria-current='page']) {
-    background: var(--office-rail-active);
+  /* Hover is a lighter wash than the current page, so the open section stays
+     clearly marked while the pointer moves across the rail. */
+  .office-menu-nav a:hover {
+    background: var(--office-rail-hover);
   }
   .office-menu-nav a[aria-current='page'] {
+    background: var(--office-rail-active);
     border-inline-start-color: currentColor;
+    font-weight: 600;
   }
   .office-menu-nav a:focus-visible {
     outline: 2px solid currentColor;
@@ -5078,4 +5101,164 @@ html[data-office-theme='dark'] body.office-page .photo-editor input[type='file']
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
+}
+
+/* Destructive actions look the same in every back-office section and theme:
+   a red text action that asks first, then a solid red button to confirm. */
+html body.office-page #main :is(
+    .ix-danger-link,
+    .row-actions button.danger,
+    .managed-project-actions button[data-delete-project],
+    .project-photo-thumbnails button[data-photo-remove]
+  ) {
+  color: #a2391f;
+  border-bottom-color: currentColor;
+}
+html body.office-page #main button.ix-danger-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0 4px;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+html body.office-page #main .button.ix-danger {
+  border-color: #a2391f;
+  background: #a2391f;
+  color: #fff;
+}
+html body.office-page #main .button.ix-danger:hover,
+html body.office-page .modal-actions .button.ix-danger:hover {
+  border-color: #84301a;
+  background: #84301a;
+  color: #fff;
+}
+html body.office-page .modal-actions .button.ix-danger {
+  border-color: #a2391f;
+  background: #a2391f;
+  color: #fff;
+}
+html[data-office-theme='dark'] body.office-page #main :is(
+    .ix-danger-link,
+    .row-actions button.danger,
+    .managed-project-actions button[data-delete-project],
+    .project-photo-thumbnails button[data-photo-remove]
+  ) {
+  color: #f3b9aa;
+}
+html[data-office-theme='dark'] body.office-page :is(#main .button.ix-danger, .modal-actions .button.ix-danger) {
+  border-color: #c0492d;
+  background: #b4412a;
+  color: #fff;
+}
+html body.office-page #main .ix-danger-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+html body.office-page #main .ix-danger-confirm > span {
+  flex-basis: 100%;
+  font-size: 14px;
+}
+
+/* Overview task cards: the arrow button's ::after covers the whole card. The
+   site-wide .button:hover lift adds a transform, which made the button the
+   overlay's containing block, shrank it away from the pointer and flickered
+   between hover and rest. Keep the button still and nudge only the arrow. */
+body.office-page .office-three-tasks .office-task-actions .button:hover {
+  transform: none;
+}
+body.office-page .office-three-tasks .office-tool-card:hover .office-task-actions .arrow {
+  transform: translate(2px, -2px);
+}
+
+/* Opening animation duration slider in the customizer's Opening message section. */
+.intro-duration-control {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.intro-duration-control input[type='range'] {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: #244d3d;
+}
+.intro-duration-control output {
+  min-width: 4ch;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+html[data-office-theme='dark'] body.office-page .intro-duration-control input[type='range'] {
+  background: transparent;
+  accent-color: #cbdcc8;
+}
+
+/* Locked company settings: a bar with the lock state and Edit, then read-only fields. */
+body.office-page .settings-lock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--line, #c7d0c3);
+  background: var(--office-focus-panel, #e3ecdf);
+}
+body.office-page .settings-lock[hidden] {
+  display: none;
+}
+body.office-page .settings-lock-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+body.office-page .settings-lock-state svg {
+  width: 18px;
+  height: 18px;
+}
+body.office-page .settings-lock[data-locked='false'] {
+  border-color: #c1a068;
+  background: #f6ecd6;
+}
+body.office-page .settings-lock-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+body.office-page .settings-lock-fields:disabled :is(input, textarea, select) {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+body.office-page .settings-lock-fields:disabled [data-reset-field] {
+  visibility: hidden;
+}
+html[data-office-theme='dark'] body.office-page .settings-lock[data-locked='false'] {
+  border-color: #c1a068;
+  background: #3f3a2a;
+}
+body.office-page .settings-unlock-error {
+  min-height: 1.2em;
+  color: #a2391f;
+}
+html[data-office-theme='dark'] body.office-page .settings-unlock-error {
+  color: #f3b9aa;
+}
+body.office-page [data-sensitive-save][hidden] {
+  display: none;
+}
+body.office-page .settings-lock .button[hidden] {
+  display: none;
 }

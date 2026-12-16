@@ -2,6 +2,12 @@
 
 Recorded milestones for the Techouse website. Dates use the project's Asia/Manila calendar. These entries describe completed work; they are not retroactively created Git tags or GitHub Releases.
 
+## 16 Dec 2026 — Back-office fixes from the issue list
+
+- Password-locked company settings, unsaved-change protection on every office form, opening animation duration setting.
+- Simpler Traffic & leads page; one photo per division everywhere; consistent delete styling; dark-mode section highlight; Overview arrow hover fix.
+- TIP: navigation as a step, 18 guides, synonym-aware search.
+
 ## 13 Dec 2026 — Reliability, Cal.com booking and guided TIP
 
 - TIP asks before starting a walkthrough and guides with a dimmed spotlight, numbered target and animated transitions.
