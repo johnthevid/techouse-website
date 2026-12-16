@@ -2,6 +2,11 @@
 
 Recorded milestones for the Techouse website. Dates use the project's Asia/Manila calendar. These entries describe completed work; they are not retroactively created Git tags or GitHub Releases.
 
+## 16 Dec 2026 — Client meeting revisions
+
+- Refer & Earn commission is now 3% (was 5%) on the partner page, its earnings calculator, the solar-page promo, menus and footer.
+- Solar estimate "What's included" lists installation as one lot (1 × Installation) instead of one per panel; pricing is unchanged.
+
 ## 16 Dec 2026 — Back-office fixes from the issue list
 
 - Password-locked company settings, unsaved-change protection on every office form, opening animation duration setting.

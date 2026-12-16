@@ -263,7 +263,8 @@
         ...pickInverters(kwp, plan.inverters, d.inverterRatio),
         ...pickBatteries(plan.battery),
         { item: 'Accessories', qty: panels, label: 'Mounting, cabling and protection' },
-        { item: 'Installation', qty: panels, label: 'Installation' },
+        // Priced per panel, but quoted to the client as one lot.
+        { item: 'Installation', qty: panels, shownQty: 1, label: 'Installation (lot)' },
       ].map((line) => ({
         ...line,
         label: line.label || describe(line.item),

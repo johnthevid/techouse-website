@@ -20,6 +20,11 @@ test('solar calculator reproduces the sales workbook residential scenarios', () 
   assert.equal(scenarios[2].panels, 5);
   assert.ok(Math.abs(scenarios[2].savings - 5356.8) < 0.01);
   assert.ok(scenarios[2].batteryKwh >= 7.5);
+  // Installation is quoted as one lot but still priced per panel.
+  const install = partial.lines.find((l) => l.item === 'Installation');
+  assert.equal(install.shownQty, 1);
+  assert.equal(install.qty, partial.panels);
+  assert.equal(install.label, 'Installation (lot)');
 });
 
 test('solar calculator switches large systems to C&I equipment and tiers', () => {

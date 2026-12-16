@@ -184,7 +184,7 @@ window.TechouseSolar = (() => {
         ...f,
         kw: chosen.kwp,
         setup: chosen.title,
-        equipment: chosen.lines.map((l) => `${l.qty} × ${l.label}`).join('\n- '),
+        equipment: chosen.lines.map((l) => `${l.shownQty ?? l.qty} × ${l.label}`).join('\n- '),
         savings: Math.round(chosen.savings),
         budget: `${money(Math.floor(chosen.priceLow / 1000) * 1000)}–${money(Math.ceil(chosen.priceHigh / 1000) * 1000)}`,
       };
