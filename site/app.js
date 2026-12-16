@@ -120,6 +120,16 @@ const divisions = [
   },
 ];
 const getDivision = (id) => divisions.find((d) => d.id === id);
+// One source for each division's photo: the staff upload from Division banners, otherwise the
+// default asset. The homepage banner, Our divisions list, division page cover and About story all
+// read it, so a replaced photo shows the same everywhere.
+function divisionImage(id) {
+  const d = getDivision(id);
+  const saved = window.TechouseContent?.snapshot().images?.[id];
+  if (saved) return { src: window.TechouseContent.imageURL(saved), alt: d?.alt || d?.short || '', saved: true };
+  return { src: d?.image ? 'assets/' + d.image : '', alt: d?.alt || d?.short || '', saved: false };
+}
+window.TechouseDivisionImage = divisionImage;
 const divisionOptions = (selected = '', includeGeneral = false) =>
   `<option value="">Select a division</option>${includeGeneral ? `<option value="general" ${selected === 'general' ? 'selected' : ''}>Company updates</option>` : ''}${divisions.map((d) => `<option value="${d.id}" ${selected === d.id ? 'selected' : ''}>${d.name}</option>`).join('')}`;
 const category = (id) =>
@@ -419,15 +429,10 @@ function divisionDirectory() {
     ],
     elevators: ['Rise to new possibilities.', 'Connect the floors of your building.'],
   };
-  const images = window.TechouseContent?.snapshot().images || {};
   return `<section class="division-directory container" aria-label="Explore our five divisions">${divisions
     .map((d) => {
       const [heading, description] = copy[d.id];
-      const image = images[d.id]
-        ? window.TechouseContent.imageURL(images[d.id])
-        : d.image
-          ? 'assets/' + d.image
-          : '';
+      const image = divisionImage(d.id).src;
       return `<a class="directory-card" href="#/divisions/${d.id}"><div class="directory-image">${image ? `<img src="${esc(image)}" alt="${esc(d.alt || d.short)}" loading="lazy" width="900" height="600">` : elevatorArt}<span>${window.TechouseIcons.icon({ solar: 'solar_power', construction: 'construction', prefabrication: 'shapes', development: 'real_estate_agent', elevators: 'elevator' }[d.id])} ${esc(d.short)}</span></div><div class="directory-copy"><h2>${heading}</h2><p>${description}</p><span class="directory-link">Explore ${esc(d.short.toLowerCase())} ${arrow}</span></div></a>`;
     })
     .join(
@@ -446,10 +451,8 @@ function divisionPage(id) {
 // each division's banner (including staff replacements) so the story matches the homepage.
 function about() {
   const photo = (id) => {
-    const d = getDivision(id);
-    const saved = window.TechouseContent?.snapshot().images[id];
-    const src = saved ? window.TechouseContent.imageURL(saved) : 'assets/' + d.image;
-    return `<figure class="about-chapter-photo"><img src="${esc(src)}" alt="${esc(d.alt || d.short)}" loading="lazy"></figure>`;
+    const { src, alt } = divisionImage(id);
+    return `<figure class="about-chapter-photo"><img src="${esc(src)}" alt="${esc(alt)}" loading="lazy"></figure>`;
   };
   const chapters = [
     [
