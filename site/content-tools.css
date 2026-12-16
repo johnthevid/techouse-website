@@ -5200,3 +5200,65 @@ html[data-office-theme='dark'] body.office-page .intro-duration-control input[ty
   background: transparent;
   accent-color: #cbdcc8;
 }
+
+/* Locked company settings: a bar with the lock state and Edit, then read-only fields. */
+body.office-page .settings-lock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--line, #c7d0c3);
+  background: var(--office-focus-panel, #e3ecdf);
+}
+body.office-page .settings-lock[hidden] {
+  display: none;
+}
+body.office-page .settings-lock-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+body.office-page .settings-lock-state svg {
+  width: 18px;
+  height: 18px;
+}
+body.office-page .settings-lock[data-locked='false'] {
+  border-color: #c1a068;
+  background: #f6ecd6;
+}
+body.office-page .settings-lock-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+body.office-page .settings-lock-fields:disabled :is(input, textarea, select) {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+body.office-page .settings-lock-fields:disabled [data-reset-field] {
+  visibility: hidden;
+}
+html[data-office-theme='dark'] body.office-page .settings-lock[data-locked='false'] {
+  border-color: #c1a068;
+  background: #3f3a2a;
+}
+body.office-page .settings-unlock-error {
+  min-height: 1.2em;
+  color: #a2391f;
+}
+html[data-office-theme='dark'] body.office-page .settings-unlock-error {
+  color: #f3b9aa;
+}
+body.office-page [data-sensitive-save][hidden] {
+  display: none;
+}
+body.office-page .settings-lock .button[hidden] {
+  display: none;
+}

@@ -1024,9 +1024,9 @@ function adminContact() {
   ];
   return `<section class="container admin-shell">${adminTop('Contact details', 'Update the public contact details shown across the website.')}${adminTabs('contact')}
     <form class="form-card office-contact-form" id="office-contact-form">
-      <div class="field-grid">${fields.map(([key, label, type, limit]) => `<div class="field${key === 'address' ? ' full' : ''}"><label for="public-contact-${key}">${label}${type === 'url' ? ' <small>(optional)</small>' : ''}</label><input id="public-contact-${key}" name="${key}" type="${type}" maxlength="${limit}" value="${esc(details[key])}"${type === 'url' ? '' : ' required'}>${key === 'phone' ? '<small>Include the country code, for example +63. This number also powers the call and Viber QR codes.</small>' : key === 'address' ? '<small>The office map uses this address.</small>' : ''}</div>`).join('')}</div>
-      <p>Leave a social link blank to remove it from the footer.</p>
-      <button class="button" type="submit">Save contact details</button>
+      ${(window.TechouseSettingsLock?.wrap || ((html) => html))(`<div class="field-grid">${fields.map(([key, label, type, limit]) => `<div class="field${key === 'address' ? ' full' : ''}"><label for="public-contact-${key}">${label}${type === 'url' ? ' <small>(optional)</small>' : ''}</label><input id="public-contact-${key}" name="${key}" type="${type}" maxlength="${limit}" value="${esc(details[key])}"${type === 'url' ? '' : ' required'}>${key === 'phone' ? '<small>Include the country code, for example +63. This number also powers the call and Viber QR codes.</small>' : key === 'address' ? '<small>The office map uses this address.</small>' : ''}</div>`).join('')}</div>
+      <p>Leave a social link blank to remove it from the footer.</p>`, 'Contact details')}
+      <button class="button" type="submit" data-sensitive-save${window.TechouseSettingsLock?.enabled() ? ' hidden' : ''}>Save contact details</button>
       <p class="office-bug-status" role="status"></p>
     </form>
   </section>`;

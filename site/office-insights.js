@@ -1409,7 +1409,9 @@ window.TechouseInsights = (() => {
       status.textContent = 'Saving contact details…';
       try {
         await window.TechouseContent.saveContact(details);
-        status.textContent = 'Contact details saved.';
+        window.TechouseLeaveGuard?.markSaved(form);
+        window.TechouseSettingsLock?.lock();
+        status.textContent = 'Contact details saved. They are locked again.';
       } catch (error) {
         status.textContent = error.message;
       } finally {
