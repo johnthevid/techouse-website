@@ -633,14 +633,27 @@ window.TechouseContent = (() => {
   });
   document.addEventListener('click', async (event) => {
     const button = event.target.closest(
-      '[data-edit-project],[data-delete-project],[data-new-project]',
+      '[data-edit-project],[data-delete-project],[data-confirm-delete-project],[data-keep-project],[data-new-project]',
     );
     if (!button) return;
     const form = document.querySelector('#project-editor');
+    // Removing asks in the row first, the same way inquiries and products do.
     if (button.hasAttribute('data-delete-project')) {
-      if (!confirm('Remove this project story?')) return;
+      const id = button.dataset.deleteProject;
+      const title = data.projects.find((p) => p.id === id)?.title || 'this project';
+      const actions = button.closest('.managed-project-actions');
+      actions.classList.add('ix-danger-confirm');
+      actions.innerHTML = `<span>Remove “${escape(title)}” from the website? This cannot be undone.</span><button type="button" class="button small ix-danger" data-confirm-delete-project="${escape(id)}">Remove project</button><button type="button" class="button outline small" data-keep-project>Keep project</button>`;
+      actions.querySelector('[data-keep-project]').focus();
+      return;
+    }
+    if (button.hasAttribute('data-keep-project')) {
+      render();
+      return;
+    }
+    if (button.hasAttribute('data-confirm-delete-project')) {
       const next = structuredClone(data);
-      next.projects = next.projects.filter((p) => p.id !== button.dataset.deleteProject);
+      next.projects = next.projects.filter((p) => p.id !== button.dataset.confirmDeleteProject);
       if (await persist(next)) render();
       return;
     }
