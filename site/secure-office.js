@@ -2,13 +2,34 @@
 document.documentElement.classList.add('platform-office');
 window.TechousePlatform = (() => {
   let pending = false;
+  // Password-confirmed unlock for company settings; the server checks it on every save.
+  let unlock = null;
+  const unlockedNow = () => Boolean(unlock && unlock.expires > Date.now());
+  async function unlockSettings(password) {
+    const response = await fetch('/api/admin/settings/unlock', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.TechouseAdmin.csrf },
+      body: JSON.stringify({ password }),
+    });
+    const value = await response.json().catch(() => ({}));
+    if (!response.ok) throw Error(value.error || 'Could not confirm your password.');
+    unlock = value;
+    return value;
+  }
+  const lockSettings = () => {
+    unlock = null;
+  };
   async function saveContent(next) {
     if (pending) throw Error('A save is already in progress. Please wait.');
     pending = true;
     try {
       const response = await fetch('/api/admin/content', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.TechouseAdmin.csrf },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': window.TechouseAdmin.csrf,
+          ...(unlockedNow() ? { 'X-Settings-Unlock': unlock.token } : {}),
+        },
         body: JSON.stringify({
           content: { ...next, posts: window.TechouseBoot.posts },
           version: window.TechouseAdmin.version,
@@ -42,5 +63,5 @@ window.TechousePlatform = (() => {
     });
     if (response.ok) location.href = '/admin';
   });
-  return { saveContent, savePosts };
+  return { saveContent, savePosts, unlockSettings, lockSettings, settingsUnlocked: unlockedNow };
 })();

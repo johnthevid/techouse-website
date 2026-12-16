@@ -214,6 +214,31 @@ async function authenticatorChallenge(env, email, stage, extra = {}) {
     { 'Set-Cookie': cookie(env, s.token, s.age) },
   );
 }
+// Company settings that change how customers reach Techouse (contact details, booking page and map
+// keys) stay locked until staff re-enter their password. The unlock is a short-lived token signed
+// with AUTH_KEY and bound to the session, so it needs no database change and ends at sign-out.
+export const SENSITIVE_SETTINGS = ['contact', 'bookingUrl', 'googleMapsKey', 'geoapifyKey'];
+const UNLOCK_SECONDS = 600;
+async function unlockSignature(env, sessionId, expires) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    unhex(env.AUTH_KEY),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  return hex(await crypto.subtle.sign('HMAC', key, encoder.encode(`unlock.${sessionId}.${expires}`)));
+}
+async function unlocked(request, env, record) {
+  const [expires, signature] = String(request.headers.get('x-settings-unlock') || '').split('.');
+  if (!/^\d+$/.test(expires || '') || Number(expires) < Date.now() || !signature) return false;
+  return equal(signature, await unlockSignature(env, record.id, expires));
+}
+export function sensitiveChanged(before = {}, after = {}) {
+  return SENSITIVE_SETTINGS.filter(
+    (key) => JSON.stringify(before?.[key] ?? null) !== JSON.stringify(after?.[key] ?? null),
+  );
+}
 function origin(request, expected) {
   if (request.headers.get('origin') !== expected) fail(403, 'Request origin rejected.');
 }
@@ -1237,6 +1262,25 @@ async function route(request, env, context) {
     await query(env, 'DELETE FROM sessions WHERE id=?', s.id).run();
     return json({ ok: true }, 200, { 'Set-Cookie': cookie(env, '', 0) });
   }
+  if (path === '/api/admin/settings/unlock' && request.method === 'POST') {
+    const active = await session(request, env, 'admin');
+    csrf(request, active);
+    await rate(env, 'settings-unlock:' + active.email, 5);
+    const input = await body(request);
+    const user = await query(env, 'SELECT password FROM users WHERE email=?', active.email).first();
+    if (
+      !user ||
+      typeof input.password !== 'string' ||
+      input.password.length > 256 ||
+      !(await verifyPassword(input.password, user.password))
+    ) {
+      await audit(env, active.email, 'settings_unlock_failed');
+      fail(401, 'That password is not correct.');
+    }
+    const expires = Math.min(Date.now() + UNLOCK_SECONDS * 1000, active.expires);
+    await audit(env, active.email, 'settings_unlocked');
+    return json({ token: `${expires}.${await unlockSignature(env, active.id, expires)}`, expires });
+  }
   if (path === '/api/admin/content') {
     const s = await session(request, env, 'admin');
     if (request.method === 'GET') return json(await getContent(env));
@@ -1244,6 +1288,13 @@ async function route(request, env, context) {
       csrf(request, s);
       const input = await body(request);
       const value = validateContent(input.content);
+      const stored = await query(env, 'SELECT body FROM content WHERE id=1').first();
+      const changed = sensitiveChanged(
+        stored ? JSON.parse(stored.body).settings : {},
+        value.settings,
+      );
+      if (changed.length && !(await unlocked(request, env, s)))
+        fail(403, 'Confirm your password to change company settings, then save again.');
       // D1 stores the whole record in one row (about 2 MB at most); refuse before the database does.
       if (new TextEncoder().encode(JSON.stringify(value)).length > 1_900_000)
         fail(
@@ -1258,6 +1309,7 @@ async function route(request, env, context) {
       ).run();
       if (!result.meta.changes) fail(409, 'Content changed elsewhere. Reload before saving.');
       await audit(env, s.email, 'content_saved');
+      if (changed.length) await audit(env, s.email, 'settings_changed:' + changed.join(','));
       return json(await getContent(env));
     }
     fail(405, 'Method not allowed.');
