@@ -103,6 +103,7 @@ test('the campaign link builder shares the public hostname from the office subdo
   });
   const page = await context.newPage();
   await page.goto(office + '/office.html#/office/traffic');
+  await page.locator('.ix-more > summary').click();
   await page.locator('.ix-builder summary').click();
   const builder = page.locator('[data-link-builder]');
   await builder.getByLabel('Page').selectOption('#/divisions/solar');
