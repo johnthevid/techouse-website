@@ -1,4 +1,4 @@
-// Elevators division page (#/divisions/elevators): a two-step planner (service, then the
+// Elevators division page (/divisions/elevators): a two-step planner (service, then the
 // elevator's details, laid out for that service), slideshows of elevator types, services and
 // brands, then projects. Questions, labels and storage live in inquiry-details.js.
 // Drawings are authored line art: a shaft section (machine room or machine-room-less) whose
@@ -475,7 +475,7 @@ window.TechouseElevators = (() => {
         const plan = current();
         if (!plan) return;
         D().savePlan(plan);
-        location.hash = '#/inquiry?division=elevators&elevator=1';
+        TechouseRouter.go('/inquiry?division=elevators&elevator=1');
       }
     });
     root.addEventListener('change', update);
@@ -806,7 +806,7 @@ window.TechouseElevators = (() => {
       const button = event.target.closest('[data-start-service]');
       if (button) root.choose(button.dataset.startService);
     });
-    const params = new URLSearchParams(location.hash.split('?')[1]);
+    const params = new URLSearchParams(TechouseRouter.current().split('?')[1]);
     if (params.get('section') === 'elevator-start')
       requestAnimationFrame(() =>
         document.querySelector('#elevator-start')?.scrollIntoView({ behavior: 'instant' }),

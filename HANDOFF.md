@@ -1,5 +1,18 @@
 # Current handoff
 
+## Real page addresses for search (16 December 2026)
+
+Branch `claude/project-thread-3bfc0n`. Goal: make the site eligible for Google sitelinks.
+
+- Public pages now live on real paths (`/partnership`, `/divisions/solar`, `/about` …) instead of `#/` routes. `site/router.js` (loaded first) owns this: `TechouseRouter.current()` returns the route as `/path?query`, `go()` navigates with the History API and fires `hashchange`, so existing page scripts keep listening as before. Old links such as `/#/partnership` (bookmarks, QR codes, campaign links) are rewritten to `/partnership` before rendering.
+- The back office stays on `office.html#/office/...` (router hash mode). Public links clicked inside the office still open as `#/` routes there.
+- The Worker serves the app shell for every public path with its own `<title>`, description, canonical, Open Graph tags and JSON-LD (WebSite + Organization on the homepage, BreadcrumbList elsewhere), plus `<base href="/">` so relative assets load on nested paths (CSP `base-uri 'self'` on public pages only). Page listings live in `site/page-meta.js`, shared by the Worker (`platform/public-pages.mjs`) and `app.js`. Unknown extensionless paths return the app's not-found page with a 404 and noindex.
+- `robots.txt` and `sitemap.xml` (official domain only) list every public page, published updates, and leave out divisions staff keep closed (Real estate development by default, also noindex).
+- The tracked-link builder in Traffic & leads now makes path links (`/divisions/solar?utm_…`).
+- Checks: 84 of 84 tests pass; hosting test extended for per-page canonical, sitemap and 404.
+- Still to do by Dex: verify techouseph.com in Google Search Console and submit `https://techouseph.com/sitemap.xml`. `platform/wrangler.jsonc` keeps its placeholder; it is a template, production uses `deployments/techouse-1.0/wrangler.jsonc` (APP_ORIGIN `https://techouseph.com`).
+- Release: nothing deployed; waiting for Dex's go-ahead.
+
 ## Back-office issues #8–#19 (16 December 2026)
 
 Branch `claude/project-thread-lftoyg`, stacked on the reliability/Cal.com/TIP branch (PR #7). One commit per issue.

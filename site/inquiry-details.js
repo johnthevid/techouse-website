@@ -285,7 +285,7 @@ window.TechouseInquiryDetails = (() => {
   }
 
   // ---- Inquiry form --------------------------------------------------------------------------
-  const planLink = '#/divisions/elevators?section=elevator-start';
+  const planLink = '/divisions/elevators?section=elevator-start';
   const roofField = () =>
     `<div class="field full inquiry-detail" data-details="solar" hidden><label for="inquiry-roof">Roof type <small>(optional)</small></label><select id="inquiry-roof" name="detail-roofType"><option value="">Choose if you know it</option>${CHOICES.roofType
       .map(([value, text]) => `<option value="${value}">${esc(text)}</option>`)
@@ -324,7 +324,7 @@ window.TechouseInquiryDetails = (() => {
         .forEach((f) => (f.hidden = f.dataset.details !== division));
       sizeField.hidden = division === 'elevators' && Boolean(plan);
     };
-    const params = new URLSearchParams(location.hash.split('?')[1]);
+    const params = new URLSearchParams(TechouseRouter.current().split('?')[1]);
     if (plan && params.get('elevator') === '1' && form.elements.division?.value === 'elevators') {
       const brief = form.elements.requirements;
       if (brief && !brief.value) brief.value = starter = sentence(plan);

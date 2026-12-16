@@ -212,7 +212,7 @@ test('Homepage refinement preserves navigation, responsive layout and image reco
         await page.locator('#company-title').evaluate((el) => getComputedStyle(el).textAlign),
         'center',
       );
-      assert.equal(await page.locator('#company a.button').getAttribute('href'), '#/about');
+      assert.equal(await page.locator('#company a.button').getAttribute('href'), '/about');
       await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
     }
     // A delayed source shows branding, then reveals; a failed replacement keeps its fallback state.
@@ -252,12 +252,12 @@ test('Homepage refinement preserves navigation, responsive layout and image reco
     assert.deepEqual(errors, []);
     if (await page.locator('[data-mobile-home]').isVisible()) {
       await page.locator('.mh-chapter.is-on .mh-cta').press('Enter');
-      await page.waitForURL('**/#/divisions/solar');
+      await page.waitForURL('**/divisions/solar');
     } else {
       await page.locator('.banner-trigger').first().focus();
       await page.waitForTimeout(800);
       await page.locator('.banner-trigger').first().press('Enter');
-      await page.waitForURL('**/#/divisions/solar');
+      await page.waitForURL('**/divisions/solar');
     }
     await page.close();
   }

@@ -27,7 +27,7 @@ test('one division photo shows on the banner, directory, division page and About
   assert.ok((await srcs('[data-banner="prefabrication"] .banner-background img')).every((s) => s === photo));
   await page.goto(f.env.APP_ORIGIN + '/#/divisions');
   await page.waitForSelector('.directory-card');
-  assert.ok((await srcs('a[href="#/divisions/prefabrication"] .directory-image img')).includes(photo));
+  assert.ok((await srcs('a[href="/divisions/prefabrication"] .directory-image img')).includes(photo));
   await page.goto(f.env.APP_ORIGIN + '/#/divisions/prefabrication');
   await page.waitForSelector('.division-cover img');
   assert.deepEqual(await srcs('.division-cover img'), [photo]);

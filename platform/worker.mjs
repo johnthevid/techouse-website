@@ -5,6 +5,7 @@ import { Buffer } from 'node:buffer';
 import { scrypt } from 'node:crypto';
 import { validateProducts } from './products.mjs';
 import { calendarView } from './calendar-view.mjs';
+import { isPageLike, isPublicPath, pageHtml, robotsTxt, sitemapXml } from './public-pages.mjs';
 import { insightsRoute, pruneInsights } from './insights.mjs';
 import { encryptMailKey, mailConnection, mailProviders, mailSettings, sendMail, sendInquiryDigest, validMailAddress } from './mail.mjs';
 import {
@@ -575,13 +576,13 @@ async function route(request, env, context) {
     return Response.redirect(canonical, 301);
   }
   if (onOfficialSite && read && path === '/robots.txt') {
-    return new Response(request.method === 'HEAD' ? null : `User-agent: *\nAllow: /\nSitemap: ${officialOrigin}/sitemap.xml\n`, {
+    return new Response(request.method === 'HEAD' ? null : robotsTxt(officialOrigin), {
       headers: { 'Content-Type': 'text/plain; charset=utf-8' },
     });
   }
   if (onOfficialSite && read && path === '/sitemap.xml') {
-    return new Response(request.method === 'HEAD' ? null :
-      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${officialOrigin}/</loc></url></urlset>\n`, {
+    const { content } = await getContent(env, true);
+    return new Response(request.method === 'HEAD' ? null : sitemapXml(officialOrigin, content), {
       headers: { 'Content-Type': 'application/xml; charset=utf-8' },
     });
   }
@@ -1337,27 +1338,34 @@ async function route(request, env, context) {
     const html = (await asset.text()).replace('href="/"', `href="${new URL('/', env.APP_ORIGIN).href}"`);
     return new Response(html, { status: asset.status, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
   }
-  const asset = await env.ASSETS.fetch(request);
-  if (path === '/' || path === '/index.html') {
-    let html = (await asset.text()).replace(
+  // Public pages (/, /partnership, /divisions/solar …) all serve the app shell with their own
+  // title, description and canonical address; other extensionless addresses get it with a 404.
+  const publicPage = !onOffice && isPublicPath(path);
+  if (publicPage || (isPageLike(path) && !onOffice)) {
+    const shell = await env.ASSETS.fetch(new Request(new URL('/index.html', url)));
+    if (!shell.ok) return shell;
+    const { content } = publicPage ? await getContent(env, true) : { content: null };
+    const page = pageHtml(await shell.text(), {
+      path: publicPage ? path : '/not-found',
+      content,
+      official: onOfficialSite ? officialOrigin : '',
+    });
+    const html = page.html.replace(
       '<script src="icons.js',
       '<script src="/platform-mode.js"></script><script src="/api/bootstrap.js"></script><script src="icons.js',
     );
-    if (asset.ok && onOfficialSite) {
-      html = html.replace(
-        '<meta name="robots" content="noindex,nofollow,noarchive" />',
-        `<link rel="canonical" href="${officialOrigin}/" />
-    <script type="application/ld+json">${JSON.stringify({
-      '@context': 'https://schema.org',
-      '@type': 'WebSite',
-      name: 'Techouse PH',
-      alternateName: 'Techouse Construction',
-      url: officialOrigin + '/',
-    })}</script>`,
-      );
-    }
-    return new Response(html, { status: asset.status, headers: asset.headers });
+    const headers = new Headers(shell.headers);
+    // The HTML differs per page, so the shell file's validators do not describe it.
+    headers.delete('ETag');
+    headers.delete('Last-Modified');
+    headers.set('Content-Type', 'text/html; charset=utf-8');
+    headers.set('Cache-Control', 'no-cache');
+    return new Response(request.method === 'HEAD' ? null : html, {
+      status: page.found ? 200 : 404,
+      headers,
+    });
   }
+  const asset = await env.ASSETS.fetch(request);
   return asset;
 }
 export default {
@@ -1382,7 +1390,7 @@ export default {
     headers.set('X-Frame-Options', 'SAMEORIGIN');
     headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
     const pathname = new URL(request.url).pathname;
-    const publicPage = pathname === '/' || pathname === '/index.html';
+    const publicPage = isPublicPath(pathname);
     const scriptSources = publicPage
       ? "'self' https://maps.googleapis.com https://maps.gstatic.com"
       : "'self'";
@@ -1390,7 +1398,7 @@ export default {
       'Content-Security-Policy',
       // Google Maps (solar inquiry property pin) needs its documented script, image, data and
       // worker sources; everything else stays on this origin.
-      `default-src 'self'; script-src ${scriptSources}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://maps.geoapify.com https://*.googleapis.com https://*.gstatic.com *.google.com *.googleusercontent.com; connect-src 'self' https://*.googleapis.com *.google.com https://*.gstatic.com data: blob:; worker-src blob:; frame-src 'self' *.google.com https://cal.com https://app.cal.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'`,
+      `default-src 'self'; script-src ${scriptSources}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://maps.geoapify.com https://*.googleapis.com https://*.gstatic.com *.google.com *.googleusercontent.com; connect-src 'self' https://*.googleapis.com *.google.com https://*.gstatic.com data: blob:; worker-src blob:; frame-src 'self' *.google.com https://cal.com https://app.cal.com; object-src 'none'; base-uri ${publicPage ? "'self'" : "'none'"}; form-action 'self'; frame-ancestors 'self'`,
     );
     if (env.COOKIE_SECURE !== 'false') headers.set('Strict-Transport-Security', 'max-age=31536000');
     if (

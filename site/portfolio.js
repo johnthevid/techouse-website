@@ -101,7 +101,7 @@ window.TechousePortfolio = (() => {
       : null;
   }
   const projectHref = (project) =>
-    `#/divisions/${divisionOf(project)}/projects/${encodeURIComponent(project.id)}`;
+    `/divisions/${divisionOf(project)}/projects/${encodeURIComponent(project.id)}`;
   const esc = (value) =>
     String(value || '').replace(
       /[&<>"']/g,
@@ -140,7 +140,7 @@ window.TechousePortfolio = (() => {
     const usingSamples = !projects.length && division !== 'solar';
     if (usingSamples) projects = divisionSamples(division);
     projects = projects.map(presentationProject);
-    const requestedSector = new URLSearchParams(location.hash.split('?')[1]).get('sector');
+    const requestedSector = new URLSearchParams(TechouseRouter.current().split('?')[1]).get('sector');
     const firstWithProjects =
       Object.keys(sectors).find((id) => projects.some((p) => sectorOf(p) === id)) ||
       Object.keys(sectors)[0];
@@ -157,7 +157,7 @@ window.TechousePortfolio = (() => {
     const heading = `<div class="section-heading"><h2>${kind.heading}</h2><p>${kind.intro}${note ? ' ' + note : ''}</p></div>`;
     // A division without published projects yet keeps its place on the page with a short note.
     if (!projects.length) {
-      section.innerHTML = `${heading}<div class="portfolio-coming-soon"><span>${window.TechouseIcons.icon('construction')}</span><div><h3>Project stories are on the way.</h3><p>We’re preparing photos and details of our ${kind.noun} work. In the meantime, tell us about your project and we’ll share relevant examples.</p><a class="text-link" href="#/inquiry?division=${division}">Start a conversation ${window.TechouseIcons.icon('arrow_outward')}</a></div></div>`;
+      section.innerHTML = `${heading}<div class="portfolio-coming-soon"><span>${window.TechouseIcons.icon('construction')}</span><div><h3>Project stories are on the way.</h3><p>We’re preparing photos and details of our ${kind.noun} work. In the meantime, tell us about your project and we’ll share relevant examples.</p><a class="text-link" href="/inquiry?division=${division}">Start a conversation ${window.TechouseIcons.icon('arrow_outward')}</a></div></div>`;
       cleanup = () => {};
       return;
     }
@@ -262,16 +262,16 @@ window.TechousePortfolio = (() => {
     }
     const record = findProject(decoded);
     const p = record ? presentationProject(record) : null;
-    const routeDivision = location.hash.split('/')[2] || 'solar';
+    const routeDivision = TechouseRouter.current().split('/')[2] || 'solar';
     if (!p)
-      return `<section class="container page-hero"><h1>Project unavailable.</h1><a class="text-link" href="#/divisions/${esc(divisions[routeDivision] ? routeDivision : 'solar')}?section=projects">Back to project examples</a></section>`;
+      return `<section class="container page-hero"><h1>Project unavailable.</h1><a class="text-link" href="/divisions/${esc(divisions[routeDivision] ? routeDivision : 'solar')}?section=projects">Back to project examples</a></section>`;
     const kind = kindOf(p);
     const division = divisionOf(p);
     const solar = division === 'solar';
     const sectorLabel = kind.sectors[sectorOf(p)];
     const imageURL = window.TechouseContent.imageURL;
     const icon = window.TechouseIcons.icon('arrow_outward');
-    return `<article class="container solar-project-page" data-division="${division}"><a class="text-link project-portfolio-back" href="#/divisions/${division}?section=projects&sector=${encodeURIComponent(sectorOf(p))}">${window.TechouseIcons.icon('arrow_back')} Back to project examples</a><header class="project-portfolio-heading"><div><h1>${esc(p.title)}</h1><p>${esc(p.location)} · ${esc(p.capacity)} · ${esc(sectorLabel)}</p><p class="project-disclosure">${p.reference ? 'Online reference · ' + esc(p.provider) : p.sample ? 'Illustrative sample' : 'Techouse project'}</p></div><a class="button small" href="#/inquiry?division=${division}">Discuss a similar project ${icon}</a></header><div class="project-portfolio-layout"><div class="project-portfolio-gallery">${gallery(
+    return `<article class="container solar-project-page" data-division="${division}"><a class="text-link project-portfolio-back" href="/divisions/${division}?section=projects&sector=${encodeURIComponent(sectorOf(p))}">${window.TechouseIcons.icon('arrow_back')} Back to project examples</a><header class="project-portfolio-heading"><div><h1>${esc(p.title)}</h1><p>${esc(p.location)} · ${esc(p.capacity)} · ${esc(sectorLabel)}</p><p class="project-disclosure">${p.reference ? 'Online reference · ' + esc(p.provider) : p.sample ? 'Illustrative sample' : 'Techouse project'}</p></div><a class="button small" href="/inquiry?division=${division}">Discuss a similar project ${icon}</a></header><div class="project-portfolio-layout"><div class="project-portfolio-gallery">${gallery(
       p,
     )
       .map(
@@ -378,7 +378,7 @@ window.TechousePortfolio = (() => {
     dialog.querySelector('.project-dialog-close').focus({ preventScroll: true });
   }
   document.addEventListener('click', (event) => {
-    const link = event.target.closest('a[href^="#/divisions/"][href*="/projects/"]');
+    const link = event.target.closest('a[href^="/divisions/"][href*="/projects/"]');
     if (
       !link ||
       event.defaultPrevented ||

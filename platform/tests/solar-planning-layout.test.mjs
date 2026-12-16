@@ -118,9 +118,9 @@ test('Three-step solar planner preserves selections, calculation and responsive 
         .locator('.skyworth-range-card a')
         .evaluateAll((links) => links.map((a) => a.getAttribute('href'))),
       [
-        '#/divisions/solar/products/panels',
-        '#/divisions/solar/products/inverters',
-        '#/divisions/solar/products/batteries',
+        '/divisions/solar/products/panels',
+        '/divisions/solar/products/inverters',
+        '/divisions/solar/products/batteries',
       ],
     );
     await page.emulateMedia({ reducedMotion: 'no-preference' });
