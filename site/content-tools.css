@@ -5165,3 +5165,14 @@ html body.office-page #main .ix-danger-confirm > span {
   flex-basis: 100%;
   font-size: 14px;
 }
+
+/* Overview task cards: the arrow button's ::after covers the whole card. The
+   site-wide .button:hover lift adds a transform, which made the button the
+   overlay's containing block, shrank it away from the pointer and flickered
+   between hover and rest. Keep the button still and nudge only the arrow. */
+body.office-page .office-three-tasks .office-task-actions .button:hover {
+  transform: none;
+}
+body.office-page .office-three-tasks .office-tool-card:hover .office-task-actions .arrow {
+  transform: translate(2px, -2px);
+}
