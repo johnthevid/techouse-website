@@ -395,7 +395,7 @@ function renderFooter(path) {
         <a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a>
         <a href="${esc(contact.tel)}">${esc(contact.phone)}</a>
         <a class="footer-extra-link" href="#/inquiry">Start a project ${arrow}</a>
-        <a class="footer-extra-link footer-partner-link" href="#/partnership">Refer &amp; earn 5% ${arrow}</a>
+        <a class="footer-extra-link footer-partner-link" href="#/partnership">Refer &amp; earn 3% ${arrow}</a>
       </div>
       ${socialLinks ? `
         <nav class="footer-col footer-socials" aria-label="Social media"><span>Social</span>${socialLinks}</nav>

@@ -70,11 +70,11 @@ test('Partner page and application flow', async (t) => {
     await page.locator('#partner-value').fill('2000000');
     await page.locator('#partner-count').fill('3');
     await page.waitForFunction(
-      () => document.querySelector('#partner-total').textContent === '₱300,000',
+      () => document.querySelector('#partner-total').textContent === '₱180,000',
     );
     assert.equal(
       await page.locator('#partner-sum').textContent(),
-      '5% of 3 projects at ₱2,000,000',
+      '3% of 3 projects at ₱2,000,000',
     );
     await page.locator('[data-slide-next]').click();
     assert.equal(await page.locator('[data-slide-number]').textContent(), '2');
