@@ -222,13 +222,13 @@ window.TechouseCatalogue = (() => {
         <figure class="catalogue-product-figure"><div class="catalogue-image">${image ? `<img src="${esc(image)}" alt="${esc(p.websiteModel ? `Skyworth ${p.websiteModel} product-family illustration` : p.title)}" loading="lazy">` : ''}</div></figure>
         <div class="catalogue-copy"><h2>${esc(p.title)}</h2>${p.subtitle ? `<span class="catalogue-product-kicker">${esc(p.subtitle)}</span>` : ''}${p.capacity ? `<strong class="catalogue-capacity">${esc(p.capacity)}</strong>` : ''}
         ${specs.length || p.websiteModel ? `<details class="model-specifications"><summary>Technical details</summary>${p.websiteModel ? `<p class="catalogue-image-reference">Website image: ${esc(p.websiteModel)} · related product family</p>` : ''}<ul>${specs.map((spec) => `<li>${esc(spec)}</li>`).join('')}</ul></details>` : ''}
-        <div class="catalogue-actions">${pdf ? `<a class="button small" href="${esc(pdf)}" target="_blank" rel="noopener">View datasheet ${icon}</a>` : ''}<a class="text-link" href="#/inquiry?division=solar">Enquire ${icon}</a></div></div>
+        <div class="catalogue-actions">${pdf ? `<a class="button small" href="${esc(pdf)}" target="_blank" rel="noopener">View datasheet ${icon}</a>` : ''}<a class="text-link" href="/inquiry?division=solar">Enquire ${icon}</a></div></div>
       </article>`;
   }
   const labels = { panels: 'Solar panels', inverters: 'Inverters', batteries: 'Battery storage' };
   function page(category) {
     if (!labels[category])
-      return '<section class="container page-hero"><h1>Product category unavailable.</h1><a href="#/divisions/solar">Return to Solar</a></section>';
+      return '<section class="container page-hero"><h1>Product category unavailable.</h1><a href="/divisions/solar">Return to Solar</a></section>';
     published();
     const selected = products.filter((p) => p.category === category);
     const introductions = {
@@ -241,7 +241,7 @@ window.TechouseCatalogue = (() => {
     };
     const icon = window.TechouseIcons.icon('arrow_outward');
     return `<article class="catalogue-page catalogue-refined" data-category="${category}"><div class="container">
-      <div class="breadcrumb"><a href="#/">Home</a><span>/</span><a href="#/divisions/solar">Solar</a><span>/</span><span>${labels[category]}</span></div>
+      <div class="breadcrumb"><a href="/">Home</a><span>/</span><a href="/divisions/solar">Solar</a><span>/</span><span>${labels[category]}</span></div>
       <section class="catalogue-intro catalogue-banner" aria-labelledby="catalogue-title"><img class="catalogue-banner-image" src="assets/skyworth-products/${category}.jpg" alt="Skyworth ${labels[category]} product-family scene" fetchpriority="high"><div class="catalogue-banner-shade"></div>
         <div><h1 id="catalogue-title">${labels[category]}.</h1></div>
         <div class="catalogue-intro-copy"><p>${introductions[category]}</p></div>
@@ -249,16 +249,16 @@ window.TechouseCatalogue = (() => {
       <nav class="catalogue-tabs" aria-label="Product categories">${Object.entries(labels)
         .map(
           ([id, label]) =>
-            `<a href="#/divisions/solar/products/${id}" ${id === category ? 'aria-current="page"' : ''}>${label}<span class="catalogue-tab-count" aria-label="${products.filter((product) => product.category === id).length} items">${products.filter((product) => product.category === id).length}</span></a>`,
+            `<a href="/divisions/solar/products/${id}" ${id === category ? 'aria-current="page"' : ''}>${label}<span class="catalogue-tab-count" aria-label="${products.filter((product) => product.category === id).length} items">${products.filter((product) => product.category === id).length}</span></a>`,
         )
         .join('')}</nav>
       <div class="catalogue-products">${
         selected.map(card).join('') ||
-        `<div class="catalogue-empty"><h2>Models are being updated.</h2><p>Our solar team can recommend ${labels[category].toLowerCase()} for your property in the meantime.</p><a class="text-link" href="#/inquiry?division=solar">Talk to our solar team ${icon}</a></div>`
+        `<div class="catalogue-empty"><h2>Models are being updated.</h2><p>Our solar team can recommend ${labels[category].toLowerCase()} for your property in the meantime.</p><a class="text-link" href="/inquiry?division=solar">Talk to our solar team ${icon}</a></div>`
       }</div>
       <div class="catalogue-footnote"><p>Specifications follow the linked manufacturer datasheets. Website images illustrate related Skyworth product families; the image model is named in Technical details and may differ from the listed range.</p><p>Our team can confirm exact equipment, compatibility and availability for your project.</p></div>
-      <section class="catalogue-partnership" aria-label="Techouse and Skyworth partnership"><div class="catalogue-partner-identity"><span>TECHOUSE × SKYWORTH</span><strong>Skyworth</strong><small>Direct solar partner</small></div><div class="catalogue-partner-message"><h2>Skyworth equipment.<br>Your project, with Techouse.</h2><p>Talk to our solar team about panels, inverters and battery storage suited to your property.</p><a class="text-link" href="#/inquiry?division=solar">Talk to our solar team ${icon}</a></div></section>
-      <a class="back-divisions" href="#/divisions/solar">← Back to Solar energy</a>
+      <section class="catalogue-partnership" aria-label="Techouse and Skyworth partnership"><div class="catalogue-partner-identity"><span>TECHOUSE × SKYWORTH</span><strong>Skyworth</strong><small>Direct solar partner</small></div><div class="catalogue-partner-message"><h2>Skyworth equipment.<br>Your project, with Techouse.</h2><p>Talk to our solar team about panels, inverters and battery storage suited to your property.</p><a class="text-link" href="/inquiry?division=solar">Talk to our solar team ${icon}</a></div></section>
+      <a class="back-divisions" href="/divisions/solar">← Back to Solar energy</a>
     </div></article>`;
   }
   function showcase() {
@@ -275,7 +275,7 @@ window.TechouseCatalogue = (() => {
     ];
     return `<div class="skyworth-showcase">${groups
       .map(([category, , title, image, caption]) => {
-        return `<article class="skyworth-range-card"><div class="skyworth-range-visual"><img src="assets/skyworth-products/${image}" alt="Skyworth ${caption}" loading="lazy"></div><div class="skyworth-range-copy"><h3>${title}</h3><a class="text-link" href="#/divisions/solar/products/${category}" aria-label="View all ${title.toLowerCase()} models">View all models ${window.TechouseIcons.icon('arrow_outward')}</a></div></article>`;
+        return `<article class="skyworth-range-card"><div class="skyworth-range-visual"><img src="assets/skyworth-products/${image}" alt="Skyworth ${caption}" loading="lazy"></div><div class="skyworth-range-copy"><h3>${title}</h3><a class="text-link" href="/divisions/solar/products/${category}" aria-label="View all ${title.toLowerCase()} models">View all models ${window.TechouseIcons.icon('arrow_outward')}</a></div></article>`;
       })
       .join(
         '',
@@ -394,7 +394,7 @@ window.TechouseCatalogue = (() => {
       else tab.removeAttribute('aria-current');
     });
     document.title = 'Skyworth ' + labels[next] + ' — Techouse';
-    history.pushState(null, '', link.getAttribute('href'));
+    TechouseRouter.push(link.getAttribute('href'));
     let finished = false;
     finishSlide = () => {
       if (finished) return;
@@ -436,12 +436,12 @@ window.TechouseCatalogue = (() => {
       )
         return;
       previewList = data.products.filter((p) => p && typeof p === 'object' && labels[p.category]);
-      const target = '#/divisions/solar/products/' + data.category;
-      const moved = location.hash !== target;
+      const target = '/divisions/solar/products/' + data.category;
+      const moved = TechouseRouter.current().split('?')[0] !== target;
       const refocus = moved || data.focus !== previewFocus;
       previewFocus = data.focus || '';
       const y = scrollY;
-      if (moved) history.replaceState(null, '', target);
+      if (moved) TechouseRouter.replace(target + location.search);
       window.render?.();
       const card = previewFocus
         ? document.querySelector(`[data-product-id="${CSS.escape(previewFocus)}"]`)

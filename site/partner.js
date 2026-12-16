@@ -1,11 +1,11 @@
 /**
- * Be a partner: the solar sales partner page (#/partnership), its interactions and the promo
+ * Be a partner: the solar sales partner page (/partnership), its interactions and the promo
  * banners shown on other pages. Terms come from the Solar Sales Agency Agreement; keep them in
  * step with the signed agreement. Applications use the inquiry form with topic=partnership.
  */
 window.TechousePartner = (() => {
   const icon = (name, extra) => window.TechouseIcons.icon(name, extra);
-  const applyLink = '#/partnership/apply';
+  const applyLink = '/partnership/apply';
   const peso = (n) => '₱' + Math.round(n).toLocaleString('en-PH');
   const rate = 0.03;
 
@@ -118,7 +118,7 @@ window.TechousePartner = (() => {
   function page() {
     const arrow = icon('arrow_outward', 'arrow');
     return `<article class="division-experience partner-page">
-<section class="division-cover partner-cover"><img src="assets/partner/hero.webp" alt="A partner introducing a homeowner to a solar specialist outside a home with rooftop solar panels" fetchpriority="high" width="1800" height="1016"><div class="cover-shade"></div><div class="cover-copy"><a href="#/" class="back-divisions">← Home</a><h1>Refer solar.<br>Earn 3%.</h1><p>Know a home or business ready for solar? Introduce them. We handle the rest.</p><a class="button" href="${applyLink}">${icon('handshake')}Become a partner</a></div></section>
+<section class="division-cover partner-cover"><img src="assets/partner/hero.webp" alt="A partner introducing a homeowner to a solar specialist outside a home with rooftop solar panels" fetchpriority="high" width="1800" height="1016"><div class="cover-shade"></div><div class="cover-copy"><a href="/" class="back-divisions">← Home</a><h1>Refer solar.<br>Earn 3%.</h1><p>Know a home or business ready for solar? Introduce them. We handle the rest.</p><a class="button" href="${applyLink}">${icon('handshake')}Become a partner</a></div></section>
 <nav class="division-subnav partner-subnav" aria-label="Partner sections"><a href="#partner-earn" data-scroll="partner-earn">Earnings</a><a href="#partner-journey" data-scroll="partner-journey">How it works</a><a href="#partner-terms" data-scroll="partner-terms">The terms</a><a href="#partner-questions" data-scroll="partner-questions">Questions</a></nav>
 <div class="division-wrap partner-content">
 <section id="partner-earn" class="division-section partner-earn"><div class="section-heading"><h2>One introduction.<br> One clear payout.</h2><p>You earn 3% of every solar project you bring in, once the client has paid in full.</p></div>
@@ -155,12 +155,12 @@ window.TechousePartner = (() => {
     };
     if (strips[place]) {
       const [lead, text] = strips[place];
-      return `<aside class="partner-strip partner-strip-${place} container" aria-label="Partner program"><p><strong>${lead}</strong> ${text}</p><a class="text-link" href="#/partnership">Become a partner ${arrow}</a></aside>`;
+      return `<aside class="partner-strip partner-strip-${place} container" aria-label="Partner program"><p><strong>${lead}</strong> ${text}</p><a class="text-link" href="/partnership">Become a partner ${arrow}</a></aside>`;
     }
     if (place === 'about')
-      return `<section class="partner-promo partner-promo-steps" aria-label="Partner program"><img src="assets/solar-story/daytime.jpg" alt="" loading="lazy" width="1100" height="744"><div class="partner-promo-copy"><h2>Grow with Techouse.</h2><p>Become a solar partner. You make the introduction; we do the rest.</p><a class="button" href="#/partnership">Become a partner ${arrow}</a></div><ol class="partner-promo-route"><li><strong>Introduce</strong><span>a home or business</span></li><li><strong>We install</strong><span>design, build, finance</span></li><li><strong>You earn 3%</strong><span>within 7 days of final payment</span></li></ol></section>`;
+      return `<section class="partner-promo partner-promo-steps" aria-label="Partner program"><img src="assets/solar-story/daytime.jpg" alt="" loading="lazy" width="1100" height="744"><div class="partner-promo-copy"><h2>Grow with Techouse.</h2><p>Become a solar partner. You make the introduction; we do the rest.</p><a class="button" href="/partnership">Become a partner ${arrow}</a></div><ol class="partner-promo-route"><li><strong>Introduce</strong><span>a home or business</span></li><li><strong>We install</strong><span>design, build, finance</span></li><li><strong>You earn 3%</strong><span>within 7 days of final payment</span></li></ol></section>`;
     // Solar page: the question, the worked payout, its terms, then one action; a neighbourhood photo beside it.
-    return `<section class="partner-promo partner-promo-figure-led" aria-label="Partner program"><div class="partner-promo-copy"><h2>Know someone going solar?</h2><p class="partner-promo-amount"><span>You earn</span> <strong>${peso(500000 * rate)}</strong></p><p class="partner-promo-terms">Example: 3% of a ${peso(500000)} system, paid within 7 days of the final payment.</p><a class="button" href="#/partnership">Refer someone ${icon('arrow_forward', 'arrow')}</a></div><img src="assets/solar-story/neighborhood.jpg" alt="" loading="lazy" width="674" height="1200"></section>`;
+    return `<section class="partner-promo partner-promo-figure-led" aria-label="Partner program"><div class="partner-promo-copy"><h2>Know someone going solar?</h2><p class="partner-promo-amount"><span>You earn</span> <strong>${peso(500000 * rate)}</strong></p><p class="partner-promo-terms">Example: 3% of a ${peso(500000)} system, paid within 7 days of the final payment.</p><a class="button" href="/partnership">Refer someone ${icon('arrow_forward', 'arrow')}</a></div><img src="assets/solar-story/neighborhood.jpg" alt="" loading="lazy" width="674" height="1200"></section>`;
   }
 
   function mountCalc() {
@@ -315,7 +315,7 @@ window.TechousePartner = (() => {
     },
     // Solar visitors are mostly customers: open the partner page beside their solar research.
     '/divisions/solar': {
-      href: '#/partnership',
+      href: '/partnership',
       label: 'Refer &amp; Earn',
       newTab: true,
       watch: ['.division-cover .button', '.partner-promo'],
@@ -362,7 +362,7 @@ window.TechousePartner = (() => {
     mountSlides();
   }
 
-  // APPLICATION: #/partnership/apply. Sent to the team's inbox on the hosted site (topic: partnership);
+  // APPLICATION: /partnership/apply. Sent to the team's inbox on the hosted site (topic: partnership);
   // the static demo keeps it with the browser-local demo inquiries.
   const roles = [
     'Property or real-estate agent',
@@ -378,7 +378,7 @@ window.TechousePartner = (() => {
     const arrow = icon('arrow_forward');
     const field = (id, label, attrs, hint = '') =>
       `<div class="field"><label for="pa-${id}">${label}${hint ? ` <small>${hint}</small>` : ''}</label><input id="pa-${id}" name="${id}" ${attrs}></div>`;
-    return `<div class="partner-page partner-apply-wrap"><div class="container breadcrumb"><a href="#/">Home</a><span>/</span><a href="#/partnership">Be a partner</a><span>/</span><span>Apply</span></div>
+    return `<div class="partner-page partner-apply-wrap"><div class="container breadcrumb"><a href="/">Home</a><span>/</span><a href="/partnership">Be a partner</a><span>/</span><span>Apply</span></div>
 <section class="container page-hero partner-apply-hero"><h1>Apply to be<br>a partner.</h1><p>Three short steps. Nothing is binding until both sides sign the agreement.</p></section>
 <div class="container partner-apply">
 <div class="form-card partner-apply-card" id="partner-apply-area">
@@ -502,7 +502,7 @@ ${field('location', 'City or province', 'required maxlength="200" placeholder="e
       if (!saved) return;
       const first = esc(record.name.split(/\s+/)[0]);
       const area = document.querySelector('#partner-apply-area');
-      area.innerHTML = `<div class="success partner-apply-done" tabindex="-1"><div class="success-icon" aria-hidden="true">${icon('check')}</div><h2>Thank you, ${first}.</h2>${saved.token ? `<p>Your application has been sent to the Techouse solar team.</p><p><strong>Reference</strong><br><code>${esc(saved.id)}</code></p><p>We will call you on <strong>${esc(record.phone)}</strong> to talk it through.</p>` : `<p>Your demo application is saved in this browser. It has not been sent to Techouse.</p><p><strong>Demo reference</strong><br><code>${esc(saved.id)}</code></p><p>When applications go live, our solar team will call you on <strong>${esc(record.phone)}</strong> to talk it through.</p>`}<div class="partner-apply-done-links"><a class="button" href="#/partnership">Back to Be a partner ${icon('arrow_outward', 'arrow')}</a><a class="text-link" href="#/partnership" data-go-terms>Read the terms again</a></div></div>`;
+      area.innerHTML = `<div class="success partner-apply-done" tabindex="-1"><div class="success-icon" aria-hidden="true">${icon('check')}</div><h2>Thank you, ${first}.</h2>${saved.token ? `<p>Your application has been sent to the Techouse solar team.</p><p><strong>Reference</strong><br><code>${esc(saved.id)}</code></p><p>We will call you on <strong>${esc(record.phone)}</strong> to talk it through.</p>` : `<p>Your demo application is saved in this browser. It has not been sent to Techouse.</p><p><strong>Demo reference</strong><br><code>${esc(saved.id)}</code></p><p>When applications go live, our solar team will call you on <strong>${esc(record.phone)}</strong> to talk it through.</p>`}<div class="partner-apply-done-links"><a class="button" href="/partnership">Back to Be a partner ${icon('arrow_outward', 'arrow')}</a><a class="text-link" href="/partnership" data-go-terms>Read the terms again</a></div></div>`;
       document.querySelector('.partner-apply-hero h1').innerHTML = saved.token
         ? 'Application<br>sent.'
         : 'Application<br>saved.';

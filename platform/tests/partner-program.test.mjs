@@ -85,7 +85,7 @@ test('Partner page and application flow', async (t) => {
 
     // Application: each step validates before moving on.
     await page.locator('.partner-cover .button').click();
-    await page.waitForURL(/#\/partnership\/apply$/);
+    await page.waitForURL(/\/partnership\/apply$/);
     const current = () => page.locator('.partner-apply-steps [aria-current="step"]').textContent();
     await page.locator('[data-apply-next]').click();
     assert.match(await current(), /About you/);
@@ -125,7 +125,7 @@ test('Partner page and application flow', async (t) => {
     await page.goto(f.env.APP_ORIGIN + '/#/inquiry');
     assert.equal(await page.locator('#saved-inquiry-history').count(), 0);
     await page.goto(f.env.APP_ORIGIN + '/#/inquiry?topic=partnership');
-    await page.waitForURL(/#\/partnership\/apply$/);
+    await page.waitForURL(/\/partnership\/apply$/);
 
     assert.deepEqual(errors, []);
     await page.evaluate(() => localStorage.clear());

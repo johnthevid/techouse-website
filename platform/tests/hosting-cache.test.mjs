@@ -70,6 +70,28 @@ test('Only the official Techouse homepage is indexable', async (t) => {
   assert.match(await read('https://techouseph.com/assets/techouse-construction-favicon.svg'), /<svg/);
   assert.match(await read('https://techouseph.com/robots.txt'), /Sitemap: https:\/\/techouseph\.com\/sitemap\.xml/);
   assert.match(await read('https://techouseph.com/sitemap.xml'), /<loc>https:\/\/techouseph\.com\/<\/loc>/);
+  assert.match(official, /"@type":"Organization"/);
+
+  // Each public page has its own address, listing and canonical tag in the HTML sent.
+  const partner = await read('https://techouseph.com/partnership');
+  assert.match(partner, /<base href="\/" \/>/);
+  assert.match(partner, /<title>Refer &amp; earn 3% · Be a partner · Techouse Construction<\/title>/);
+  assert.match(partner, /rel="canonical" href="https:\/\/techouseph\.com\/partnership"/);
+  assert.match(partner, /"@type":"BreadcrumbList"/);
+  assert.doesNotMatch(partner, /noindex/);
+  const solar = await read('https://techouseph.com/divisions/solar/');
+  assert.match(solar, /rel="canonical" href="https:\/\/techouseph\.com\/divisions\/solar"/);
+  assert.match(solar, /<title>Solar energy solutions · Techouse Construction<\/title>/);
+  // A division staff keep closed is not indexed and stays out of the sitemap.
+  assert.match(await read('https://techouseph.com/divisions/development'), /noindex/);
+  const sitemap = await read('https://techouseph.com/sitemap.xml');
+  assert.match(sitemap, /<loc>https:\/\/techouseph\.com\/partnership<\/loc>/);
+  assert.match(sitemap, /<loc>https:\/\/techouseph\.com\/divisions\/solar<\/loc>/);
+  assert.doesNotMatch(sitemap, /development/);
+  assert.match(await read('https://techouseph.com/robots.txt'), /Disallow: \/api\//);
+  const missing = await hostedWorker.fetch(new Request('https://techouseph.com/no-such-page'), env);
+  assert.equal(missing.status, 404);
+  assert.match(await missing.text(), /noindex/);
   const redirect = await hostedWorker.fetch(new Request('https://www.techouseph.com/?source=search'), env);
   assert.equal(redirect.status, 301);
   assert.equal(redirect.headers.get('Location'), 'https://techouseph.com/?source=search');

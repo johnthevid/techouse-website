@@ -8,9 +8,9 @@ window.TechouseDivisions = (() => {
   // BASE SOLAR MARKUP: solar-journey.js rearranges these sections before other enhancements mount.
   const solar = `<section class="partner-band"><span>Techouse Solar / our partner</span><div><strong>Skyworth</strong><p>Your direct Skyworth partner.<br>One conversation, from product selection to your solar project.</p></div></section>
   <section class="division-section" id="products"><div class="section-heading"><h2>Good energy.<br>Working together.</h2><p>Discover Skyworth panels, inverters and storage systems. Explore each range, compare specifications and view the manufacturer’s datasheets.</p></div><div class="product-grid">
-  <article><div class="product-art brochure-art"><img src="assets/solar-catalogue/datasheet-10.jpg" alt="Skyworth 620–640 W solar panel brochure" loading="lazy"></div><h3>Solar panels</h3><p>Capture sunlight for your home or business. Panel selection follows your available space and energy goals.</p><a href="#/divisions/solar/products/panels">Explore panels ↗</a></article>
-  <article><div class="product-art brochure-art"><img src="assets/solar-catalogue/datasheet-5.jpg" alt="Skyworth 3–12 kW hybrid inverter brochure" loading="lazy"></div><h3>Inverters</h3><p>Connect generation to everyday use. Explore grid-tied or hybrid configurations with the team.</p><a href="#/divisions/solar/products/inverters">Explore inverters ↗</a></article>
-  <article><div class="product-art brochure-art"><img src="assets/solar-catalogue/datasheet-2.jpg" alt="Skyworth SWR battery range brochure" loading="lazy"></div><h3>Battery storage</h3><p>Discuss backup priorities and storage options for a system designed around your needs.</p><a href="#/divisions/solar/products/batteries">Explore battery storage ↗</a></article></div><p class="catalogue-note">Skyworth product ranges · Select a category to explore models and datasheets.</p></section>
+  <article><div class="product-art brochure-art"><img src="assets/solar-catalogue/datasheet-10.jpg" alt="Skyworth 620–640 W solar panel brochure" loading="lazy"></div><h3>Solar panels</h3><p>Capture sunlight for your home or business. Panel selection follows your available space and energy goals.</p><a href="/divisions/solar/products/panels">Explore panels ↗</a></article>
+  <article><div class="product-art brochure-art"><img src="assets/solar-catalogue/datasheet-5.jpg" alt="Skyworth 3–12 kW hybrid inverter brochure" loading="lazy"></div><h3>Inverters</h3><p>Connect generation to everyday use. Explore grid-tied or hybrid configurations with the team.</p><a href="/divisions/solar/products/inverters">Explore inverters ↗</a></article>
+  <article><div class="product-art brochure-art"><img src="assets/solar-catalogue/datasheet-2.jpg" alt="Skyworth SWR battery range brochure" loading="lazy"></div><h3>Battery storage</h3><p>Discuss backup priorities and storage options for a system designed around your needs.</p><a href="/divisions/solar/products/batteries">Explore battery storage ↗</a></article></div><p class="catalogue-note">Skyworth product ranges · Select a category to explore models and datasheets.</p></section>
   <section class="project-showcase division-section" id="projects"><div class="section-heading"><h2>Energy, put to work.</h2><p>A home for our completed solar installations. Project photos, locations and system details will appear here as the portfolio is added.</p></div><div class="project-placeholder"><img src="assets/solar.jpg" alt="Illustrative solar rooftop, not a completed Techouse installation" loading="lazy"><div><span>Past projects / portfolio preview</span><h3>The next story<br>starts on a rooftop.</h3><p>Approved Techouse project stories coming soon.</p></div></div></section>
   <section class="estimator division-section" id="estimator"><div class="section-heading"><h2>What could solar<br>look like for you?</h2><p>Get a starting budget using editable sample assumptions. A site assessment and equipment selection will determine your final proposal.</p></div><form id="solar-estimator"><div class="estimate-inputs"><label class="solar-bill-field">Your monthly electricity bill<span class="solar-bill-input"><span aria-hidden="true">₱</span><input name="bill" type="number" inputmode="numeric" min="500" max="5000000" step="100" value="6000" required aria-describedby="solar-bill-note"></span><small id="solar-bill-note">Any recent bill is fine. Round numbers work.</small></label><div class="solar-questions"><p class="solar-question-count"><i aria-hidden="true"></i><i aria-hidden="true"></i><span aria-live="polite">Question 1 of 2</span></p><div class="solar-answer" data-answer="nightShare" hidden>${window.TechouseIcons.icon('check')}<span>Most use</span><b></b><button type="button" data-change="nightShare">Change<span class="visually-hidden"> when you use the most electricity</span></button></div><fieldset class="solar-tile-choices solar-usage-choices" data-question="nightShare"><legend>When do you use the most electricity?</legend><div><label><input type="radio" name="nightShare" value="25" required><span>${window.TechouseIcons.icon('light_mode')}<strong>Mostly daytime</strong><small>Shop hours, home office</small><em class="solar-suggest" hidden></em></span></label><label><input type="radio" name="nightShare" value="50" required><span>${window.TechouseIcons.icon('routine')}<strong>Day and night</strong><small>Spread through the day</small><em class="solar-suggest" hidden></em></span></label><label><input type="radio" name="nightShare" value="75" required><span>${window.TechouseIcons.icon('dark_mode')}<strong>Mostly at night</strong><small>Aircon and lights after dark</small><em class="solar-suggest" hidden></em></span></label></div></fieldset><div class="solar-answer" data-answer="offset" hidden>${window.TechouseIcons.icon('check')}<span>Solar covers</span><b></b><button type="button" data-change="offset">Change<span class="visually-hidden"> how much solar should cover</span></button></div><fieldset class="solar-tile-choices solar-coverage-choices" data-question="offset" hidden><legend>How much of your bill should solar take on?</legend><div><label><input type="radio" name="offset" value="50" required><span>${window.TechouseIcons.icon('power')}<strong>Just the essentials</strong><small>Lights, fans, fridge, Wi‑Fi</small><em class="solar-suggest" hidden></em></span></label><label><input type="radio" name="offset" value="80" required><span>${window.TechouseIcons.icon('electric_bolt')}<strong>Essentials and more</strong><small>Plus aircon and appliances</small><em class="solar-suggest">Suggested</em></span></label><label><input type="radio" name="offset" value="95" required><span>${window.TechouseIcons.icon('home')}<strong>Most of my bill</strong><small>Solar as your main power</small><em class="solar-suggest" hidden></em></span></label></div></fieldset></div><input type="hidden" name="sector" value="Residential"><details class="solar-fine-tune"><summary>Using <b data-rate-summary>₱16/kWh</b> · Fine-tune (optional)</summary><label>Electricity rate (₱ / kWh)<input name="rate" type="number" min="1" max="100" step="0.0001" value="16" required><small data-rate-note>Typical Meralco rate. Edit to match your bill.</small></label><label>Panel technology<select name="panel"><option value="topcon">620 W TOPCon</option><option value="bc">660 W back-contact (BC)</option></select></label></details></div><div class="estimate-result" aria-live="polite" aria-atomic="true" id="estimate-result"></div></form><p class="estimate-disclaimer">Planning illustration only, not a quotation or savings guarantee. Uses Techouse equipment pricing, 4.5 peak sun hours/day, 20% system losses and 30 days/month. Energy offset assumes generation is used on site; no export credits are assumed. Roof suitability, shading, permits, electrical upgrades, actual tariffs and battery sizing need assessment.</p></section>`;
   // Shared pieces for the content-led division pages (Construction, Prefabrication, Elevators, Development).
@@ -49,7 +49,7 @@ window.TechouseDivisions = (() => {
   const hero = (d, arrow) => {
     const h = HEROES[d.id];
     if (!h)
-      return `<h1>${d.short}.</h1><p>${d.tagline}</p><a class="button" href="#/inquiry?division=${d.id}">Let’s talk ${arrow}</a>`;
+      return `<h1>${d.short}.</h1><p>${d.tagline}</p><a class="button" href="/inquiry?division=${d.id}">Let’s talk ${arrow}</a>`;
     return `<h1>${h.title}</h1><p>${h.text}</p><a class="button" href="#${h.target}" data-scroll="${h.target}">${window.TechouseIcons.icon(h.icon)}${h.action}</a>`;
   };
   // Portfolio mounts into #projects wherever it sits (customizer.js), so each page places it as proof mid-page.
@@ -64,7 +64,7 @@ window.TechouseDivisions = (() => {
       })
       .join('')}</div>`;
   const brief = (d, label) =>
-    `<section class="construction-brief"><div><h2>Bring what you have.<br>We’ll start there.</h2><p>You don’t need every detail ready to start a conversation.</p></div><ul>${d.prompts.map((p) => `<li>${p}</li>`).join('')}</ul><a class="button" href="#/inquiry?division=${d.id}">${label} ${arrowIcon()}</a></section>`;
+    `<section class="construction-brief"><div><h2>Bring what you have.<br>We’ll start there.</h2><p>You don’t need every detail ready to start a conversation.</p></div><ul>${d.prompts.map((p) => `<li>${p}</li>`).join('')}</ul><a class="button" href="/inquiry?division=${d.id}">${label} ${arrowIcon()}</a></section>`;
   const faq = (id, heading, items) =>
     `<section id="${id}" class="division-section construction-questions"><div class="section-heading"><h2>${heading}</h2></div>${items.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</section>`;
   // Numbered steps: the gold rule above each step draws in order, so the sequence reads at a glance.
@@ -101,7 +101,7 @@ window.TechouseDivisions = (() => {
         label,
         title,
         text,
-        href: `#/inquiry?division=construction&project=${label.toLowerCase()}`,
+        href: `/inquiry?division=construction&project=${label.toLowerCase()}`,
         action: 'Discuss your project',
       })),
     )}<p class="construction-scope-note">Scope, coverage and timing are confirmed with our team.</p></section><section id="construction-methods" class="division-section"><div class="section-heading"><h2>Two ways<br>we build.</h2><p>Both use steel moulds. Your building decides which.</p></div>${cards(
@@ -111,7 +111,7 @@ window.TechouseDivisions = (() => {
           label: 'Precast modules',
           title: 'Built in the factory.',
           text: 'Concrete rooms cast off site, then lifted in. Up to 3 storeys.',
-          href: '#/divisions/prefabrication',
+          href: '/divisions/prefabrication',
           action: 'Explore prefabrication',
         },
         {
@@ -119,7 +119,7 @@ window.TechouseDivisions = (() => {
           label: 'Cast-in-place',
           title: 'Poured on site.',
           text: 'Walls and floors cast floor by floor. Up to about 10 storeys.',
-          href: '#/inquiry?division=construction',
+          href: '/inquiry?division=construction',
           action: 'Discuss your project',
         },
       ],
@@ -144,7 +144,7 @@ window.TechouseDivisions = (() => {
       ],
       [
         'What if I’m considering a prefabricated building?',
-        `Explore our Prefabrication division, then discuss the approach that fits your plans.</p><p><a class="text-link" href="#/divisions/prefabrication">Explore prefabrication ${arrowIcon()}</a>`,
+        `Explore our Prefabrication division, then discuss the approach that fits your plans.</p><p><a class="text-link" href="/divisions/prefabrication">Explore prefabrication ${arrowIcon()}</a>`,
       ],
     ])}${brief(d, 'Let’s start building')}</div>`;
   }
@@ -222,7 +222,7 @@ window.TechouseDivisions = (() => {
         </figure>
         <div class="prefab-application-list">
           ${uses.map(([title, description]) => `<section><h3>${title}</h3><p>${description}</p></section>`).join('')}
-          <a class="button" href="#/inquiry?division=prefabrication">Discuss your project ${arrowIcon()}</a>
+          <a class="button" href="/inquiry?division=prefabrication">Discuss your project ${arrowIcon()}</a>
         </div>
       </div>
     </section>
@@ -231,7 +231,7 @@ window.TechouseDivisions = (() => {
         <h2>Discuss your prefab project</h2>
         <p>Tell us what you’re planning and where you’d like to build. We’ll help you explore what fits your site.</p>
       </div>
-      <a class="button" href="#/inquiry?division=prefabrication">Discuss your project ${arrowIcon()}</a>
+      <a class="button" href="/inquiry?division=prefabrication">Discuss your project ${arrowIcon()}</a>
     </section>
     </div>${projectsSection()}${faq('prefab-delivery', 'Getting modules<br>to your site.', [
       [
@@ -270,12 +270,12 @@ window.TechouseDivisions = (() => {
   }
 
   function page(d, divisions, art, arrow) {
-    return `<article class="division-experience" data-division-page="${d.id}"><section class="division-cover">${cover(d, art)}<div class="cover-shade"></div><div class="cover-copy"><a href="#/" class="back-divisions">← All divisions</a>${d.id === 'solar' ? `<h1>Turn sunlight into<br>everyday savings.</h1><p>Looking at your electricity bill differently? Explore what solar could mean for your property.</p><a class="button" href="#solar-start" data-scroll="solar-start">${window.TechouseIcons.icon('solar_power')}Let’s find your solar savings </a>` : hero(d, arrow)}</div></section>${d.id === 'solar' ? `<nav class="division-subnav" aria-label="Solar sections"><a href="#products" data-scroll="products">Products</a><a href="#projects" data-scroll="projects">Past projects</a><a href="#estimator" data-scroll="estimator">Cost estimator ↗</a></nav><div class="division-wrap">${solar}</div>` : d.id === 'construction' ? constructionContent(d) : d.id === 'prefabrication' ? prefabricationContent(d) : d.id === 'elevators' ? elevatorContent(d) : d.id === 'development' ? developmentContent(d) : `<div class="division-wrap"><section class="division-section basic-division"><div><h2>${d.tagline}</h2><p>${d.description}</p><a class="text-link" href="#/inquiry?division=${d.id}">Start a conversation ${arrow}</a></div><div><span>Let’s start with the essentials</span><ul>${d.prompts.map((p, i) => `<li><small>0${i + 1}</small>${p}</li>`).join('')}</ul></div></section></div>${projectsSection()}`}<section class="division-next"><h2>What else are you building?</h2><div>${divisions
+    return `<article class="division-experience" data-division-page="${d.id}"><section class="division-cover">${cover(d, art)}<div class="cover-shade"></div><div class="cover-copy"><a href="/" class="back-divisions">← All divisions</a>${d.id === 'solar' ? `<h1>Turn sunlight into<br>everyday savings.</h1><p>Looking at your electricity bill differently? Explore what solar could mean for your property.</p><a class="button" href="#solar-start" data-scroll="solar-start">${window.TechouseIcons.icon('solar_power')}Let’s find your solar savings </a>` : hero(d, arrow)}</div></section>${d.id === 'solar' ? `<nav class="division-subnav" aria-label="Solar sections"><a href="#products" data-scroll="products">Products</a><a href="#projects" data-scroll="projects">Past projects</a><a href="#estimator" data-scroll="estimator">Cost estimator ↗</a></nav><div class="division-wrap">${solar}</div>` : d.id === 'construction' ? constructionContent(d) : d.id === 'prefabrication' ? prefabricationContent(d) : d.id === 'elevators' ? elevatorContent(d) : d.id === 'development' ? developmentContent(d) : `<div class="division-wrap"><section class="division-section basic-division"><div><h2>${d.tagline}</h2><p>${d.description}</p><a class="text-link" href="/inquiry?division=${d.id}">Start a conversation ${arrow}</a></div><div><span>Let’s start with the essentials</span><ul>${d.prompts.map((p, i) => `<li><small>0${i + 1}</small>${p}</li>`).join('')}</ul></div></section></div>${projectsSection()}`}<section class="division-next"><h2>What else are you building?</h2><div>${divisions
       .filter((x) => x.id !== d.id)
-      .map((x) => `<a href="#/divisions/${x.id}">${x.short} ${arrow}</a>`)
+      .map((x) => `<a href="/divisions/${x.id}">${x.short} ${arrow}</a>`)
       .join(
         '',
-      )}</div><a class="back-divisions" href="#/">← Back to the banners</a></section></article>`;
+      )}</div><a class="back-divisions" href="/">← Back to the banners</a></section></article>`;
   }
   async function enter(panel) {
     if (entering) return;
@@ -292,9 +292,9 @@ window.TechouseDivisions = (() => {
     }
     entering = true;
     const id = panel.dataset.banner,
-      destination = `#/divisions/${id}`;
+      destination = `/divisions/${id}`;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      location.hash = destination;
+      TechouseRouter.go(destination);
       entering = false;
       return;
     }
@@ -344,7 +344,7 @@ window.TechouseDivisions = (() => {
         { duration: 380, easing: 'cubic-bezier(.76,0,.24,1)', fill: 'forwards' },
       ).finished;
       document.body.classList.add('division-arriving');
-      location.hash = destination;
+      TechouseRouter.go(destination);
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const cover = document.querySelector('.division-cover');
       if (!cover) return;
@@ -513,8 +513,7 @@ window.TechouseDivisions = (() => {
   }
   function mountBarCta() {
     removeEventListener('scroll', ctaWatch);
-    const id = location.hash
-      .slice(1)
+    const id = TechouseRouter.current()
       .split('?')[0]
       .match(/^\/divisions\/([a-z-]+)$/)?.[1];
     const bar = document.querySelector('.construction-subnav, .partner-subnav');
@@ -523,7 +522,7 @@ window.TechouseDivisions = (() => {
     if (!bar.matches('.construction-subnav') || !CTA[id]) return;
     const cta = document.createElement('a');
     cta.className = 'button small division-subnav-cta';
-    cta.href = '#/inquiry?division=' + id;
+    cta.href = '/inquiry?division=' + id;
     cta.innerHTML = `${CTA[id]} ${arrowIcon()}`;
     bar.append(cta);
     const headerCta = document.querySelector('#header .nav-actions a.button');
@@ -800,7 +799,7 @@ window.TechouseDivisions = (() => {
           ? 'Commercial and industrial pricing with 380 V grid-tied inverters.'
           : 'Techouse equipment pricing.';
       // PRICE FIRST: the budget and the next step lead; everything that explains them is optional.
-      out.innerHTML = `<div class="estimate-budget-highlight"><p class="estimate-setup"><span>Indicative budget</span><b data-scenario-title></b></p><h3 class="animated-price"></h3><a class="button" href="#/inquiry?division=solar&estimate=1" id="solar-estimate-inquiry">Like this starting point? Let’s talk ↗</a><details class="estimate-more"><summary>See savings, payback and system size</summary><p class="estimate-reason" data-scenario-reason></p><dl class="estimate-economics estimate-stats"><div><dt>Monthly savings</dt><dd></dd></div><div><dt>Payback</dt><dd></dd></div><div><dt>System size</dt><dd></dd></div></dl><div class="estimate-metrics"><p><strong></strong>Solar capacity</p><p><strong></strong>Indicative panel area</p><p><strong></strong>Generation / month</p></div><p class="estimate-economics-note">${tierNote} Includes panels, inverter, batteries where shown, mounting and installation. Final pricing follows a site review.</p></details></div>`;
+      out.innerHTML = `<div class="estimate-budget-highlight"><p class="estimate-setup"><span>Indicative budget</span><b data-scenario-title></b></p><h3 class="animated-price"></h3><a class="button" href="/inquiry?division=solar&estimate=1" id="solar-estimate-inquiry">Like this starting point? Let’s talk ↗</a><details class="estimate-more"><summary>See savings, payback and system size</summary><p class="estimate-reason" data-scenario-reason></p><dl class="estimate-economics estimate-stats"><div><dt>Monthly savings</dt><dd></dd></div><div><dt>Payback</dt><dd></dd></div><div><dt>System size</dt><dd></dd></div></dl><div class="estimate-metrics"><p><strong></strong>Solar capacity</p><p><strong></strong>Indicative panel area</p><p><strong></strong>Generation / month</p></div><p class="estimate-economics-note">${tierNote} Includes panels, inverter, batteries where shown, mounting and installation. Final pricing follows a site review.</p></details></div>`;
       window.TechouseAnalytics?.event('estimate');
       // Full-width comparison row below inputs and headline; outside the live region to keep announcements short.
       const scenarios = document.createElement('fieldset');
@@ -983,7 +982,7 @@ window.TechouseDivisions = (() => {
   document.addEventListener(
     'click',
     (event) => {
-      const home = event.target.closest('a[href="#/"]');
+      const home = event.target.closest('a[href="/"]');
       if (
         !home ||
         event.defaultPrevented ||
@@ -992,8 +991,7 @@ window.TechouseDivisions = (() => {
         event.ctrlKey ||
         event.shiftKey ||
         event.altKey ||
-        location.hash === '#/' ||
-        !location.hash
+        TechouseRouter.current() === '/'
       )
         return;
       preservePreviousPage();
@@ -1038,8 +1036,8 @@ window.TechouseDivisions = (() => {
       return;
     const destination = button.getAttribute('href');
     if (
-      !destination?.startsWith('#/') ||
-      destination === location.hash ||
+      !destination?.startsWith('/') ||
+      destination === TechouseRouter.current() ||
       button.target === '_blank'
     )
       return;
@@ -1052,7 +1050,7 @@ window.TechouseDivisions = (() => {
     layer.setAttribute('aria-hidden', 'true');
     const darkSource = document.body.matches('.landing,.division-page');
     const sourceColor = darkSource ? '#182522' : getComputedStyle(document.body).backgroundColor;
-    const targetColor = destination.startsWith('#/divisions/') ? '#f3f0e8' : '#f7f7f2';
+    const targetColor = destination.startsWith('/divisions/') ? '#f3f0e8' : '#f7f7f2';
     layer.style.backgroundColor = sourceColor;
     document.body.append(layer);
     const outgoing = document.querySelector('#main').animate(
@@ -1069,7 +1067,7 @@ window.TechouseDivisions = (() => {
         easing: 'ease-in-out',
         fill: 'forwards',
       }).finished;
-      location.hash = destination;
+      TechouseRouter.go(destination);
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       outgoing.cancel();
       await layer.animate([{ backgroundColor: sourceColor }, { backgroundColor: targetColor }], {
@@ -1113,8 +1111,8 @@ window.TechouseDivisions = (() => {
       return;
     const destination = link.getAttribute('href');
     if (
-      !destination?.startsWith('#/') ||
-      destination === location.hash ||
+      !destination?.startsWith('/') ||
+      destination === TechouseRouter.current() ||
       matchMedia('(prefers-reduced-motion: reduce)').matches
     )
       return;
@@ -1131,7 +1129,7 @@ window.TechouseDivisions = (() => {
         { duration: 80, easing: 'ease-in', fill: 'forwards' },
       );
       await outgoing.finished;
-      location.hash = destination;
+      TechouseRouter.go(destination);
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       outgoing.cancel();
       await document.querySelector('#main').animate(
@@ -1148,7 +1146,7 @@ window.TechouseDivisions = (() => {
   });
   document.addEventListener('click', async (event) => {
     const card = event.target.closest(
-      'a.post-card,a.division-card,a.additional-division,#footer .footer-col:nth-child(2) a[href^="#/"]',
+      'a.post-card,a.division-card,a.additional-division,#footer .footer-col:nth-child(2) a[href^="/"]',
     );
     if (
       !card ||
@@ -1162,8 +1160,8 @@ window.TechouseDivisions = (() => {
       return;
     const destination = card.getAttribute('href');
     if (
-      !destination?.startsWith('#/') ||
-      destination === location.hash ||
+      !destination?.startsWith('/') ||
+      destination === TechouseRouter.current() ||
       matchMedia('(prefers-reduced-motion: reduce)').matches
     )
       return;
@@ -1180,7 +1178,7 @@ window.TechouseDivisions = (() => {
         { duration: 220, easing: 'ease-in', fill: 'forwards' },
       );
       await exit.finished;
-      location.hash = destination;
+      TechouseRouter.go(destination);
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       entrance = (
         document.querySelector('.article,.division-experience') || document.querySelector('#main')
@@ -1206,9 +1204,9 @@ window.TechouseDivisions = (() => {
       const path = '/divisions/' + encodeURIComponent(id);
       const current = currentPath === path ? ' aria-current="page"' : '';
       const closed = window.TechouseContent?.isClosed?.(id) ? ' aria-disabled="true"' : '';
-      return `<li><a href="#${path}"${current}${closed}>${escape(short || label)}</a></li>`;
+      return `<li><a href="${path}"${current}${closed}>${escape(short || label)}</a></li>`;
     }).join('');
-    return `<details class="division-menu-branch"><summary>Our divisions ${window.TechouseIcons.icon('expand_more')}</summary><ul>${links}<li><a href="#/divisions"${currentPath === '/divisions' ? ' aria-current="page"' : ''}>View all divisions ${arrowIcon()}</a></li></ul></details>`;
+    return `<details class="division-menu-branch"><summary>Our divisions ${window.TechouseIcons.icon('expand_more')}</summary><ul>${links}<li><a href="/divisions"${currentPath === '/divisions' ? ' aria-current="page"' : ''}>View all divisions ${arrowIcon()}</a></li></ul></details>`;
   }
   return { CTA, page, enter, mount, preservePreviousPage, clearPreviousPage, navigationDisclosure };
 })();

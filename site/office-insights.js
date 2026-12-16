@@ -783,7 +783,7 @@ window.TechouseInsights = (() => {
       .join('')}</tbody></table></div></details></section>`;
   }
   function linkBuilder() {
-    return `<details class="ix-builder"><summary>Make a tracked link for a post, ad or flyer</summary><form data-link-builder><p>Use one link per post or ad. Visits and inquiries from it then show here under its campaign name.</p><div class="ix-builder-fields"><label>Page<select name="page"><option value="#/">Home</option><option value="#/divisions/solar">Solar energy</option><option value="#/divisions/construction">Construction</option><option value="#/divisions/prefabrication">Prefabrication</option><option value="#/divisions/development">Real estate development</option><option value="#/divisions/elevators">Elevator engineering</option><option value="#/inquiry">Start a project</option></select></label><label>Where it is shared<select name="source"><option value="facebook">Facebook</option><option value="tiktok">TikTok</option><option value="linkedin">LinkedIn</option><option value="google">Google</option><option value="viber">Viber</option><option value="flyer">Flyer or QR code</option><option value="newsletter">Email newsletter</option></select></label><label>Type<select name="medium"><option value="social">Free post</option><option value="paid">Paid ad</option><option value="qr">QR code</option><option value="email">Email</option></select></label><label>Campaign name<input name="campaign" required maxlength="40" pattern="[A-Za-z0-9 _.\\-]+" placeholder="november-solar"></label></div><div class="ix-builder-output"><output name="link" aria-live="polite"></output><button type="submit" class="button small">Copy link</button></div></form></details>`;
+    return `<details class="ix-builder"><summary>Make a tracked link for a post, ad or flyer</summary><form data-link-builder><p>Use one link per post or ad. Visits and inquiries from it then show here under its campaign name.</p><div class="ix-builder-fields"><label>Page<select name="page"><option value="/">Home</option><option value="/divisions/solar">Solar energy</option><option value="/divisions/construction">Construction</option><option value="/divisions/prefabrication">Prefabrication</option><option value="/divisions/development">Real estate development</option><option value="/divisions/elevators">Elevator engineering</option><option value="/inquiry">Start a project</option></select></label><label>Where it is shared<select name="source"><option value="facebook">Facebook</option><option value="tiktok">TikTok</option><option value="linkedin">LinkedIn</option><option value="google">Google</option><option value="viber">Viber</option><option value="flyer">Flyer or QR code</option><option value="newsletter">Email newsletter</option></select></label><label>Type<select name="medium"><option value="social">Free post</option><option value="paid">Paid ad</option><option value="qr">QR code</option><option value="email">Email</option></select></label><label>Campaign name<input name="campaign" required maxlength="40" pattern="[A-Za-z0-9 _.\\-]+" placeholder="november-solar"></label></div><div class="ix-builder-output"><output name="link" aria-live="polite"></output><button type="submit" class="button small">Copy link</button></div></form></details>`;
   }
   function builtLink(form) {
     const f = form.elements;
@@ -792,11 +792,11 @@ window.TechouseInsights = (() => {
       .toLowerCase()
       .replace(/\s+/g, '-')
       .replace(/[^a-z0-9_.-]/g, '');
-    const url = new URL('/', window.TechouseAdmin?.publicOrigin || location.origin);
+    const url = new URL(f.page.value, window.TechouseAdmin?.publicOrigin || location.origin);
     url.searchParams.set('utm_source', f.source.value);
     url.searchParams.set('utm_medium', f.medium.value);
     if (slug) url.searchParams.set('utm_campaign', slug);
-    return url.href + f.page.value;
+    return url.href;
   }
   function trafficBody(ctx) {
     const pages = pageList(ctx);

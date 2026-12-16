@@ -1,5 +1,5 @@
 /**
- * Application entry point. Owns shared division data, hash routes, page templates, and browser-only demo records.
+ * Application entry point. Owns shared division data, page routes, page templates, and browser-only demo records.
  * Read README.md first; edit banner copy in banner.js and solar questions in solar-journey.js.
  */
 'use strict';
@@ -238,9 +238,9 @@ function showToast(message) {
   clearTimeout(showToast.timer);
   showToast.timer = setTimeout(() => el.classList.remove('show'), 4000);
 }
-// ROUTING: #/ paths are handled in the browser; no server-rendered pages are created.
+// ROUTING: pages live on real paths (/divisions/solar); router.js keeps the back office on #/office.
 function routeInfo() {
-  const raw = location.hash.slice(1) || '/';
+  const raw = TechouseRouter.current();
   const [path, query = ''] = raw.split('?');
   return { path: path.replace(/\/$/, '') || '/', params: new URLSearchParams(query) };
 }
@@ -356,15 +356,15 @@ function renderHeader(path) {
   const inquiryLink = partnerPage
     ? window.TechousePartner.applyLink
     : divisionId
-      ? '#/inquiry?division=' + divisionId
-      : '#/inquiry';
+      ? '/inquiry?division=' + divisionId
+      : '/inquiry';
   const inquiryLabel = partnerPage
     ? 'Become a partner'
     : solarPage
       ? 'Request a quote'
       : window.TechouseDivisions?.CTA?.[divisionId] || 'Start a project';
   $('#header').innerHTML =
-    `<div class="container nav${divisionNavigation ? ' nav-menu-desktop' : ''}"><a href="#/" aria-label="Techouse home">${brand}</a><nav class="nav-links" id="site-nav" aria-label="Main navigation"><a class="nav-division-directory ${path.startsWith('/division') ? 'active' : ''}" href="#/divisions">Our divisions</a>${window.TechouseDivisions.navigationDisclosure(divisions, path)}<a class="${path === '/about' ? 'active' : ''}" href="#/about">About Techouse</a><a class="${path === '/updates' ? 'active' : ''}" href="#/updates">News</a><a class="${partnerSection ? 'active' : ''}" href="#/partnership">Be a partner</a>${partnerSection ? '' : `<a class="mobile-inquiry" href="${inquiryLink}">${inquiryLabel} ${arrow}</a>`}</nav><div class="nav-actions">${partnerSection ? '' : `<a class="header-call" href="${window.TechouseContent.contact().tel}" aria-label="Call Techouse at ${esc(window.TechouseContent.contact().phone)}">${window.TechouseIcons.icon('call')}<span>Call us</span></a>`}<a class="button small" href="${inquiryLink}">${inquiryLabel} ${arrow}</a><button class="menu-button" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">${window.TechouseIcons.icon('menu')}</button></div></div>`;
+    `<div class="container nav${divisionNavigation ? ' nav-menu-desktop' : ''}"><a href="/" aria-label="Techouse home">${brand}</a><nav class="nav-links" id="site-nav" aria-label="Main navigation"><a class="nav-division-directory ${path.startsWith('/division') ? 'active' : ''}" href="/divisions">Our divisions</a>${window.TechouseDivisions.navigationDisclosure(divisions, path)}<a class="${path === '/about' ? 'active' : ''}" href="/about">About Techouse</a><a class="${path === '/updates' ? 'active' : ''}" href="/updates">News</a><a class="${partnerSection ? 'active' : ''}" href="/partnership">Be a partner</a>${partnerSection ? '' : `<a class="mobile-inquiry" href="${inquiryLink}">${inquiryLabel} ${arrow}</a>`}</nav><div class="nav-actions">${partnerSection ? '' : `<a class="header-call" href="${window.TechouseContent.contact().tel}" aria-label="Call Techouse at ${esc(window.TechouseContent.contact().phone)}">${window.TechouseIcons.icon('call')}<span>Call us</span></a>`}<a class="button small" href="${inquiryLink}">${inquiryLabel} ${arrow}</a><button class="menu-button" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">${window.TechouseIcons.icon('menu')}</button></div></div>`;
 }
 function renderFooter(path) {
   const office = path === '/office' || path.startsWith('/office/');
@@ -382,20 +382,20 @@ function renderFooter(path) {
   $('#footer').innerHTML = `<div class="container">
     <div class="footer-top">
       <div class="footer-brand">
-        <a href="#/" aria-label="Techouse home">${brand}</a>
+        <a href="/" aria-label="Techouse home">${brand}</a>
         <p class="footer-company-name">Techouse Technology Construction Corp</p>
         <p class="footer-copyright">© ${new Date().getFullYear()} Techouse. All rights reserved.</p>
       </div>
       <div class="footer-col footer-explore">
-        <span>Explore</span><a href="#/divisions">Our divisions</a>
-        <a href="#/about">About Techouse</a><a href="#/updates">Company updates</a>
+        <span>Explore</span><a href="/divisions">Our divisions</a>
+        <a href="/about">About Techouse</a><a href="/updates">Company updates</a>
       </div>
       <div class="footer-col footer-contact">
         <span>Let’s talk</span>
         <a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a>
         <a href="${esc(contact.tel)}">${esc(contact.phone)}</a>
-        <a class="footer-extra-link" href="#/inquiry">Start a project ${arrow}</a>
-        <a class="footer-extra-link footer-partner-link" href="#/partnership">Refer &amp; earn 3% ${arrow}</a>
+        <a class="footer-extra-link" href="/inquiry">Start a project ${arrow}</a>
+        <a class="footer-extra-link footer-partner-link" href="/partnership">Refer &amp; earn 3% ${arrow}</a>
       </div>
       ${socialLinks ? `
         <nav class="footer-col footer-socials" aria-label="Social media"><span>Social</span>${socialLinks}</nav>
@@ -409,12 +409,12 @@ function renderFooter(path) {
   </div>`;
 }
 const breadcrumb = (title) =>
-  `<div class="container breadcrumb"><a href="#/">Home</a><span>/</span><span>${esc(title)}</span></div>`;
+  `<div class="container breadcrumb"><a href="/">Home</a><span>/</span><span>${esc(title)}</span></div>`;
 const cta = (
   title = 'What are you planning next?',
   body = 'Share your project and find the right division to begin with.',
 ) =>
-  `<section class="cta-band"><div class="container cta-inner"><div><h2>${title}</h2><p>${body}</p></div><a class="button" href="#/inquiry">Start a project ${arrow}</a></div></section>`;
+  `<section class="cta-band"><div class="container cta-inner"><div><h2>${title}</h2><p>${body}</p></div><a class="button" href="/inquiry">Start a project ${arrow}</a></div></section>`;
 function divisionDirectory() {
   const copy = {
     solar: [
@@ -433,14 +433,14 @@ function divisionDirectory() {
     .map((d) => {
       const [heading, description] = copy[d.id];
       const image = divisionImage(d.id).src;
-      return `<a class="directory-card" href="#/divisions/${d.id}"><div class="directory-image">${image ? `<img src="${esc(image)}" alt="${esc(d.alt || d.short)}" loading="lazy" width="900" height="600">` : elevatorArt}<span>${window.TechouseIcons.icon({ solar: 'solar_power', construction: 'construction', prefabrication: 'shapes', development: 'real_estate_agent', elevators: 'elevator' }[d.id])} ${esc(d.short)}</span></div><div class="directory-copy"><h2>${heading}</h2><p>${description}</p><span class="directory-link">Explore ${esc(d.short.toLowerCase())} ${arrow}</span></div></a>`;
+      return `<a class="directory-card" href="/divisions/${d.id}"><div class="directory-image">${image ? `<img src="${esc(image)}" alt="${esc(d.alt || d.short)}" loading="lazy" width="900" height="600">` : elevatorArt}<span>${window.TechouseIcons.icon({ solar: 'solar_power', construction: 'construction', prefabrication: 'shapes', development: 'real_estate_agent', elevators: 'elevator' }[d.id])} ${esc(d.short)}</span></div><div class="directory-copy"><h2>${heading}</h2><p>${description}</p><span class="directory-link">Explore ${esc(d.short.toLowerCase())} ${arrow}</span></div></a>`;
     })
     .join(
       '',
-    )}<a class="directory-card directory-projects" href="#/divisions/solar?section=projects"><div class="directory-projects-intro">${window.TechouseIcons.icon('solar_power')}</div><div class="directory-copy"><h2>See solar in action.</h2><p>Explore the solar portfolio for project details, images and estimated savings. Approved project stories appear as they’re published.</p><span class="directory-link">Explore project stories ${arrow}</span></div></a></section>`;
+    )}<a class="directory-card directory-projects" href="/divisions/solar?section=projects"><div class="directory-projects-intro">${window.TechouseIcons.icon('solar_power')}</div><div class="directory-copy"><h2>See solar in action.</h2><p>Explore the solar portfolio for project details, images and estimated savings. Approved project stories appear as they’re published.</p><span class="directory-link">Explore project stories ${arrow}</span></div></a></section>`;
 }
 function postCard(p) {
-  return `<a class="post-card" href="#/updates/${encodeURIComponent(p.id)}"><img src="${coverURL(p.cover)}" alt="Illustrative ${esc(category(p.division).toLowerCase())} cover image" loading="lazy" width="400" height="400"><div class="post-card-content"><div class="post-meta"><span>${esc(category(p.division))}</span>${p.sample ? '<span class="pill">Example post</span>' : ''}</div><h3>${esc(p.title)}</h3><p>${esc(p.summary)}</p><span class="text-link">Read update ${arrow}</span></div></a>`;
+  return `<a class="post-card" href="/updates/${encodeURIComponent(p.id)}"><img src="${coverURL(p.cover)}" alt="Illustrative ${esc(category(p.division).toLowerCase())} cover image" loading="lazy" width="400" height="400"><div class="post-card-content"><div class="post-meta"><span>${esc(category(p.division))}</span>${p.sample ? '<span class="pill">Example post</span>' : ''}</div><h3>${esc(p.title)}</h3><p>${esc(p.summary)}</p><span class="text-link">Read update ${arrow}</span></div></a>`;
 }
 function divisionPage(id) {
   const d = getDivision(id);
@@ -481,7 +481,7 @@ function about() {
       'Construction, prefabrication, solar, real estate development and elevator engineering: one team for the whole project. Start with the one that fits.',
       [],
       `<nav class="about-chapter-divisions" aria-label="Our divisions">${divisions
-        .map((d) => `<a href="#/divisions/${d.id}"><strong>${esc(d.short)}</strong>${arrow}</a>`)
+        .map((d) => `<a href="/divisions/${d.id}"><strong>${esc(d.short)}</strong>${arrow}</a>`)
         .join('')}</nav>`,
     ],
   ];
@@ -506,7 +506,7 @@ function about() {
   return `${breadcrumb('About Techouse')}<section class="container page-hero about-introduction"><h1>New ways to build.<br>More ways forward.</h1><p>Techouse brings construction technologies and solar energy solutions to the Philippines—connecting your plans with possibilities for the spaces you build and the energy you use.</p></section><div class="container content-columns about-prologue"><div><h2>One company.<br>Five ways to move forward.</h2><p>Techouse Technology Construction Corp brings together construction, solar energy, prefabricated buildings, real estate development and elevator engineering. Each division offers a different starting point for your project.</p><p>Whether you’re exploring rooftop solar, planning a building or considering a new use for your property, start with what you want to achieve. Explore the relevant division, share your requirements, and discuss the next step with our team.</p></div></div><section class="container about-chapters" aria-labelledby="about-chapters-title"><div class="section-heading"><h2 id="about-chapters-title">From elevators<br>to rooftops.</h2><p>Techouse grew one practical step at a time, adding each division when we could stand behind it.</p></div><ol class="about-timeline">${chapters
     .map(
       ([title, text, links, aside], i) =>
-        `<li class="about-chapter"><span class="about-chapter-mark" aria-hidden="true">${i + 1}</span><div class="about-chapter-copy"><h3>${title}</h3><p>${text}</p>${links.map(([id, label]) => `<a class="text-link" href="#/divisions/${id}">${label} ${arrow}</a>`).join('')}</div>${aside}</li>`,
+        `<li class="about-chapter"><span class="about-chapter-mark" aria-hidden="true">${i + 1}</span><div class="about-chapter-copy"><h3>${title}</h3><p>${text}</p>${links.map(([id, label]) => `<a class="text-link" href="/divisions/${id}">${label} ${arrow}</a>`).join('')}</div>${aside}</li>`,
     )
     .join(
       '',
@@ -530,8 +530,8 @@ function mountInquiryHistory(showCurrent = true) {
     grid.before(history);
   }
   const anotherLink =
-    '#/inquiry?new=1' +
-    (new URLSearchParams(location.hash.split('?')[1]).get('estimate') === '1'
+    '/inquiry?new=1' +
+    (new URLSearchParams(TechouseRouter.current().split('?')[1]).get('estimate') === '1'
       ? '&division=solar&estimate=1'
       : '');
   const visits = readStore('techouse-demo-site-visits-v1', []);
@@ -581,7 +581,7 @@ function mountInquiryHistory(showCurrent = true) {
   }
   ensureInquiryBack();
   if (showCurrent) {
-    if (new URLSearchParams(location.hash.split('?')[1]).has('new')) {
+    if (new URLSearchParams(TechouseRouter.current().split('?')[1]).has('new')) {
       history.hidden = true;
       grid.hidden = false;
       document.body.classList.add('inquiry-new-request');
@@ -626,9 +626,9 @@ function showInquiryOverview() {
     button.querySelector('.saved-card-open').innerHTML = 'View inquiry ' + arrow;
   });
   ensureInquiryBack().hidden = true;
-  const params = new URLSearchParams(location.hash.split('?')[1]);
+  const params = new URLSearchParams(TechouseRouter.current().split('?')[1]);
   params.delete('new');
-  window.history.replaceState(null, '', '#/inquiry' + (params.size ? '?' + params.toString() : ''));
+  TechouseRouter.replace('/inquiry' + (params.size ? '?' + params.toString() : ''));
   const hero = document.querySelector('.page-hero');
   hero.querySelector('.eyebrow')?.remove();
   const sentOnline = inquiries.every((q) => q.token);
@@ -897,12 +897,12 @@ function updatesPage() {
     .map((d) => `<button data-update-filter="${d.id}" aria-pressed="false">${d.short}</button>`)
     .join(
       '',
-    )}</div><div class="post-grid" id="updates-grid">${list.length ? list.map(postCard).join('') : '<div class="empty-state"><h3>More stories are on the way.</h3><p>Check back for news and ideas from Techouse. In the meantime, explore what’s possible for your next project.</p><a class="button small" href="#/divisions">Explore our divisions</a></div>'}</div></section>${window.TechousePartner.promo('strip')}`;
+    )}</div><div class="post-grid" id="updates-grid">${list.length ? list.map(postCard).join('') : '<div class="empty-state"><h3>More stories are on the way.</h3><p>Check back for news and ideas from Techouse. In the meantime, explore what’s possible for your next project.</p><a class="button small" href="/divisions">Explore our divisions</a></div>'}</div></section>${window.TechousePartner.promo('strip')}`;
 }
 function postPage(id) {
   const p = posts.find((x) => x.id === id && x.status === 'published');
   if (!p) return notFound();
-  return `${breadcrumb('Updates')}<article class="container article"><a class="back-link" href="#/updates">← Back to all updates</a><h1>${esc(p.title)}</h1><div class="post-meta"><span>${esc(category(p.division))}</span><span>${dateText(p.updatedAt)}</span>${p.sample ? '<span class="pill">Example content · not a company announcement</span>' : ''}</div><p class="article-lead">${esc(p.summary)}</p><img src="${coverURL(p.cover)}" alt="Illustrative article cover, not a Techouse project" width="1000" height="600"><div class="article-body">${String(
+  return `${breadcrumb('Updates')}<article class="container article"><a class="back-link" href="/updates">← Back to all updates</a><h1>${esc(p.title)}</h1><div class="post-meta"><span>${esc(category(p.division))}</span><span>${dateText(p.updatedAt)}</span>${p.sample ? '<span class="pill">Example content · not a company announcement</span>' : ''}</div><p class="article-lead">${esc(p.summary)}</p><img src="${coverURL(p.cover)}" alt="Illustrative article cover, not a Techouse project" width="1000" height="600"><div class="article-body">${String(
     p.body || '',
   )
     .split(/\n\s*\n/)
@@ -944,7 +944,7 @@ function adminTabs(active, className = 'admin-tabs') {
 }
 
 function postRow(p) {
-  return `<div class="post-row"><div class="row-title"><strong>${esc(p.title)}</strong><small>${esc(category(p.division))}${p.sample ? ' · Example content' : ''}</small></div><span class="status ${p.status === 'draft' ? 'draft' : ''}">${p.status === 'published' ? 'Published' : 'Draft'}</span><span class="row-date">${dateText(p.updatedAt)}</span><div class="row-actions">${p.status === 'published' ? `<a href="#/updates/${encodeURIComponent(p.id)}" aria-label="View ${esc(p.title)}">View</a>` : ''}<a href="#/office/edit/${encodeURIComponent(p.id)}" aria-label="Edit ${esc(p.title)}">Edit</a><button class="danger" data-delete-post="${esc(p.id)}" aria-label="Delete ${esc(p.title)}">Delete</button></div></div>`;
+  return `<div class="post-row"><div class="row-title"><strong>${esc(p.title)}</strong><small>${esc(category(p.division))}${p.sample ? ' · Example content' : ''}</small></div><span class="status ${p.status === 'draft' ? 'draft' : ''}">${p.status === 'published' ? 'Published' : 'Draft'}</span><span class="row-date">${dateText(p.updatedAt)}</span><div class="row-actions">${p.status === 'published' ? `<a href="/updates/${encodeURIComponent(p.id)}" aria-label="View ${esc(p.title)}">View</a>` : ''}<a href="#/office/edit/${encodeURIComponent(p.id)}" aria-label="Edit ${esc(p.title)}">Edit</a><button class="danger" data-delete-post="${esc(p.id)}" aria-label="Delete ${esc(p.title)}">Delete</button></div></div>`;
 }
 function adminDashboard() {
   const hour = Number(
@@ -1064,12 +1064,12 @@ function adminBugReport() {
 const divisionClosed = (id) => Boolean(id && window.TechouseContent?.isClosed?.(id));
 function comingSoon(id) {
   const d = getDivision(id);
-  return `${breadcrumb(d.short)}<section class="container page-hero division-coming-soon"><h1>${esc(d.short)}<br>is coming soon.</h1><p>We’re preparing this page. If you already have a property or project in mind, tell us about it and we’ll start the conversation.</p><div class="division-coming-soon-actions"><a class="button" href="#/inquiry?division=${esc(id)}">Send an inquiry ${arrow}</a><a class="text-link" href="#/divisions">See all divisions ${arrow}</a></div></section>`;
+  return `${breadcrumb(d.short)}<section class="container page-hero division-coming-soon"><h1>${esc(d.short)}<br>is coming soon.</h1><p>We’re preparing this page. If you already have a property or project in mind, tell us about it and we’ll start the conversation.</p><div class="division-coming-soon-actions"><a class="button" href="/inquiry?division=${esc(id)}">Send an inquiry ${arrow}</a><a class="text-link" href="/divisions">See all divisions ${arrow}</a></div></section>`;
 }
 // Links into a closed division page stay visible; choosing one explains instead of navigating.
-const linkedDivision = (link) => link?.getAttribute('href').match(/^#\/divisions\/([a-z-]+)/)?.[1];
+const linkedDivision = (link) => link?.getAttribute('href').match(/^\/divisions\/([a-z-]+)/)?.[1];
 function markClosedLinks(root = document) {
-  root.querySelectorAll('a[href^="#/divisions/"]').forEach((link) => {
+  root.querySelectorAll('a[href^="/divisions/"]').forEach((link) => {
     const id = linkedDivision(link);
     if (divisionClosed(id)) link.setAttribute('aria-disabled', 'true');
     else link.removeAttribute('aria-disabled');
@@ -1078,7 +1078,7 @@ function markClosedLinks(root = document) {
 document.addEventListener(
   'click',
   (event) => {
-    const link = event.target.closest?.('a[href^="#/divisions/"]');
+    const link = event.target.closest?.('a[href^="/divisions/"]');
     const id = linkedDivision(link);
     if (!link || !divisionClosed(id)) return;
     event.preventDefault();
@@ -1088,7 +1088,7 @@ document.addEventListener(
   true,
 );
 function notFound() {
-  return `<div class="container not-found"><h1>Let’s find your next step.</h1><p>This page or post is not available. Drafts appear only in the back office.</p><a class="button" href="#/">Return home ${arrow}</a></div>`;
+  return `<div class="container not-found"><h1>Let’s find your next step.</h1><p>This page or post is not available. Drafts appear only in the back office.</p><a class="button" href="/">Return home ${arrow}</a></div>`;
 }
 let activePostFilter = 'all';
 // RENDER LIFECYCLE: select a template, inject it, then mount module interactions in dependency order.
@@ -1103,7 +1103,7 @@ function render() {
   }
   const path = publicOfficeRoute ? '/not-found' : route.path;
   if (path === '/inquiry' && params.get('topic') === 'partnership') {
-    location.replace('#/partnership/apply');
+    TechouseRouter.go('/partnership/apply', { replace: true });
     return;
   }
   const returningHome = path === '/' && render.previousPath && render.previousPath !== '/';
@@ -1147,7 +1147,7 @@ function render() {
   renderFooter(path);
   if (path === '/inquiry')
     document
-      .querySelectorAll('#header a[href^="#/inquiry"], #footer a[href^="#/inquiry"]')
+      .querySelectorAll('#header a[href^="/inquiry"], #footer a[href^="/inquiry"]')
       .forEach((link) => link.remove());
   let html;
   const siteTitle = 'Techouse Construction';
@@ -1282,12 +1282,19 @@ function render() {
     if (form)
       form.elements.requirements.value = `I would like to discuss a ${params.get('project')} construction project.\n\nIntended use:\nApproximate floor area:\nAvailable plans:\nTarget schedule:\nBudget range:\n`;
   }
-  document.title =
-    path === '/'
+  const listing = !path.startsWith('/office') && !closedId && window.TechousePageMeta?.lookup(path);
+  document.title = listing
+    ? listing.title
+    : path === '/'
       ? siteTitle
       : path.startsWith('/office')
         ? `${title} · Techouse`
         : `${title} · ${siteTitle}`;
+  // Keep the search description and canonical address in step with the page on screen.
+  if (listing) document.querySelector('meta[name="description"]')?.setAttribute('content', listing.description);
+  const canonical = document.querySelector('link[rel="canonical"]');
+  if (canonical && !path.startsWith('/office'))
+    canonical.href = new URL(path === '/not-found' ? '/' : path, canonical.href).href;
   window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   if (path.startsWith('/divisions/solar/products/')) window.TechouseCatalogue.revealBanner();
   if (/^\/divisions\/[a-z-]+\/projects\//.test(path))
@@ -1348,9 +1355,9 @@ function promptExistingInquiry(link, count) {
   const existingParams = new URLSearchParams(target);
   existingParams.delete('new');
   target.set('new', '1');
-  const newDestination = '#/inquiry?' + target.toString();
+  const newDestination = '/inquiry?' + target.toString();
   const existingDestination =
-    '#/inquiry' + (existingParams.size ? '?' + existingParams.toString() : '');
+    '/inquiry' + (existingParams.size ? '?' + existingParams.toString() : '');
   const dialog = document.createElement('dialog');
   dialog.id = 'repeat-inquiry-dialog';
   dialog.setAttribute('aria-labelledby', 'repeat-inquiry-title');
@@ -1375,8 +1382,8 @@ function promptExistingInquiry(link, count) {
         .finished.catch(() => {});
     dialog.close();
     if (destination) {
-      if (location.hash === destination) render();
-      else location.hash = destination;
+      if (TechouseRouter.current() === destination) render();
+      else TechouseRouter.go(destination);
     }
   }
   dialog.addEventListener('click', (event) => {
@@ -1437,7 +1444,7 @@ document.addEventListener(
     )
       return;
     const href = link.getAttribute('href');
-    if (!/^#\/inquiry(?:\?|$)/.test(href)) return;
+    if (!/^\/inquiry(?:\?|$)/.test(href)) return;
     const count = Array.isArray(inquiries)
       ? inquiries.filter((q) => q && typeof q.id === 'string' && !isPartnerApplication(q)).length
       : 0;
@@ -1566,7 +1573,7 @@ document.addEventListener('submit', async (event) => {
     if (!(await saveStore(postKey, next))) return;
     posts = next;
     window.TechouseLeaveGuard?.markSaved(form);
-    location.hash = '/office/posts';
+    TechouseRouter.go('/office/posts');
     showToast(
       status === 'published' ? 'Post published. It is now visible in Updates.' : 'Draft saved.',
     );
@@ -1671,12 +1678,10 @@ document.addEventListener('submit', async (event) => {
     if (!(await saveStore(inquiryKey, next))) return;
     inquiries = next;
     window.TechouseInquiryDetails?.clear();
-    const inquiryParams = new URLSearchParams(location.hash.split('?')[1]);
+    const inquiryParams = new URLSearchParams(TechouseRouter.current().split('?')[1]);
     inquiryParams.delete('new');
-    history.replaceState(
-      null,
-      '',
-      '#/inquiry' + (inquiryParams.size ? '?' + inquiryParams.toString() : ''),
+    TechouseRouter.replace(
+      '/inquiry' + (inquiryParams.size ? '?' + inquiryParams.toString() : ''),
     );
     window.TechouseVisits?.setInquiry(q);
     const button = (
@@ -1685,8 +1690,8 @@ document.addEventListener('submit', async (event) => {
     const origin = { x: button.left + button.width / 2, y: button.top + button.height / 2 };
     const showConfirmation = () => {
       $('#inquiry-form-area').innerHTML = q.token
-        ? `<div class="success" tabindex="-1"><div class="success-icon" aria-hidden="true">✓</div><h2>Your inquiry has been sent.</h2><p>The Techouse team has your request and will contact you using the details you gave.</p><p><strong>Reference</strong><br><code>${esc(q.id)}</code></p><p>Keep this reference if you call us.</p><p><a class="text-link" href="#/divisions">Continue exploring ${arrow}</a></p></div>`
-        : `<div class="success" tabindex="-1"><div class="success-icon" aria-hidden="true">✓</div><h2>Your demo inquiry is saved.</h2><p>Your request details are saved on this browser only.</p><p><strong>Demo reference</strong><br><code>${esc(q.id)}</code></p><p>No email was sent. Techouse has not received this inquiry.</p><p><a class="text-link" href="#/divisions">Continue exploring ${arrow}</a></p></div>`;
+        ? `<div class="success" tabindex="-1"><div class="success-icon" aria-hidden="true">✓</div><h2>Your inquiry has been sent.</h2><p>The Techouse team has your request and will contact you using the details you gave.</p><p><strong>Reference</strong><br><code>${esc(q.id)}</code></p><p>Keep this reference if you call us.</p><p><a class="text-link" href="/divisions">Continue exploring ${arrow}</a></p></div>`
+        : `<div class="success" tabindex="-1"><div class="success-icon" aria-hidden="true">✓</div><h2>Your demo inquiry is saved.</h2><p>Your request details are saved on this browser only.</p><p><strong>Demo reference</strong><br><code>${esc(q.id)}</code></p><p>No email was sent. Techouse has not received this inquiry.</p><p><a class="text-link" href="/divisions">Continue exploring ${arrow}</a></p></div>`;
       if (data.division === 'solar' && window.TechouseSolarExtras) {
         $('.success').innerHTML = window.TechouseSolarExtras.confirmationMarkup(
           q.solarSavings,

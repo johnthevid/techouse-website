@@ -269,7 +269,7 @@ window.TechouseSolarExtras = (() => {
         '<summary>Indicative estimate only · final pricing needs a site review. <span>See assumptions</span></summary><div><p><b>How we estimate</b>Sized from your bill with 4.5 peak sun hours per day, 20% system losses and 30 days per month. Panels, inverters and batteries are matched to each setup and priced from the Techouse price list, from best package pricing to standard list price, including mounting accessories and installation.</p><p><b>How energy is counted</b>Your coverage choice is a target, not guaranteed bill savings. Assumes generation can be used on site. No export credits are included. Payback is simple payback: it excludes financing, panel degradation, tariff changes and equipment replacement.</p><p><b>What we still need to check</b>Roof suitability, shade, permits, electrical upgrades, actual tariffs, and battery sizing.</p></div>';
       disclaimer.replaceWith(panel);
     }
-    if (new URLSearchParams(location.hash.split('?')[1]).get('section') === 'projects')
+    if (new URLSearchParams(TechouseRouter.current().split('?')[1]).get('section') === 'projects')
       requestAnimationFrame(() => {
         document.querySelector('#projects').scrollIntoView({ behavior: 'instant' });
         update();
@@ -328,7 +328,7 @@ window.TechouseSolarExtras = (() => {
           { duration: 220, easing: 'ease-in' },
         ).finished;
       dialog.close();
-      if (destination) location.hash = destination;
+      if (destination) TechouseRouter.go(destination);
     }
     dialog.addEventListener(
       'click',

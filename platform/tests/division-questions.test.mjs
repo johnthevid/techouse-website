@@ -442,7 +442,7 @@ test('homepage news ticker: latest published updates between the logo and the ac
   const links = page.locator('.news-ticker-list:not([aria-hidden]) a');
   assert.equal(await links.count(), 1);
   assert.match(await links.first().textContent(), /Three Hitachi elevators for Makati/);
-  assert.equal(await links.first().getAttribute('href'), '#/updates/hitachi-makati');
+  assert.equal(await links.first().getAttribute('href'), '/updates/hitachi-makati');
   // 60% white, so it informs without competing with the header actions.
   assert.equal(
     await links.first().evaluate((a) => getComputedStyle(a).color),
@@ -459,11 +459,11 @@ test('division pages: Real estate development starts closed and staff can open i
   assert.match(await page.locator('h1').textContent(), /coming soon/);
   // Links stay visible but explain instead of opening the page.
   await page.goto(f.env.APP_ORIGIN + '/#/divisions');
-  const link = page.locator('main a[href="#/divisions/development"]').first();
+  const link = page.locator('main a[href="/divisions/development"]').first();
   assert.equal(await link.getAttribute('aria-disabled'), 'true');
   await link.click({ force: true });
   assert.match(await page.locator('#toast').textContent(), /coming soon/);
-  assert.match(page.url(), /#\/divisions$/);
+  assert.match(page.url(), /\/divisions$/);
   // Other division pages are unaffected.
   await page.goto(f.env.APP_ORIGIN + '/#/divisions/elevators');
   await page.waitForSelector('#elevator-start');
@@ -524,9 +524,9 @@ test('division pages: own call to action in the header and section bar; menu on 
     assert.equal(actions.length, 3);
     assert.ok(actions.every(({ top, height }) => top === actions[0].top && height === 44));
     assert.match(await header.textContent(), new RegExp(label));
-    assert.equal(await header.getAttribute('href'), '#/inquiry?division=' + id);
+    assert.equal(await header.getAttribute('href'), '/inquiry?division=' + id);
     const bar = page.locator('.construction-subnav .division-subnav-cta');
-    assert.equal(await bar.getAttribute('href'), '#/inquiry?division=' + id);
+    assert.equal(await bar.getAttribute('href'), '/inquiry?division=' + id);
     // The bar button appears once the header's button has scrolled away.
     await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
     await bar.waitFor({ state: 'hidden' });
@@ -556,11 +556,11 @@ test('division pages: own call to action in the header and section bar; menu on 
     assert.equal(await page.locator('#site-nav .nav-division-directory').isVisible(), false);
     await branches.locator('summary').click();
     assert.equal(await branches.getByRole('link').count(), 6);
-    assert.equal(await branches.locator('[aria-current="page"]').getAttribute('href'), '#/divisions' + id);
+    assert.equal(await branches.locator('[aria-current="page"]').getAttribute('href'), '/divisions' + id);
     await page.keyboard.press('Escape');
     if (!id) {
       const solarProjects = page.locator('.directory-projects');
-      assert.equal(await solarProjects.getAttribute('href'), '#/divisions/solar?section=projects');
+      assert.equal(await solarProjects.getAttribute('href'), '/divisions/solar?section=projects');
       assert.equal(await solarProjects.locator('.directory-projects-intro svg').count(), 1);
       assert.equal(await solarProjects.locator('.directory-projects-intro').textContent(), '');
       const image = await page.locator('.directory-image').first().boundingBox();
@@ -624,6 +624,6 @@ test('prefab shows the supplier imagery and keeps the interactive module on desk
   await next.click();
   await progress.getByText('4 of 4 · Your project').waitFor();
   await page.getByRole('link', { name: 'Discuss your project' }).click();
-  await page.waitForURL('**#/inquiry?division=prefabrication');
+  await page.waitForURL('**/inquiry?division=prefabrication');
   assert.deepEqual(errors, []);
 });

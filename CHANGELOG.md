@@ -2,6 +2,11 @@
 
 Recorded milestones for the Techouse website. Dates use the project's Asia/Manila calendar. These entries describe completed work; they are not retroactively created Git tags or GitHub Releases.
 
+## 16 Dec 2026 — Real page addresses for search
+
+- Every public page has its own address (`/partnership`, `/divisions/solar` …) with its own title, description and canonical link; old `#/` links still work.
+- Sitemap and robots.txt list all public pages; homepage carries Organization and WebSite structured data.
+
 ## 16 Dec 2026 — Client meeting revisions
 
 - Refer & Earn commission is now 3% (was 5%) on the partner page, its earnings calculator, the solar-page promo, menus and footer.
