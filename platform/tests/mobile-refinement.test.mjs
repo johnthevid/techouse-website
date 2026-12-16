@@ -85,7 +85,7 @@ test('Compact touch homepage keeps one focused story and landscape calculator re
           .evaluateAll((els) => els.map((el) => [el.textContent.trim(), el.getAttribute('href')])),
         [
           ['Call us', 'tel:+639855626888'],
-          ['Get a quote', '#/inquiry'],
+          ['Get a quote', '/inquiry'],
         ],
       );
       await picks.nth(1).click();
@@ -131,15 +131,15 @@ test('Compact touch homepage keeps one focused story and landscape calculator re
       assert.equal(await divisionMenu.getByRole('link').count(), 0);
       await divisionMenu.locator('summary').press('Enter');
       assert.equal(await divisionMenu.getByRole('link').count(), 6);
-      assert.equal(await divisionMenu.getByRole('link', { name: 'Construction' }).getAttribute('href'), '#/divisions/construction');
-      assert.equal(await divisionMenu.getByRole('link', { name: 'View all divisions' }).getAttribute('href'), '#/divisions');
+      assert.equal(await divisionMenu.getByRole('link', { name: 'Construction' }).getAttribute('href'), '/divisions/construction');
+      assert.equal(await divisionMenu.getByRole('link', { name: 'View all divisions' }).getAttribute('href'), '/divisions');
       await page.keyboard.press('Escape');
       await page.locator('.mh-pick button[data-index="0"]').click();
       await page.waitForFunction(() =>
         document.querySelectorAll('.mh-chapter')[0].classList.contains('is-on'),
       );
       await page.locator('.mh-chapter.is-on .mh-cta').click();
-      await page.waitForURL('**/#/divisions/solar');
+      await page.waitForURL('**/divisions/solar');
     } else {
       // Touch tablets: five panels, tap to open, X to close, the open panel's button navigates
       await page.waitForSelector('[data-tablet-home]');
@@ -151,14 +151,14 @@ test('Compact touch homepage keeps one focused story and landscape calculator re
         await page.locator('.tp-panel[data-index="1"]').getAttribute('class'),
         'tp-panel is-open',
       );
-      assert.match(page.url(), /\/$|#\/?$/);
+      assert.match(page.url(), /^https?:\/\/[^/]+\/$/);
       await page.locator('.tp-panel[data-index="3"] .tp-hit').click();
       assert.equal(await page.locator('.tp-panel.is-open').getAttribute('data-index'), '3');
       await page.locator('.tp-panel.is-open .tp-close').click();
       assert.equal(await page.locator('.tp-panel.is-open').count(), 0);
       await page.locator('.tp-panel[data-index="0"] .tp-hit').click();
       await page.locator('.tp-panel.is-open .tp-cta').click();
-      await page.waitForURL('**/#/divisions/solar');
+      await page.waitForURL('**/divisions/solar');
     }
     await page.locator('.discovery-progress [data-step="1"]').click();
     await page.locator('#solar-estimator [name="bill"]').fill('6000');

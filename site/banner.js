@@ -36,14 +36,14 @@ window.TechouseBanner = (() => {
       `<ul class="news-ticker-list"${hidden ? ' aria-hidden="true"' : ''}>${items
         .map(
           (p) =>
-            `<li><a href="#/updates/${encodeURIComponent(p.id)}"${hidden ? ' tabindex="-1"' : ''}><span class="news-ticker-date">${esc(date(p.createdAt || p.updatedAt))}</span>${esc(p.title)}</a></li>`,
+            `<li><a href="/updates/${encodeURIComponent(p.id)}"${hidden ? ' tabindex="-1"' : ''}><span class="news-ticker-date">${esc(date(p.createdAt || p.updatedAt))}</span>${esc(p.title)}</a></li>`,
         )
         .join('')}</ul>`;
     return `<div class="news-ticker" role="region" aria-label="Latest news" style="--news-duration:${items.length * 9}s"><div class="news-ticker-track">${list(false)}${list(true)}</div></div>`;
   }
   function header(brand, arrow, news = []) {
     const feed = ticker(news);
-    return `<div class="banner-nav${feed ? ' has-news' : ''}"><a href="#company" class="banner-company-link" aria-label="About Techouse">${brand}</a><div class="banner-nav-right">${feed}<a class="header-call" href="${window.TechouseContent.contact().tel}" aria-label="Call Techouse at ${esc(window.TechouseContent.contact().phone)}">${window.TechouseIcons.icon('call')}<span>Call us</span></a><a class="partner-header-cta" href="#/partnership">${window.TechouseIcons.icon('handshake')}<span>Refer &amp; Earn</span></a><a class="banner-global-quote" href="#/inquiry">Request a quote ${arrow}</a></div></div>`;
+    return `<div class="banner-nav${feed ? ' has-news' : ''}"><a href="#company" class="banner-company-link" aria-label="About Techouse">${brand}</a><div class="banner-nav-right">${feed}<a class="header-call" href="${window.TechouseContent.contact().tel}" aria-label="Call Techouse at ${esc(window.TechouseContent.contact().phone)}">${window.TechouseIcons.icon('call')}<span>Call us</span></a><a class="partner-header-cta" href="/partnership">${window.TechouseIcons.icon('handshake')}<span>Refer &amp; Earn</span></a><a class="banner-global-quote" href="/inquiry">Request a quote ${arrow}</a></div></div>`;
   }
   // LANDING MARKUP: intro, banners, About section, and right-edge About cue.
   function html(divisions, art, arrow) {
@@ -59,11 +59,11 @@ window.TechouseBanner = (() => {
             elevators: 'elevator',
           }[d.id],
         );
-        return `<section class="division-banner banner-${d.id}" data-banner="${d.id}" aria-labelledby="banner-title-${d.id}"><div class="banner-background" aria-hidden="true">${(window.TechouseDivisionImage?.(d.id).src || (d.image ? 'assets/' + d.image : '')) ? `<img src="${window.TechouseDivisionImage?.(d.id).src || 'assets/' + d.image}" alt="" ${d.id === 'solar' ? 'fetchpriority="high"' : ''}>` : `<div class="elevator-backdrop">${art}</div>`}</div><div class="banner-shade"></div><button class="banner-trigger" aria-label="Explore ${d.short}"></button><div class="banner-content"><div class="banner-copy-block"><div class="banner-title-row"><h2 id="banner-title-${d.id}">${c.title}</h2><span class="banner-plus" aria-hidden="true">+</span></div><p class="banner-division-label">${divisionIcon}<span>${d.short}</span></p><a class="banner-cta" href="#/divisions/${d.id}">${c.cta} ${arrow}</a></div>${d.id === 'solar' ? `<a class="banner-scroll-cue" href="#company" aria-label="Scroll down to learn about Techouse"><span class="banner-scroll-icon" aria-hidden="true">${window.TechouseIcons.icon('arrow_downward')}</span><span class="banner-scroll-label" aria-hidden="true">About Techouse</span></a>` : ''}</div><span class="banner-load-status" aria-hidden="true">Techouse · Loading image</span></section>`;
+        return `<section class="division-banner banner-${d.id}" data-banner="${d.id}" aria-labelledby="banner-title-${d.id}"><div class="banner-background" aria-hidden="true">${(window.TechouseDivisionImage?.(d.id).src || (d.image ? 'assets/' + d.image : '')) ? `<img src="${window.TechouseDivisionImage?.(d.id).src || 'assets/' + d.image}" alt="" ${d.id === 'solar' ? 'fetchpriority="high"' : ''}>` : `<div class="elevator-backdrop">${art}</div>`}</div><div class="banner-shade"></div><button class="banner-trigger" aria-label="Explore ${d.short}"></button><div class="banner-content"><div class="banner-copy-block"><div class="banner-title-row"><h2 id="banner-title-${d.id}">${c.title}</h2><span class="banner-plus" aria-hidden="true">+</span></div><p class="banner-division-label">${divisionIcon}<span>${d.short}</span></p><a class="banner-cta" href="/divisions/${d.id}">${c.cta} ${arrow}</a></div>${d.id === 'solar' ? `<a class="banner-scroll-cue" href="#company" aria-label="Scroll down to learn about Techouse"><span class="banner-scroll-icon" aria-hidden="true">${window.TechouseIcons.icon('arrow_downward')}</span><span class="banner-scroll-label" aria-hidden="true">About Techouse</span></a>` : ''}</div><span class="banner-load-status" aria-hidden="true">Techouse · Loading image</span></section>`;
       })
       .join(
         '',
-      )}</div></section><section class="landing-company" id="company" aria-labelledby="company-title"><div class="company-intro"><h2 id="company-title">New ways to build.<br> More ways forward.</h2><div class="company-story"><p>Every project starts with a possibility. A roof that could generate energy. A space ready for a new purpose. A building ready for its next chapter.</p><p class="company-story-close">Techouse brings the newest technology to the Philippines.</p><a class="button" href="#/about">More about Techouse ↗</a></div></div></section>`;
+      )}</div></section><section class="landing-company" id="company" aria-labelledby="company-title"><div class="company-intro"><h2 id="company-title">New ways to build.<br> More ways forward.</h2><div class="company-story"><p>Every project starts with a possibility. A roof that could generate energy. A space ready for a new purpose. A building ready for its next chapter.</p><p class="company-story-close">Techouse brings the newest technology to the Philippines.</p><a class="button" href="/about">More about Techouse ↗</a></div></div></section>`;
   }
   function mount(returningHome = false) {
     teardown();

@@ -13,7 +13,7 @@ window.TechouseAnalytics = (() => {
   let lastPath = '',
     errors = 0;
   const once = new Set();
-  const route = () => (location.hash.slice(1) || '/').split('?')[0].replace(/\/$/, '') || '/';
+  const route = () => TechouseRouter.current().split('?')[0].replace(/\/$/, '') || '/';
   function send(data) {
     if (!enabled) return;
     try {
@@ -33,7 +33,7 @@ window.TechouseAnalytics = (() => {
       if (saved) return { ...saved, entry: false };
     } catch {}
     const tags = new URLSearchParams(location.search);
-    new URLSearchParams(location.hash.split('?')[1] || '').forEach((value, key) => {
+    new URLSearchParams(TechouseRouter.current().split('?')[1] || '').forEach((value, key) => {
       if (!tags.has(key)) tags.set(key, value);
     });
     // fbclid is added to every link shared on Facebook; gclid only to Google Ads clicks.
