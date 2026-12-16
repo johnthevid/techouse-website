@@ -327,7 +327,7 @@ export function validateContent(input) {
       fail(400, 'Invalid settings.');
     for (const key of Object.keys(settings))
       if (
-        !['electricityRate', 'electricityRateNote', 'googleMapsKey', 'geoapifyKey', 'bookingUrl', 'closedDivisions', 'contact'].includes(
+        !['electricityRate', 'electricityRateNote', 'googleMapsKey', 'geoapifyKey', 'bookingUrl', 'closedDivisions', 'contact', 'introSeconds'].includes(
           key,
         )
       )
@@ -338,6 +338,19 @@ export function validateContent(input) {
       if (typeof rate !== 'number' || !Number.isFinite(rate) || rate < 1 || rate > 100)
         fail(400, 'Electricity rate must be between 1 and 100 PHP per kWh.');
       content.settings.electricityRate = Math.round(rate * 10000) / 10000;
+    }
+    // Homepage opening length in seconds, in half-second steps.
+    if (settings.introSeconds !== undefined) {
+      const seconds = settings.introSeconds;
+      if (
+        typeof seconds !== 'number' ||
+        !Number.isFinite(seconds) ||
+        seconds < 1 ||
+        seconds > 5 ||
+        Math.round(seconds * 2) !== seconds * 2
+      )
+        fail(400, 'Opening animation duration must be 1 to 5 seconds, in half-second steps.');
+      content.settings.introSeconds = seconds;
     }
     if (settings.electricityRateNote !== undefined)
       content.settings.electricityRateNote = text(settings.electricityRateNote, 120);

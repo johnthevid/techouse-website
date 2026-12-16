@@ -140,10 +140,18 @@ window.TechouseExperience = (() => {
     let done = false;
     let exiting = false;
     let safety;
-    const animate = async (element, frames, duration, delay = 0) => {
+    // Staff can set how long the opening plays (1–5 s). The approved choreography runs 3.55 s
+    // before the reveal; a saved duration scales those steps evenly and leaves the reveal alone.
+    const OPENING_MS = 3550;
+    const introSeconds = Number(window.TechouseContent?.snapshot?.().settings?.introSeconds);
+    const pace =
+      Number.isFinite(introSeconds) && introSeconds >= 1 && introSeconds <= 5
+        ? (introSeconds * 1000) / OPENING_MS
+        : 1;
+    const animate = async (element, frames, duration, delay = 0, scaled = false) => {
       const animation = element.animate(frames, {
-        duration,
-        delay,
+        duration: scaled ? duration * pace : duration,
+        delay: scaled ? delay * pace : delay,
         easing: 'cubic-bezier(.22,.7,.2,1)',
         fill: 'forwards',
       });
@@ -252,6 +260,8 @@ window.TechouseExperience = (() => {
           { transform: 'translateX(33%) scale(1)', opacity: 1 },
         ],
         700,
+        0,
+        true,
       );
       if (done || exiting) return;
       overlay.dataset.phase = 'wordmark';
@@ -260,6 +270,8 @@ window.TechouseExperience = (() => {
           symbol,
           [{ transform: 'translateX(33%) scale(1)' }, { transform: 'translateX(0) scale(1)' }],
           650,
+          0,
+          true,
         ),
         animate(
           wordmark,
@@ -269,6 +281,7 @@ window.TechouseExperience = (() => {
           ],
           550,
           150,
+          true,
         ),
       ]);
       if (done || exiting) return;
@@ -280,9 +293,11 @@ window.TechouseExperience = (() => {
           { opacity: 1, transform: 'translateY(0)' },
         ],
         450,
+        0,
+        true,
       );
       if (done || exiting) return;
-      await animate(message, [{ opacity: 1 }, { opacity: 1 }], 1750);
+      await animate(message, [{ opacity: 1 }, { opacity: 1 }], 1750, 0, true);
       if (!done && !exiting) await exit();
     }
     play().catch(finish);
