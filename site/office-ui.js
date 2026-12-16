@@ -136,8 +136,10 @@ window.TechouseOfficeUI = (() => {
         button.insertAdjacentHTML('beforeend', `<small class="change-count">${count}</small>`);
     });
     const group = form.querySelector('.customizer-panel:not([hidden])').dataset.customizerGroup;
-    form.querySelector('.banner-preview-panel').hidden = false;
-    form.querySelector('.customizer-panels').classList.add('with-banner-preview');
+    // The solar calculator rate has nothing to preview, so its section uses the full width.
+    const noPreview = group === 'solar-rate';
+    form.querySelector('.banner-preview-panel').hidden = noPreview;
+    form.querySelector('.customizer-panels').classList.toggle('with-banner-preview', !noPreview);
     form.querySelector('.customizer-live-preview').hidden = true;
     syncPhotoPicker();
     const about = group === 'about',
