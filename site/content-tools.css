@@ -5176,3 +5176,27 @@ body.office-page .office-three-tasks .office-task-actions .button:hover {
 body.office-page .office-three-tasks .office-tool-card:hover .office-task-actions .arrow {
   transform: translate(2px, -2px);
 }
+
+/* Opening animation duration slider in the customizer's Opening message section. */
+.intro-duration-control {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.intro-duration-control input[type='range'] {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: #244d3d;
+}
+.intro-duration-control output {
+  min-width: 4ch;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+html[data-office-theme='dark'] body.office-page .intro-duration-control input[type='range'] {
+  background: transparent;
+  accent-color: #cbdcc8;
+}

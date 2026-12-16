@@ -235,6 +235,12 @@ window.TechouseContent = (() => {
           `<label class="division-page-toggle"><input type="checkbox" name="open-${id}" data-default-checked="${!DEFAULT_CLOSED.includes(id)}" ${closedDivisions().includes(id) ? '' : 'checked'}><span><strong>${divisionNames[id]}</strong><small data-open-label>${closedDivisions().includes(id) ? 'Closed · visitors see “Coming soon”' : 'Open to visitors'}</small></span></label>`,
       )
       .join('')}</div>`;
+  // How long the logo opening plays before the homepage appears. 3.5 s is the approved timing.
+  const INTRO_DEFAULT = 3.5;
+  function introField() {
+    const value = data.settings.introSeconds ?? INTRO_DEFAULT;
+    return `<div class="content-field intro-duration-field"><div class="customizer-field-heading"><label for="custom-intro-seconds">Opening animation duration</label><button type="button" data-reset-field="introSeconds" aria-label="Restore default opening animation duration">Restore default</button></div><div class="intro-duration-control"><input id="custom-intro-seconds" name="introSeconds" type="range" min="1" max="5" step="0.5" value="${escape(value)}" data-default="${INTRO_DEFAULT}" aria-describedby="custom-intro-seconds-note"><output for="custom-intro-seconds" data-intro-seconds-output>${escape(value)} s</output></div><small id="custom-intro-seconds-note">How long the logo and company promise play before the homepage appears, from 1 to 5 seconds. The default is ${INTRO_DEFAULT} seconds. Use Replay intro animation to preview it.</small></div>`;
+  }
   // Default rate comes from the calculator model; saved settings override it on the public site.
   const defaultRate = () => window.TechouseSolarCalculator?.DEFAULTS.rate ?? 16;
   function rateFields() {
@@ -328,7 +334,7 @@ window.TechouseContent = (() => {
                           const index = fields.findIndex((f) => f[1] === selector);
                           return `<div class="content-field"><div class="customizer-field-heading"><label for="custom-text-${index}">${escape(label)}</label><button type="button" data-reset-field="${escape(selector)}" aria-label="Restore default for ${escape(label)}">Restore default</button></div><textarea id="custom-text-${index}" name="${escape(selector)}" rows="${label.includes('paragraph') || label.includes('description') ? 4 : 2}" maxlength="2000" data-default="${escape(original)}">${escape(data.text[selector] ?? original)}</textarea></div>`;
                         })
-                        .join('')
+                        .join('') + (group.id === 'opening' ? introField() : '')
           }</section>`,
       )
       .join(
@@ -345,6 +351,9 @@ window.TechouseContent = (() => {
       .slice(1, 3)
       .map((input) => input.value)
       .join('\n\n');
+    const intro = form.elements.namedItem('introSeconds');
+    const introOutput = form.querySelector('[data-intro-seconds-output]');
+    if (intro && introOutput) introOutput.textContent = `${intro.value} s`;
     if (message) {
       form.querySelector('#customizer-save-state').textContent = 'Unsaved changes';
       form.querySelector('#content-status').textContent = message;
@@ -545,6 +554,9 @@ window.TechouseContent = (() => {
       if (geoapifyKey) next.settings.geoapifyKey = geoapifyKey;
       const bookingUrl = form.elements.namedItem('bookingUrl').value.trim();
       if (bookingUrl) next.settings.bookingUrl = bookingUrl;
+      const introSeconds = Number(form.elements.namedItem('introSeconds').value);
+      if (Number.isFinite(introSeconds) && introSeconds !== INTRO_DEFAULT)
+        next.settings.introSeconds = introSeconds;
       // Always saved, so an empty list means "every page open" rather than the default.
       next.settings.closedDivisions = divisions.filter(
         (id) => !form.elements.namedItem('open-' + id).checked,
@@ -733,6 +745,9 @@ window.TechouseContent = (() => {
             typeof value === 'string',
         ),
       );
+      const introSeconds = Number(draft.settings?.introSeconds);
+      if (Number.isFinite(introSeconds) && introSeconds >= 1 && introSeconds <= 5)
+        data.settings.introSeconds = introSeconds;
       const view = event.data.view || 'opening';
       const url = new URL(location.href);
       // Elevator photos and logos preview on the Elevators page, at the slot being edited.
