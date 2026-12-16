@@ -811,6 +811,9 @@ window.TechouseInsights = (() => {
     const t = d.totals,
       p = d.previous;
     const events = Object.fromEntries(d.events.map((e) => [e.name, e]));
+    // Headline: the division with the most inquiries in this period.
+    const divisionTotal = d.divisions.reduce((sum, x) => sum + x.value, 0);
+    const topDivision = [...d.divisions].sort((x, y) => y.value - x.value)[0];
     const maxChannelVisitors = d.channels.reduce(
       (max, channel) => Math.max(max, channel.visitors),
       1,
@@ -820,7 +823,17 @@ window.TechouseInsights = (() => {
       noTraffic
         ? '<div class="ix-notice"><h2>No visits counted yet</h2><p>Counting starts when this version is live on the hosted website. Visits from signed-in staff, search crawlers and draft previews are never counted.</p></div>'
         : ''
-    }<div class="ix-stats"><div><span>Visitors</span><strong>${number.format(t.visitors)}</strong>${delta(t.visitors, p.visitors, period)}</div><div><span>Page views</span><strong>${number.format(t.views)}</strong>${delta(t.views, p.views, period)}</div><div><span>Project inquiries</span><strong>${number.format(t.inquiries)}</strong>${delta(t.inquiries, p.inquiries, period)}${t.partners ? `<span class="ix-delta">Plus ${number.format(t.partners)} partner ${t.partners === 1 ? 'application' : 'applications'}</span>` : ''}</div><div><span>Visitors who sent an inquiry</span><strong>${t.visitors ? pct(t.inquiries, t.visitors) : 'N/A'}</strong><span class="ix-delta">${t.visitors ? `${number.format(t.inquiries)} of ${number.format(t.visitors)} visitors` : 'Needs visitors to calculate'}</span></div></div>${trendSection(d)}<div class="ix-grid">${panel(
+    }<div class="ix-stats ix-headlines"><div><span>Visits</span><strong>${number.format(t.visitors)}</strong>${delta(t.visitors, p.visitors, period)}<span class="ix-delta">${number.format(t.views)} page ${t.views === 1 ? 'view' : 'views'}</span></div><div><span>Inquiries</span><strong>${number.format(t.inquiries)}</strong>${delta(t.inquiries, p.inquiries, period)}<span class="ix-delta">${t.visitors ? `${pct(t.inquiries, t.visitors)} of visitors sent one` : 'Rate needs visitors'}${t.partners ? ` · plus ${number.format(t.partners)} partner ${t.partners === 1 ? 'application' : 'applications'}` : ''}</span></div><div><span>Top division interest</span>${topDivision ? `<strong>${esc(divisionNames[topDivision.name] || topDivision.name)}</strong><span class="ix-delta">${number.format(topDivision.value)} of ${number.format(divisionTotal)} ${divisionTotal === 1 ? 'inquiry' : 'inquiries'}</span>` : '<strong>None yet</strong><span class="ix-delta">No inquiries in this period</span>'}</div></div>${trendSection(d)}<div class="ix-grid ix-primary">${panel(
+      'Inquiries by division',
+      `Requests received in the ${d.days === 365 ? 'last 12 months' : `last ${d.days} days`}.`,
+      bars(
+        Object.entries(divisionNames).map(([id, label]) => ({
+          label,
+          value: d.divisions.find((x) => x.name === id)?.value || 0,
+        })),
+        { tone: 'inquiries', empty: 'No inquiries in this period.' },
+      ),
+    )}${panel(
       'Where visitors come from',
       'Visitors by the site or link that brought them, with the inquiries each source produced.',
       d.channels.length
@@ -831,7 +844,7 @@ window.TechouseInsights = (() => {
             )
             .join('')}</tbody></table>`
         : '<p class="ix-empty">No visits in this period.</p>',
-    )}${panel(
+    )}</div><details class="ix-more"><summary><span>More details</span><small>Visit-to-inquiry steps, campaigns and tracked links, referring sites, visitor actions, devices and page status</small></summary><div class="ix-grid">${panel(
       'From visit to inquiry',
       'How many visitors reached each step. A big drop shows where people leave.',
       `<ol class="ix-funnel">${d.funnel
@@ -861,16 +874,6 @@ window.TechouseInsights = (() => {
         { empty: 'No visits from other websites in this period.' },
       ),
     )}${panel(
-      'Inquiries by division',
-      `Requests received in the ${d.days === 365 ? 'last 12 months' : `last ${d.days} days`}.`,
-      bars(
-        Object.entries(divisionNames).map(([id, label]) => ({
-          label,
-          value: d.divisions.find((x) => x.name === id)?.value || 0,
-        })),
-        { tone: 'inquiries', empty: 'No inquiries in this period.' },
-      ),
-    )}${panel(
       'What visitors did',
       'Actions that show interest, counted once per page view.',
       `<dl class="ix-actions">${eventLabels
@@ -888,7 +891,7 @@ window.TechouseInsights = (() => {
               .map((c) => `${esc(regionName(c.name))} ${pct(c.visitors, t.visitors)}`)
               .join(' · ')}</p>`
           : ''),
-    )}</div>${pageStatus(pages, d)}`;
+    )}</div>${pageStatus(pages, d)}</details>`;
   }
   function regionName(code) {
     try {
