@@ -67,7 +67,7 @@ window.TechouseMobileHome = (() => {
   }
 
   function menuMarkup(arrow, items) {
-    return `<div class="mh-menu" id="mh-menu" aria-hidden="true" inert><nav class="mh-menu-list" aria-label="Main navigation">${window.TechouseDivisions.navigationDisclosure(items)}<a href="#/about">About Techouse ${arrow}</a><a href="#/updates">News ${arrow}</a><a class="mh-menu-partner" href="#/partnership"><span>Be a partner<small>Earn 5% referring solar clients</small></span>${arrow}</a></nav><div class="mh-menu-foot"><a class="mh-menu-cta" href="#/inquiry">Start a project ${arrow}</a><a href="mailto:${esc(window.TechouseContent.contact().email)}">${esc(window.TechouseContent.contact().email)}</a><a href="${window.TechouseContent.contact().tel}">${esc(window.TechouseContent.contact().phone)}</a></div></div>`;
+    return `<div class="mh-menu" id="mh-menu" aria-hidden="true" inert><nav class="mh-menu-list" aria-label="Main navigation">${window.TechouseDivisions.navigationDisclosure(items)}<a href="#/about">About Techouse ${arrow}</a><a href="#/updates">News ${arrow}</a><a class="mh-menu-partner" href="#/partnership"><span>Be a partner<small>Earn 3% referring solar clients</small></span>${arrow}</a></nav><div class="mh-menu-foot"><a class="mh-menu-cta" href="#/inquiry">Start a project ${arrow}</a><a href="mailto:${esc(window.TechouseContent.contact().email)}">${esc(window.TechouseContent.contact().email)}</a><a href="${window.TechouseContent.contact().tel}">${esc(window.TechouseContent.contact().phone)}</a></div></div>`;
   }
 
   function mount(host, restoreIndex) {
