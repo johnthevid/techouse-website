@@ -266,7 +266,7 @@ window.TechouseContent = (() => {
       {
         id: 'banners',
         title: 'Division banners',
-        note: 'Edit each headline and its division label.',
+        note: 'Edit each headline, its division label and its photo. Each division has one photo: it also appears on that division’s page, in Our divisions and in the About story.',
         filter: ([, selector]) => selector.startsWith('[data-banner'),
       },
       {
@@ -278,7 +278,7 @@ window.TechouseContent = (() => {
       {
         id: 'about',
         title: 'Detailed About',
-        note: 'The complete company introduction on the About page.',
+        note: 'The complete company introduction on the About page. Its story photos are each division’s photo; change them in Division banners.',
         filter: ([page]) => page === 'about',
       },
       {
