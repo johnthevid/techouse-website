@@ -2,6 +2,12 @@
 
 Recorded milestones for the Techouse website. Dates use the project's Asia/Manila calendar. These entries describe completed work; they are not retroactively created Git tags or GitHub Releases.
 
+## 13 Dec 2026 — Reliability, Cal.com booking and guided TIP
+
+- TIP asks before starting a walkthrough and guides with a dimmed spotlight, numbered target and animated transitions.
+- Optional Cal.com (or Google Calendar) booking page for site visits, with the built-in calendar as fallback.
+- Error logging, isolated daily jobs, per-network login lockout, smaller solar product images.
+
 ## Unreleased — Solar products editor (merged into main 25 Nov 2026)
 
 - Back office tab "Solar products": edit, reorder, draft, add and delete the Skyworth catalogue (names, capacity, specifications, image upload or bundled image, datasheet file or link) with a live preview. Saved into the content record; the built-in catalogue remains the default until the first save.

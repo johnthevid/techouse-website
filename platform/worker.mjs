@@ -137,20 +137,20 @@ async function body(request) {
       }
       chunks.push(value);
     }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const c of chunks) {
+    bytes.set(c, offset);
+    offset += c.length;
+  }
+  let value;
   try {
-    const bytes = new Uint8Array(size);
-    let offset = 0;
-    for (const c of chunks) {
-      bytes.set(c, offset);
-      offset += c.length;
-    }
-    const value = JSON.parse(new TextDecoder().decode(bytes));
-    if (!value || typeof value !== 'object' || Array.isArray(value))
-      fail(400, 'Send a JSON object.');
-    return value;
+    value = JSON.parse(new TextDecoder().decode(bytes));
   } catch {
     fail(400, 'Invalid JSON.');
   }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) fail(400, 'Send a JSON object.');
+  return value;
 }
 function cookie(env, token, maxAge) {
   return `${env.COOKIE_SECURE === 'false' ? 'techouse_session' : '__Host-techouse_session'}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${env.COOKIE_SECURE === 'false' ? '' : '; Secure'}`;
@@ -266,6 +266,22 @@ const elevatorPhotos = [
   // Brand logos staff upload for the Elevators page (supplied by the manufacturers).
   ...['hitachi', 'epss', 'mitsubishi'].map((id) => 'brand-' + id),
 ];
+export function bookingUrl(value) {
+  if (typeof value !== 'string' || value.length > 300) return '';
+  let url;
+  try {
+    url = new URL(value.trim());
+  } catch {
+    return '';
+  }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return '';
+  const calCom = ['cal.com', 'app.cal.com'].includes(url.hostname) && /^\/[\w.-]+(\/[\w.-]+)?\/?$/.test(url.pathname);
+  const google =
+    url.hostname === 'calendar.google.com' && /^\/calendar\/(u\/\d\/)?appointments\/schedules\/[\w-]+\/?$/.test(url.pathname);
+  if (!calCom && !google) return '';
+  url.hash = '';
+  return url.href;
+}
 function text(value, limit = 5000) {
   if (typeof value !== 'string' || value.length > limit) fail(400, 'Invalid or oversized text.');
   return value;
@@ -311,7 +327,7 @@ export function validateContent(input) {
       fail(400, 'Invalid settings.');
     for (const key of Object.keys(settings))
       if (
-        !['electricityRate', 'electricityRateNote', 'googleMapsKey', 'geoapifyKey', 'closedDivisions', 'contact'].includes(
+        !['electricityRate', 'electricityRateNote', 'googleMapsKey', 'geoapifyKey', 'bookingUrl', 'closedDivisions', 'contact'].includes(
           key,
         )
       )
@@ -342,6 +358,12 @@ export function validateContent(input) {
       )
         fail(400, 'Enter a valid Geoapify API key.');
       content.settings.geoapifyKey = settings.geoapifyKey;
+    }
+    // Public booking page for site visits (Cal.com or a Google Calendar appointment schedule).
+    if (settings.bookingUrl !== undefined) {
+      const url = bookingUrl(settings.bookingUrl);
+      if (!url) fail(400, 'Enter a Cal.com or Google Calendar booking page link.');
+      content.settings.bookingUrl = url;
     }
     if (settings.contact !== undefined) {
       const contact = settings.contact;
@@ -1003,8 +1025,12 @@ async function route(request, env, context) {
     const email = String(input.email || '')
       .toLowerCase()
       .trim();
-    await rate(env, 'login-ip:' + (request.headers.get('cf-connecting-ip') || 'local'), 30);
-    await rate(env, 'login-user:' + email, 8);
+    const address = request.headers.get('cf-connecting-ip') || 'local';
+    await rate(env, 'login-ip:' + address, 30);
+    // Lock an account per network address, so an outsider guessing passwords cannot lock staff
+    // out. The wider per-account cap still slows guessing spread across many addresses.
+    await rate(env, 'login-user:' + address + ':' + email, 8);
+    await rate(env, 'login-account:' + email, 60);
     const user = await query(env, 'SELECT * FROM users WHERE email=?', email).first();
     const dummy = 'scrypt$16384$8$5$00000000000000000000000000000000$' + '0'.repeat(64);
     if (typeof input.password !== 'string' || input.password.length > 256)
@@ -1275,6 +1301,7 @@ export default {
     try {
       response = await route(request, env, context);
     } catch (error) {
+      if (!error.status) console.error('Unhandled request error', request.method, new URL(request.url).pathname, error);
       response = json(
         {
           error: error.status ? error.message : 'Server error. Please try again.',
@@ -1298,7 +1325,7 @@ export default {
       'Content-Security-Policy',
       // Google Maps (solar inquiry property pin) needs its documented script, image, data and
       // worker sources; everything else stays on this origin.
-      `default-src 'self'; script-src ${scriptSources}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://maps.geoapify.com https://*.googleapis.com https://*.gstatic.com *.google.com *.googleusercontent.com; connect-src 'self' https://*.googleapis.com *.google.com https://*.gstatic.com data: blob:; worker-src blob:; frame-src 'self' *.google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'`,
+      `default-src 'self'; script-src ${scriptSources}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://maps.geoapify.com https://*.googleapis.com https://*.gstatic.com *.google.com *.googleusercontent.com; connect-src 'self' https://*.googleapis.com *.google.com https://*.gstatic.com data: blob:; worker-src blob:; frame-src 'self' *.google.com https://cal.com https://app.cal.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'`,
     );
     if (env.COOKIE_SECURE !== 'false') headers.set('Strict-Transport-Security', 'max-age=31536000');
     if (
@@ -1311,16 +1338,31 @@ export default {
   },
   async scheduled(event, env) {
     const now = Date.now();
-    await query(env, 'DELETE FROM sessions WHERE expires<?', now).run();
-    await query(env, 'DELETE FROM limits WHERE expires<?', now).run();
-    await query(env, 'DELETE FROM audit WHERE time<?', now - 90 * 86400000).run();
-    await pruneInsights(env, query, now);
-    if (await inquiryEmailRequired(env, query))
-      await query(env, 'DELETE FROM inquiry_email_codes WHERE expires<=?', now).run();
-    const settings = await mailSettings(env, query);
-    if (settings?.connection.fingerprint) {
-      await query(env, 'DELETE FROM password_resets WHERE expires<?', now).run();
-      await sendInquiryDigest(env, query, event?.scheduledTime ?? now, settings);
-    }
+    // Run each daily job on its own, so one failure does not skip the rest (such as the digest).
+    const failures = [];
+    const step = async (name, job) => {
+      try {
+        await job();
+      } catch (error) {
+        console.error('Scheduled job failed', name, error);
+        failures.push(name);
+      }
+    };
+    await step('sessions', () => query(env, 'DELETE FROM sessions WHERE expires<?', now).run());
+    await step('limits', () => query(env, 'DELETE FROM limits WHERE expires<?', now).run());
+    await step('audit', () => query(env, 'DELETE FROM audit WHERE time<?', now - 90 * 86400000).run());
+    await step('insights', () => pruneInsights(env, query, now));
+    await step('inquiry codes', async () => {
+      if (await inquiryEmailRequired(env, query))
+        await query(env, 'DELETE FROM inquiry_email_codes WHERE expires<=?', now).run();
+    });
+    await step('digest', async () => {
+      const settings = await mailSettings(env, query);
+      if (settings?.connection.fingerprint) {
+        await query(env, 'DELETE FROM password_resets WHERE expires<?', now).run();
+        await sendInquiryDigest(env, query, event?.scheduledTime ?? now, settings);
+      }
+    });
+    if (failures.length) throw Error('Scheduled jobs failed: ' + failures.join(', '));
   },
 };
