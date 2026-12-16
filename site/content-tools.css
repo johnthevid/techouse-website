@@ -1935,11 +1935,27 @@ html[data-office-theme='dark']
   :is(
     .filter-buttons button.active,
     .office-status-tabs button[aria-pressed='true'],
-    .office-sector-tabs button[aria-pressed='true'],
-    .customizer-sidebar button.active
+    .office-sector-tabs button[aria-pressed='true']
   ) {
   background: #415f4c;
   color: #fff;
+}
+/* The open customizer section reads as selected in every theme: a light fill
+   with dark text and an accent edge, not just a slightly different green. */
+html[data-office-theme='dark'] body.office-page .customizer-sidebar button[aria-pressed='true'] {
+  background: #cbdcc8;
+  color: #183025;
+  border-color: #cbdcc8;
+  box-shadow: inset 4px 0 0 #5f8f6f;
+}
+html[data-office-theme='dark'] body.office-page .customizer-sidebar button[aria-pressed='true'] span {
+  opacity: 0.8;
+}
+.customizer-sidebar button[aria-pressed='true'] {
+  box-shadow: inset 4px 0 0 #8fc29f;
+}
+html[data-office-theme='dark'] body.office-page .customizer-sidebar button:not([aria-pressed='true']):hover {
+  border-color: #8fa894;
 }
 html[data-office-theme='dark'] body.office-page :is(input, textarea)::placeholder {
   color: #aabcae;
@@ -4628,16 +4644,19 @@ html[data-office-theme='dark'] body.office-page .photo-editor input[type='file']
     --office-card: #fbfcf7;
     --office-focus-panel: #e3ecdf;
     --office-rail-active: #dce9da;
+    --office-rail-hover: #ebf1e8;
   }
   html[data-office-theme='dark'] body.office-page {
     --office-card: #22312a;
     --office-focus-panel: #2a4035;
-    --office-rail-active: #3b5647;
+    --office-rail-active: #4a6a56;
+    --office-rail-hover: #2e4338;
   }
   html[data-office-theme='grey'] body.office-page {
     --office-card: #eceeed;
     --office-focus-panel: #dce4dc;
-    --office-rail-active: #d4dad4;
+    --office-rail-active: #c5cfc7;
+    --office-rail-hover: #dde2de;
   }
   body.office-page > #header {
     backdrop-filter: none;
@@ -4702,11 +4721,15 @@ html[data-office-theme='dark'] body.office-page .photo-editor input[type='file']
   body.office-page .admin-disclosure > a[href='/admin#security'] {
     display: none;
   }
-  .office-menu-nav a:is(:hover, [aria-current='page']) {
-    background: var(--office-rail-active);
+  /* Hover is a lighter wash than the current page, so the open section stays
+     clearly marked while the pointer moves across the rail. */
+  .office-menu-nav a:hover {
+    background: var(--office-rail-hover);
   }
   .office-menu-nav a[aria-current='page'] {
+    background: var(--office-rail-active);
     border-inline-start-color: currentColor;
+    font-weight: 600;
   }
   .office-menu-nav a:focus-visible {
     outline: 2px solid currentColor;
