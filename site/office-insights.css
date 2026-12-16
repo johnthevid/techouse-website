@@ -522,6 +522,9 @@ body.office-page .admin-shell.office-wide {
   resize: vertical;
 }
 #main .ix-detail-foot {
+  /* It is a <footer>; keep the page footer's fill and padding off it. */
+  background: transparent;
+  color: inherit;
   display: flex;
   flex-wrap: wrap;
   gap: 10px;

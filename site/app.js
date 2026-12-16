@@ -1322,7 +1322,7 @@ function confirmDelete(id) {
     ? 'It will be removed from the shared website content.'
     : 'It will be removed from this browser’s sample.';
   openModal(
-    `<h2 id="modal-title">Delete this post?</h2><p>${esc(item.title)}: ${where}${item.status === 'published' ? ' It will also disappear from the website’s Updates section.' : ''}</p><div class="modal-actions"><button class="button outline" data-close-modal>Keep post</button><button class="button" id="confirm-delete">Delete post</button></div>`,
+    `<h2 id="modal-title">Delete this post?</h2><p>${esc(item.title)}: ${where}${item.status === 'published' ? ' It will also disappear from the website’s Updates section.' : ''}</p><div class="modal-actions"><button class="button outline" data-close-modal>Keep post</button><button class="button ix-danger" id="confirm-delete">Delete post</button></div>`,
   );
   $('#confirm-delete').addEventListener(
     'click',
