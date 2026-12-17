@@ -52,16 +52,14 @@
   align-items: center;
   gap: 44px;
 }
-/* A small square between headlines. */
+/* A small square before every headline, so the join between the two halves of the loop looks
+   like any other gap (the list's end padding matches the gap between headlines). */
 .news-ticker-list li::before {
   content: '';
   width: 4px;
   height: 4px;
   background: #e6cf99;
   opacity: 0.6;
-}
-.news-ticker-list li:first-child::before {
-  display: none;
 }
 .news-ticker a {
   display: inline-flex;
@@ -140,7 +138,13 @@
   .news-ticker-track {
     animation: none;
   }
-  .news-ticker-list[aria-hidden='true'] {
+  /* Still: show each headline once and let people scroll the strip sideways instead. */
+  .news-ticker-list[aria-hidden='true'],
+  .news-ticker-list li[aria-hidden='true'] {
     display: none;
+  }
+  #header .banner-nav.has-news .banner-nav-right > .news-ticker {
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 }

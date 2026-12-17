@@ -32,14 +32,21 @@ window.TechouseBanner = (() => {
         ? d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', timeZone: 'Asia/Manila' })
         : '';
     };
+    // The track holds two identical halves and slides by one half, so it loops without a jump.
+    // Each half repeats the headlines until it is wider than the header (one or two posts would
+    // otherwise leave a blank stretch); only the first copy of each headline is read or tabbed to.
+    const repeat = Math.ceil(6 / items.length);
+    const entries = Array.from({ length: repeat }, (_, round) =>
+      items.map((p) => ({ p, copy: round > 0 })),
+    ).flat();
     const list = (hidden) =>
-      `<ul class="news-ticker-list"${hidden ? ' aria-hidden="true"' : ''}>${items
+      `<ul class="news-ticker-list"${hidden ? ' aria-hidden="true"' : ''}>${entries
         .map(
-          (p) =>
-            `<li><a href="/updates/${encodeURIComponent(p.id)}"${hidden ? ' tabindex="-1"' : ''}><span class="news-ticker-date">${esc(date(p.createdAt || p.updatedAt))}</span>${esc(p.title)}</a></li>`,
+          ({ p, copy }) =>
+            `<li${copy && !hidden ? ' aria-hidden="true"' : ''}><a href="/updates/${encodeURIComponent(p.id)}"${hidden || copy ? ' tabindex="-1"' : ''}><span class="news-ticker-date">${esc(date(p.createdAt || p.updatedAt))}</span>${esc(p.title)}</a></li>`,
         )
         .join('')}</ul>`;
-    return `<div class="news-ticker" role="region" aria-label="Latest news" style="--news-duration:${items.length * 9}s"><div class="news-ticker-track">${list(false)}${list(true)}</div></div>`;
+    return `<div class="news-ticker" role="region" aria-label="Latest news" style="--news-duration:${entries.length * 9}s"><div class="news-ticker-track">${list(false)}${list(true)}</div></div>`;
   }
   function header(brand, arrow, news = []) {
     const feed = ticker(news);
