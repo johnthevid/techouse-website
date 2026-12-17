@@ -6,7 +6,7 @@ Branch `claude/project-thread-4hhqp5`. Dex asked for the partner commission to b
 
 - Back office → Website customizer → Solar calculator has a "Refer & Earn commission (%)" field (0.1–20, two decimals). Default 3% is not saved, like the electricity rate. Saved as `settings.referralCommission`; the Worker validates it. Not behind the settings password lock.
 - `TechouseContent.commission()` / `commissionText()` feed the partner page (cover, payout estimator, terms, roles, apply aside), every partner banner, the footer link and the mobile menu. `site/page-meta.js` fills `{commission}` in the /partnership listings, so the server-sent title and description follow the setting too.
-- Checks: 88 of 88 tests pass (new `referral-commission.test.mjs`; round3 browser test saves 2.5%).
+- Checks: 87 of 87 tests pass (new `referral-commission.test.mjs`; round3 browser test saves 2.5%).
 - Release: not deployed yet.
 
 ## Real page addresses for search (16 December 2026)
