@@ -7,10 +7,12 @@ window.TechousePartner = (() => {
   const icon = (name, extra) => window.TechouseIcons.icon(name, extra);
   const applyLink = '/partnership/apply';
   const peso = (n) => '₱' + Math.round(n).toLocaleString('en-PH');
-  const rate = 0.03;
+  // Refer & Earn commission: staff set it in the back office (Website customizer → Solar calculator).
+  const rate = () => window.TechouseContent.commission() / 100;
+  const pct = () => window.TechouseContent.commissionText();
 
   // CONTENT: the partner journey. Illustrative images supplied by Techouse.
-  const steps = [
+  const stepList = () => [
     [
       'Apply',
       'Tell us who you are and who you know. It takes about five minutes.',
@@ -49,13 +51,13 @@ window.TechousePartner = (() => {
     ],
     [
       'You get paid',
-      'Your 3% arrives within 7 days of the client’s final payment.',
+      `Your ${pct()} arrives within 7 days of the client’s final payment.`,
       'partner/payout.webp',
       'A partner checking her phone at an outdoor table',
     ],
   ];
-  const terms = [
-    ['Commission', '3%', 'of every closed, signed and paid solar project'],
+  const termList = () => [
+    ['Commission', pct(), 'of every closed, signed and paid solar project'],
     ['Payout', '7 days', 'after the client’s final payment'],
     ['Term', '6 months', 'renews automatically'],
     ['Leaving', '15 days', 'written notice, either side'],
@@ -90,10 +92,10 @@ window.TechousePartner = (() => {
     ['Follow the rules', 'Consumer-protection and telemarketing laws.'],
     ['Keep it confidential', 'Client details and pricing stay private.'],
   ];
-  const ours = [
+  const ourList = () => [
     ['Deliver the system', 'Survey, design, installation and financing.'],
     ['Equip you to sell', 'Current pricing, warranty terms and product details.'],
-    ['Pay on time', '3% within 7 days of each final payment.'],
+    ['Pay on time', `${pct()} within 7 days of each final payment.`],
   ];
   const questions = [
     [
@@ -117,12 +119,15 @@ window.TechousePartner = (() => {
 
   function page() {
     const arrow = icon('arrow_outward', 'arrow');
+    const steps = stepList(),
+      terms = termList(),
+      ours = ourList();
     return `<article class="division-experience partner-page">
-<section class="division-cover partner-cover"><img src="assets/partner/hero.webp" alt="A partner introducing a homeowner to a solar specialist outside a home with rooftop solar panels" fetchpriority="high" width="1800" height="1016"><div class="cover-shade"></div><div class="cover-copy"><a href="/" class="back-divisions">← Home</a><h1>Refer solar.<br>Earn 3%.</h1><p>Know a home or business ready for solar? Introduce them. We handle the rest.</p><a class="button" href="${applyLink}">${icon('handshake')}Become a partner</a></div></section>
+<section class="division-cover partner-cover"><img src="assets/partner/hero.webp" alt="A partner introducing a homeowner to a solar specialist outside a home with rooftop solar panels" fetchpriority="high" width="1800" height="1016"><div class="cover-shade"></div><div class="cover-copy"><a href="/" class="back-divisions">← Home</a><h1>Refer solar.<br>Earn ${pct()}.</h1><p>Know a home or business ready for solar? Introduce them. We handle the rest.</p><a class="button" href="${applyLink}">${icon('handshake')}Become a partner</a></div></section>
 <nav class="division-subnav partner-subnav" aria-label="Partner sections"><a href="#partner-earn" data-scroll="partner-earn">Earnings</a><a href="#partner-journey" data-scroll="partner-journey">How it works</a><a href="#partner-terms" data-scroll="partner-terms">The terms</a><a href="#partner-questions" data-scroll="partner-questions">Questions</a></nav>
 <div class="division-wrap partner-content">
-<section id="partner-earn" class="division-section partner-earn"><div class="section-heading"><h2>One introduction.<br> One clear payout.</h2><p>You earn 3% of every solar project you bring in, once the client has paid in full.</p></div>
-<div class="partner-calc" data-partner-calc><div class="partner-calc-result"><span>You could earn</span><output id="partner-total" aria-live="polite">${peso(500000 * rate * 2)}</output><p id="partner-sum">3% of 2 projects at ${peso(500000)}</p></div>
+<section id="partner-earn" class="division-section partner-earn"><div class="section-heading"><h2>One introduction.<br> One clear payout.</h2><p>You earn ${pct()} of every solar project you bring in, once the client has paid in full.</p></div>
+<div class="partner-calc" data-partner-calc><div class="partner-calc-result"><span>You could earn</span><output id="partner-total" aria-live="polite">${peso(500000 * rate() * 2)}</output><p id="partner-sum">${pct()} of 2 projects at ${peso(500000)}</p></div>
 <div class="partner-calc-controls"><div class="partner-range"><div><label for="partner-value">Project value</label><output for="partner-value" id="partner-value-out">${peso(500000)}</output></div><input id="partner-value" type="range" min="100000" max="5000000" step="50000" value="500000"><div class="partner-range-scale" aria-hidden="true"><span>₱100k</span><span>₱5M</span></div></div>
 <div class="partner-range"><div><label for="partner-count">Projects referred</label><output for="partner-count" id="partner-count-out">2</output></div><input id="partner-count" type="range" min="1" max="10" step="1" value="2"><div class="partner-range-scale" aria-hidden="true"><span>1</span><span>10</span></div></div>
 <p class="partner-note">Illustration only. Project values vary by property, and your signed agreement sets how commission is calculated.</p></div></div></section>
@@ -149,18 +154,18 @@ window.TechousePartner = (() => {
     const strips = {
       directory: [
         'Know someone going solar?',
-        'Refer them and earn 3% when their project is paid.',
+        `Refer them and earn ${pct()} when their project is paid.`,
       ],
-      strip: ['Turn introductions into income.', 'Earn 3% on every paid solar project you refer.'],
+      strip: ['Turn introductions into income.', `Earn ${pct()} on every paid solar project you refer.`],
     };
     if (strips[place]) {
       const [lead, text] = strips[place];
       return `<aside class="partner-strip partner-strip-${place} container" aria-label="Partner program"><p><strong>${lead}</strong> ${text}</p><a class="text-link" href="/partnership">Become a partner ${arrow}</a></aside>`;
     }
     if (place === 'about')
-      return `<section class="partner-promo partner-promo-steps" aria-label="Partner program"><img src="assets/solar-story/daytime.jpg" alt="" loading="lazy" width="1100" height="744"><div class="partner-promo-copy"><h2>Grow with Techouse.</h2><p>Become a solar partner. You make the introduction; we do the rest.</p><a class="button" href="/partnership">Become a partner ${arrow}</a></div><ol class="partner-promo-route"><li><strong>Introduce</strong><span>a home or business</span></li><li><strong>We install</strong><span>design, build, finance</span></li><li><strong>You earn 3%</strong><span>within 7 days of final payment</span></li></ol></section>`;
+      return `<section class="partner-promo partner-promo-steps" aria-label="Partner program"><img src="assets/solar-story/daytime.jpg" alt="" loading="lazy" width="1100" height="744"><div class="partner-promo-copy"><h2>Grow with Techouse.</h2><p>Become a solar partner. You make the introduction; we do the rest.</p><a class="button" href="/partnership">Become a partner ${arrow}</a></div><ol class="partner-promo-route"><li><strong>Introduce</strong><span>a home or business</span></li><li><strong>We install</strong><span>design, build, finance</span></li><li><strong>You earn ${pct()}</strong><span>within 7 days of final payment</span></li></ol></section>`;
     // Solar page: the question, the worked payout, its terms, then one action; a neighbourhood photo beside it.
-    return `<section class="partner-promo partner-promo-figure-led" aria-label="Partner program"><div class="partner-promo-copy"><h2>Know someone going solar?</h2><p class="partner-promo-amount"><span>You earn</span> <strong>${peso(500000 * rate)}</strong></p><p class="partner-promo-terms">Example: 3% of a ${peso(500000)} system, paid within 7 days of the final payment.</p><a class="button" href="/partnership">Refer someone ${icon('arrow_forward', 'arrow')}</a></div><img src="assets/solar-story/neighborhood.jpg" alt="" loading="lazy" width="674" height="1200"></section>`;
+    return `<section class="partner-promo partner-promo-figure-led" aria-label="Partner program"><div class="partner-promo-copy"><h2>Know someone going solar?</h2><p class="partner-promo-amount"><span>You earn</span> <strong>${peso(500000 * rate())}</strong></p><p class="partner-promo-terms">Example: ${pct()} of a ${peso(500000)} system, paid within 7 days of the final payment.</p><a class="button" href="/partnership">Refer someone ${icon('arrow_forward', 'arrow')}</a></div><img src="assets/solar-story/neighborhood.jpg" alt="" loading="lazy" width="674" height="1200"></section>`;
   }
 
   function mountCalc() {
@@ -182,7 +187,7 @@ window.TechousePartner = (() => {
     let shown = v0(),
       frame = 0;
     function v0() {
-      return +value.value * rate * +count.value;
+      return +value.value * rate() * +count.value;
     }
     const runTo = (target) => {
       cancelAnimationFrame(frame);
@@ -208,8 +213,8 @@ window.TechousePartner = (() => {
         c = +count.value;
       valueOut.textContent = peso(v);
       countOut.textContent = String(c);
-      runTo(v * rate * c);
-      sum.textContent = `3% of ${c} project${c === 1 ? '' : 's'} at ${peso(v)}`;
+      runTo(v * rate() * c);
+      sum.textContent = `${pct()} of ${c} project${c === 1 ? '' : 's'} at ${peso(v)}`;
       value.setAttribute('aria-valuetext', peso(v));
       fill(value);
       fill(count);
@@ -230,7 +235,7 @@ window.TechousePartner = (() => {
       still = matchMedia('(prefers-reduced-motion: reduce)');
     let current = 0;
     const show = (index) => {
-      const next = (index + steps.length) % steps.length;
+      const next = (index + items.length) % items.length;
       if (next === current) return;
       const previous = images[current];
       images[next].hidden = false;
@@ -261,7 +266,7 @@ window.TechousePartner = (() => {
       items[next].hidden = false;
       current = next;
       number.textContent = String(current + 1);
-      nextLabel.textContent = current === steps.length - 1 ? 'Start again' : 'Next step';
+      nextLabel.textContent = current === items.length - 1 ? 'Start again' : 'Next step';
       dots.forEach((dot, i) => {
         dot.classList.toggle('done', i < current);
         if (i === current) dot.setAttribute('aria-current', 'step');
@@ -409,7 +414,7 @@ ${field('location', 'City or province', 'required maxlength="200" placeholder="e
 <aside class="partner-apply-aside" aria-label="About the partner program">
 <img src="assets/reference-projects/reference-residential-01.jpg" alt="" loading="lazy" width="1440" height="948">
 <div><h2>What happens next</h2><ol><li><strong>We review your application</strong><span>Using the details you share here.</span></li><li><strong>We call you</strong><span>To get to know you and answer questions.</span></li><li><strong>We sign together</strong><span>The Solar Sales Agency Agreement, before a notary.</span></li></ol>
-<dl><div><dt>Commission</dt><dd>3%</dd></div><div><dt>Paid within</dt><dd>7 days</dd></div></dl>
+<dl><div><dt>Commission</dt><dd>${pct()}</dd></div><div><dt>Paid within</dt><dd>7 days</dd></div></dl>
 <p>Questions first? <a href="${window.TechouseContent.contact().tel}">Call ${esc(window.TechouseContent.contact().phone)}</a></p></div>
 </aside>
 </div></div>`;

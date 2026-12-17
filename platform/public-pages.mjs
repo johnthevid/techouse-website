@@ -41,7 +41,7 @@ export function describe(path, content) {
     const listing = meta.lookup('/divisions/' + parts[2]);
     return listing && { ...listing, title: `${listing.trail.at(-1).name} · Coming soon · ${meta.brand}`, indexable: false };
   }
-  const known = meta.lookup(at);
+  const known = meta.lookup(at, content?.settings);
   if (known) return { ...known, indexable: true };
   const brand = meta.brand;
   if (/^\/updates\/[^/]+$/.test(at)) {

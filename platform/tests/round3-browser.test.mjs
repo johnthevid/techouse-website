@@ -587,6 +587,9 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   await page.locator('[data-customizer-section="solar-rate"]').click();
   await page.locator('input[name="electricityRate"]').fill('15.551');
   await page.locator('input[name="electricityRateNote"]').fill('Meralco, November 2026');
+  // Refer & Earn commission sits in the same section; 3% is the default.
+  assert.equal(await page.locator('input[name="referralCommission"]').inputValue(), '3');
+  await page.locator('input[name="referralCommission"]').fill('2.5');
   if (process.env.TECHOUSE_SHOT)
     await page.locator('#customizer-solar-rate').screenshot({ path: process.env.TECHOUSE_SHOT });
   await page.locator('button[type="submit"]:not([value])').click();
@@ -598,6 +601,7 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
     {
       electricityRate: 15.551,
       electricityRateNote: 'Meralco, November 2026',
+      referralCommission: 2.5,
       // Division pages: Real estate development starts closed (client decision, 24 Nov 2026).
       closedDivisions: ['development'],
     },
