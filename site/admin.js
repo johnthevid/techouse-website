@@ -16,21 +16,23 @@
     if (tab) selectSecurityTab(tab);
   });
   securityTabList.addEventListener('keydown', (event) => {
-    const index = securityTabs.indexOf(event.target);
+    const visibleTabs = securityTabs.filter((t) => !t.hidden);
+    const index = visibleTabs.indexOf(event.target);
     const offset = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
     if (index === -1 || (!offset && event.key !== 'Home' && event.key !== 'End')) return;
     event.preventDefault();
-    const last = securityTabs.length - 1;
+    const last = visibleTabs.length - 1;
     const next =
       event.key === 'Home'
         ? 0
         : event.key === 'End'
           ? last
           : (index + offset + last + 1) % (last + 1);
-    selectSecurityTab(securityTabs[next]);
-    securityTabs[next].focus();
+    selectSecurityTab(visibleTabs[next]);
+    visibleTabs[next].focus();
   });
   let csrf = '';
+  let currentRole = 'staff';
   const notice = (s) => ($('#notice').textContent = s);
   async function api(path, options = {}) {
     const response = await fetch('/api/' + path, {
@@ -462,6 +464,154 @@
       notice(e.message);
     }
   };
+  const accountsTab = $('#security-tab-accounts');
+  const registerForm = $('#register-account-form');
+  const inviteLinkBox = $('#invite-link-box');
+  const inviteLinkUrl = $('#invite-link-url');
+  const accountsResult = $('#accounts-result');
+  const teamAccountsList = $('#team-accounts-list');
+  const pendingInvitesSection = $('#pending-invites-section');
+  const pendingInvitesList = $('#pending-invites-list');
+
+  const escapeHtml = (s) =>
+    String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function renderTeamAccounts(data) {
+    teamAccountsList.innerHTML = '';
+    for (const acc of data.accounts || []) {
+      const row = document.createElement('div');
+      row.className = 'team-account-row';
+      const roleLabel = acc.role === 'system_admin' ? 'System admin' : 'Office staff';
+      row.innerHTML = `<div class="team-account-meta"><div class="team-account-identity"><strong>${escapeHtml(acc.name)}</strong><span class="team-account-email">${escapeHtml(acc.email)}${acc.isSelf ? ' (you)' : ''}</span></div><span class="team-role-badge">${roleLabel} · ${acc.mfaEnrolled ? 'MFA active' : 'MFA pending'}</span></div><div class="team-account-actions"><form class="team-rename-form"><input type="text" name="name" maxlength="40" required value="${escapeHtml(acc.name)}" aria-label="Display name for ${escapeHtml(acc.email)}" /><button class="button outline small" type="submit">Save name</button></form>${acc.isSelf ? '' : '<button class="button outline small account-sensitive-action" type="button" data-open-remove>Remove account</button>'}</div>`;
+
+      const renameForm = row.querySelector('.team-rename-form');
+      renameForm.onsubmit = async (event) => {
+        event.preventDefault();
+        busy(renameForm, true);
+        accountsResult.textContent = '';
+        try {
+          await api('admin/accounts/profile', {
+            method: 'PATCH',
+            body: JSON.stringify({ email: acc.email, name: renameForm.elements.name.value }),
+          });
+          accountsResult.textContent = `Display name updated for ${acc.email}.`;
+          await loadTeamAccounts();
+        } catch (error) {
+          accountsResult.textContent = error.message;
+        } finally {
+          busy(renameForm, false);
+        }
+      };
+
+      const removeBtn = row.querySelector('[data-open-remove]');
+      if (removeBtn) {
+        removeBtn.onclick = () => {
+          if (row.querySelector('.team-remove-confirm')) return;
+          const confirmForm = document.createElement('form');
+          confirmForm.className = 'team-remove-confirm';
+          confirmForm.innerHTML = `<input type="password" name="password" autocomplete="current-password" placeholder="Your current password" required /><button class="button small account-sensitive-action" type="submit">Confirm remove</button><button class="button outline small" type="button" data-cancel-remove>Cancel</button>`;
+          confirmForm.querySelector('[data-cancel-remove]').onclick = () => confirmForm.remove();
+          confirmForm.onsubmit = async (event) => {
+            event.preventDefault();
+            busy(confirmForm, true);
+            accountsResult.textContent = '';
+            try {
+              await api('admin/accounts', {
+                method: 'DELETE',
+                body: JSON.stringify({
+                  email: acc.email,
+                  password: confirmForm.elements.password.value,
+                }),
+              });
+              accountsResult.textContent = `Removed account ${acc.email}.`;
+              await loadTeamAccounts();
+            } catch (error) {
+              accountsResult.textContent = error.message;
+              busy(confirmForm, false);
+            }
+          };
+          row.appendChild(confirmForm);
+          confirmForm.elements.password.focus();
+        };
+      }
+      teamAccountsList.appendChild(row);
+    }
+
+    const invites = data.invitations || [];
+    pendingInvitesSection.hidden = !invites.length;
+    pendingInvitesList.innerHTML = '';
+    for (const inv of invites) {
+      const row = document.createElement('div');
+      row.className = 'team-account-row';
+      const roleLabel = inv.role === 'system_admin' ? 'System admin' : 'Office staff';
+      const expiresText = new Date(inv.expires).toLocaleString();
+      row.innerHTML = `<div class="team-account-meta"><div class="team-account-identity"><strong>${escapeHtml(inv.name)}</strong><span class="team-account-email">${escapeHtml(inv.email)}</span></div><span class="team-role-badge">${roleLabel} · Expires ${escapeHtml(expiresText)}</span></div><div class="team-account-actions"><button class="button outline small account-sensitive-action" type="button">Revoke link</button></div>`;
+      row.querySelector('button').onclick = async (event) => {
+        const btn = event.currentTarget;
+        btn.disabled = true;
+        try {
+          await api('admin/accounts/invite', {
+            method: 'DELETE',
+            body: JSON.stringify({ email: inv.email }),
+          });
+          accountsResult.textContent = `Revoked setup link for ${inv.email}.`;
+          await loadTeamAccounts();
+        } catch (error) {
+          accountsResult.textContent = error.message;
+          btn.disabled = false;
+        }
+      };
+      pendingInvitesList.appendChild(row);
+    }
+  }
+
+  async function loadTeamAccounts() {
+    if (currentRole !== 'system_admin') {
+      accountsTab.hidden = true;
+      return;
+    }
+    accountsTab.hidden = false;
+    try {
+      const data = await api('admin/accounts');
+      renderTeamAccounts(data);
+    } catch (error) {
+      accountsResult.textContent = error.message;
+    }
+  }
+
+  registerForm.onsubmit = async (event) => {
+    event.preventDefault();
+    busy(registerForm, true);
+    accountsResult.textContent = '';
+    try {
+      const values = Object.fromEntries(new FormData(registerForm));
+      const created = await api('admin/accounts/invite', {
+        method: 'POST',
+        body: JSON.stringify(values),
+      });
+      inviteLinkUrl.value = created.setupUrl;
+      inviteLinkBox.hidden = false;
+      registerForm.elements.email.value = '';
+      registerForm.elements.password.value = '';
+      accountsResult.textContent = `Created setup link for ${created.name} (${created.email}).`;
+      await loadTeamAccounts();
+    } catch (error) {
+      accountsResult.textContent = error.message;
+    } finally {
+      busy(registerForm, false);
+    }
+  };
+
+  $('#copy-invite-link').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(inviteLinkUrl.value);
+      accountsResult.textContent = 'Setup link copied to clipboard.';
+    } catch {
+      inviteLinkUrl.select();
+      accountsResult.textContent = 'Select and copy the setup link above.';
+    }
+  };
+
   async function load() {
     if (location.hash !== '#security') {
       location.replace('/office.html#/office');
@@ -470,7 +620,13 @@
     $('#auth').hidden = true;
     $('#logout').hidden = false;
     $('#account-security').hidden = false;
+    try {
+      const s = await api('auth/session');
+      csrf = s.csrf;
+      currentRole = s.role || 'staff';
+    } catch {}
     void loadInquiryVerification();
+    void loadTeamAccounts();
     loadMail().catch(() => {
       $('#mail-result').textContent = 'Email settings could not load.';
       showProviderStatus();
@@ -493,6 +649,8 @@
         const result = await api(path, { method: 'POST', body: JSON.stringify(values) });
         form.reset();
         csrf = '';
+        currentRole = 'staff';
+        accountsTab.hidden = true;
         authStage('login');
         $('#account-security').hidden = true;
         $('#logout').hidden = true;
@@ -519,6 +677,7 @@
     api('auth/session')
       .then(async (s) => {
         csrf = s.csrf;
+        currentRole = s.role || 'staff';
         await load();
       })
       .catch(() => {});

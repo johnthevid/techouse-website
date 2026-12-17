@@ -864,3 +864,99 @@ html[data-office-theme='dark'] #account-security .account-sensitive-action:hover
     margin-inline-start: auto;
   }
 }
+.invite-link-box {
+  padding: 14px;
+  border: 1px solid var(--line);
+  background: var(--security-hover);
+  display: grid;
+  gap: 8px;
+}
+.invite-link-box p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+.invite-link-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.invite-link-row input {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+}
+.team-accounts-section {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.team-accounts-section h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.team-accounts-list {
+  display: grid;
+  gap: 10px;
+}
+.team-account-row {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  background: var(--security-surface);
+}
+.team-account-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.team-account-identity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+}
+.team-account-email {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.team-role-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--security-hover);
+}
+.team-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.team-rename-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.team-rename-form input {
+  width: 170px;
+  max-width: 100%;
+}
+.team-remove-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.team-remove-confirm input {
+  flex: 1;
+  min-width: 180px;
+}
