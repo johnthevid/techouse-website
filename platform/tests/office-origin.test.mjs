@@ -27,7 +27,9 @@ test('the staff origin isolates sign-in and office APIs from the public site', a
   assert.equal((await fetch(office, '/')).headers.get('Location'), office + '/admin');
   assert.equal((await fetch(office, '/office.html')).headers.get('Location'), office + '/admin');
   const signIn = await fetch(office, '/admin');
-  assert.match(await signIn.text(), /href="https:\/\/techouseph.com\/">Back to website/);
+  const signInHtml = await signIn.text();
+  assert.match(signInHtml, /href="https:\/\/techouseph.com\/">Back to website/);
+  assert.match(signInHtml, /rel="icon" href="\/assets\/techouse-construction-favicon\.svg"/);
   assert.match(signIn.headers.get('X-Robots-Tag'), /noindex/);
 
   const post = (origin, body, cookie) => ({
