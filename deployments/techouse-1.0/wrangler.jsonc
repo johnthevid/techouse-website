@@ -25,6 +25,12 @@
       "migrations_dir": "../../platform/migrations"
     }
   ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "techouse-media"
+    }
+  ],
   "vars": {
     "APP_ORIGIN": "https://techouseph.com",
     "OFFICE_ORIGIN": "https://office.techouseph.com",

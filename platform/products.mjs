@@ -31,6 +31,7 @@ export function validateProducts(input, { text, image, fail }) {
       pdf &&
       !(
         (/^assets\/[^\0-\x1f<>"\\]+\.pdf$/i.test(pdf) && !pdf.includes('..')) ||
+        /^\/media\/[a-f0-9]{64}\.pdf$/.test(pdf) ||
         /^https:\/\/[^\s<>"]+$/.test(pdf)
       )
     )

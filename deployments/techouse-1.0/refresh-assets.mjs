@@ -8,7 +8,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const site = resolve(root, 'site');
 await writeBuildInfo();
 const codeVersions = {};
-for (const name of ['index.html', 'admin.html']) {
+for (const name of ['index.html', 'office.html', 'admin.html']) {
   const file = resolve(site, name);
   const source = await readFile(file, 'utf8');
   const pattern = /((?:src|href)=")(\/?[\w/-]+\.(?:js|css))(?:\?v=[^"]*)?(\")/g;
@@ -51,7 +51,7 @@ async function writeBuildInfo() {
   const branch = git('rev-parse', '--abbrev-ref', 'HEAD') || 'unknown';
   const { version } = JSON.parse(await readFile(resolve(root, 'platform/package.json'), 'utf8'));
   const hash = createHash('sha256').update(branch);
-  for (const name of ['index.html', 'admin.html']) {
+  for (const name of ['index.html', 'office.html', 'admin.html']) {
     const source = await readFile(resolve(site, name), 'utf8');
     for (const [, asset] of source.matchAll(/(?:src|href)="\/?([\w/-]+\.(?:js|css))/g)) {
       if (asset === 'build-info.js') continue;

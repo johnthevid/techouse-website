@@ -2,8 +2,6 @@ import { Buffer } from 'node:buffer';
 /** Cloudflare Worker: all publishing requires password + TOTP, an opaque session and CSRF.
  * Never place encryption keys, passwords, or MFA secrets in public assets or browser storage.
  */
-import { scrypt } from 'node:crypto';
-import { validateProducts } from './products.mjs';
 import { calendarView } from './calendar-view.mjs';
 import { isPageLike, isPublicPath, pageHtml, robotsTxt, sitemapXml } from './public-pages.mjs';
 import { insightsRoute, pruneInsights } from './insights.mjs';
@@ -14,643 +12,59 @@ import {
   inquiryEmailRoute,
   inquiryEmailSettings,
 } from './inquiry-email.mjs';
-const encoder = new TextEncoder();
-const json = (body, status = 200, headers = {}) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers },
-  });
-const fail = (status, message) => {
-  throw Object.assign(new Error(message), { status });
+import {
+  UNLOCK_SECONDS,
+  audit,
+  authenticatorChallenge,
+  base32,
+  body,
+  cookie,
+  csrf,
+  equal,
+  fail,
+  hash,
+  issue,
+  json,
+  origin,
+  passwordHash,
+  query,
+  random,
+  rate,
+  seal,
+  session,
+  totp,
+  unlockSignature,
+  unlocked,
+  verifyPassword,
+} from './auth.mjs';
+import {
+  MEDIA_LIMIT,
+  pruneMedia,
+  serveMedia,
+  storeMedia,
+  uploadMediaRoute,
+} from './media.mjs';
+import {
+  SENSITIVE_SETTINGS,
+  bookingUrl,
+  getContent,
+  saveContent,
+  sensitiveChanged,
+  validateContent,
+} from './cms-store.mjs';
+
+export {
+  MEDIA_LIMIT,
+  SENSITIVE_SETTINGS,
+  base32,
+  bookingUrl,
+  equal,
+  passwordHash,
+  sensitiveChanged,
+  storeMedia,
+  totp,
+  validateContent,
 };
-const hex = (bytes) =>
-  Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
-const unhex = (value) => Uint8Array.from(value.match(/../g) || [], (x) => parseInt(x, 16));
-const random = (length = 32) => hex(crypto.getRandomValues(new Uint8Array(length)));
-const hash = async (value) => hex(await crypto.subtle.digest('SHA-256', encoder.encode(value)));
-export function equal(a, b) {
-  const x = encoder.encode(String(a)),
-    y = encoder.encode(String(b));
-  let mismatch = x.length ^ y.length;
-  for (let i = 0; i < Math.max(x.length, y.length); i++) mismatch |= (x[i] || 0) ^ (y[i] || 0);
-  return mismatch === 0;
-}
-export async function passwordHash(password, salt = random(16)) {
-  const derived = await new Promise((resolve, reject) =>
-    scrypt(
-      password,
-      unhex(salt),
-      32,
-      { N: 16384, r: 8, p: 5, maxmem: 32 * 1024 * 1024 },
-      (error, key) => (error ? reject(error) : resolve(key)),
-    ),
-  );
-  return `scrypt$16384$8$5$${salt}$${hex(derived)}`;
-}
-async function verifyPassword(password, stored) {
-  const parts = stored.split('$');
-  return (
-    parts.length === 6 &&
-    parts.slice(0, 4).join('$') === 'scrypt$16384$8$5' &&
-    equal(await passwordHash(password, parts[4]), stored)
-  );
-}
-const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-export function base32(bytes) {
-  let bits = '';
-  for (const b of bytes) bits += b.toString(2).padStart(8, '0');
-  return bits
-    .match(/.{1,5}/g)
-    .map((v) => alphabet[parseInt(v.padEnd(5, '0'), 2)])
-    .join('');
-}
-function decode32(secret) {
-  const bits = [...secret].map((v) => alphabet.indexOf(v).toString(2).padStart(5, '0')).join('');
-  return Uint8Array.from((bits.match(/.{8}/g) || []).map((v) => parseInt(v, 2)));
-}
-export async function totp(secret, step) {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    decode32(secret),
-    { name: 'HMAC', hash: 'SHA-1' },
-    false,
-    ['sign'],
-  );
-  const counter = new Uint8Array(8);
-  new DataView(counter.buffer).setBigUint64(0, BigInt(step));
-  const bytes = new Uint8Array(await crypto.subtle.sign('HMAC', key, counter));
-  const offset = bytes.at(-1) & 15;
-  return String((new DataView(bytes.buffer).getUint32(offset) & 0x7fffffff) % 1000000).padStart(
-    6,
-    '0',
-  );
-}
-async function seal(text, env, decrypt = false) {
-  const key = await crypto.subtle.importKey('raw', unhex(env.AUTH_KEY), 'AES-GCM', false, [
-    'encrypt',
-    'decrypt',
-  ]);
-  if (decrypt) {
-    const [iv, payload] = text.split('.');
-    return new TextDecoder().decode(
-      await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unhex(iv) }, key, unhex(payload)),
-    );
-  }
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  return `${hex(iv)}.${hex(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoder.encode(text)))}`;
-}
-const query = (env, sql, ...args) => env.DB.prepare(sql).bind(...args);
-async function audit(env, actor, action) {
-  await query(
-    env,
-    'INSERT INTO audit(time,actor,action) VALUES(?,?,?)',
-    Date.now(),
-    actor,
-    action,
-  ).run();
-}
-async function rate(env, id, max, seconds = 900) {
-  const now = Date.now();
-  const record = await query(
-    env,
-    `INSERT INTO limits(id,count,expires) VALUES(?,1,?) ON CONFLICT(id) DO UPDATE SET count=CASE WHEN expires<? THEN 1 ELSE count+1 END, expires=CASE WHEN expires<? THEN excluded.expires ELSE expires END RETURNING count`,
-    await hash(id),
-    now + seconds * 1000,
-    now,
-    now,
-  ).first();
-  if (record.count > max) fail(429, 'Too many attempts. Please try again later.');
-}
-async function body(request, limit = 5_000_000) {
-  const mediaType = request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
-  if (mediaType !== 'application/json') fail(415, 'Send JSON.');
-  const reader = request.body?.getReader();
-  let size = 0,
-    chunks = [];
-  if (reader)
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.length;
-      if (size > limit) {
-        await reader.cancel();
-        fail(413, `Request too large. The limit is ${limit / 1_000_000} MB.`);
-      }
-      chunks.push(value);
-    }
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const c of chunks) {
-    bytes.set(c, offset);
-    offset += c.length;
-  }
-  let value;
-  try {
-    value = JSON.parse(new TextDecoder().decode(bytes));
-  } catch {
-    fail(400, 'Invalid JSON.');
-  }
-  if (!value || typeof value !== 'object' || Array.isArray(value)) fail(400, 'Send a JSON object.');
-  return value;
-}
-function cookie(env, token, maxAge) {
-  return `${env.COOKIE_SECURE === 'false' ? 'techouse_session' : '__Host-techouse_session'}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${env.COOKIE_SECURE === 'false' ? '' : '; Secure'}`;
-}
-async function session(request, env, kind) {
-  const name = env.COOKIE_SECURE === 'false' ? 'techouse_session' : '__Host-techouse_session';
-  const token = request.headers
-    .get('cookie')
-    ?.split(';')
-    .map((s) => s.trim())
-    .find((s) => s.startsWith(name + '='))
-    ?.slice(name.length + 1);
-  if (!token || !/^[a-f0-9]{64}$/.test(token)) fail(401, 'Please sign in.');
-  const record = await query(
-    env,
-    'SELECT * FROM sessions WHERE id=? AND expires>?',
-    await hash(token),
-    Date.now(),
-  ).first();
-  if (!record || (kind && record.kind !== kind)) fail(401, 'Please complete sign-in.');
-  return record;
-}
-async function issue(env, email, kind, secret = null, expectedMfa = null) {
-  const token = random(),
-    csrf = random();
-  const age = kind === 'admin' ? 3600 : 300;
-  const inserted = await query(
-    env,
-    `INSERT INTO sessions(id,email,kind,csrf,expires,secret,created)
-     SELECT ?,?,?,?,?,?,? WHERE ? IS NULL OR EXISTS (SELECT 1 FROM users WHERE email=? AND mfa=?)`,
-    await hash(token),
-    email,
-    kind,
-    csrf,
-    Date.now() + age * 1000,
-    secret,
-    Date.now(),
-    expectedMfa,
-    email,
-    expectedMfa,
-  ).run();
-  if (!inserted.meta.changes) fail(409, 'The authenticator changed. Sign in again.');
-  return { token, csrf, age };
-}
-async function authenticatorChallenge(env, email, stage, extra = {}) {
-  const secret = stage === 'enroll' ? base32(crypto.getRandomValues(new Uint8Array(20))) : null;
-  const s = await issue(env, email, stage, secret ? await seal(secret, env) : null);
-  return json(
-    {
-      ...extra,
-      stage,
-      csrf: s.csrf,
-      ...(secret
-        ? {
-            secret,
-            uri: `otpauth://totp/Techouse:${encodeURIComponent(email)}?secret=${secret}&issuer=Techouse&algorithm=SHA1&digits=6&period=30`,
-          }
-        : {}),
-    },
-    200,
-    { 'Set-Cookie': cookie(env, s.token, s.age) },
-  );
-}
-// Company settings that change how customers reach Techouse (contact details, booking page and map
-// keys) stay locked until staff re-enter their password. The unlock is a short-lived token signed
-// with AUTH_KEY and bound to the session, so it needs no database change and ends at sign-out.
-export const SENSITIVE_SETTINGS = ['contact', 'bookingUrl', 'googleMapsKey', 'geoapifyKey', 'esriKey'];
-const UNLOCK_SECONDS = 600;
-async function unlockSignature(env, sessionId, expires) {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    unhex(env.AUTH_KEY),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
-  return hex(await crypto.subtle.sign('HMAC', key, encoder.encode(`unlock.${sessionId}.${expires}`)));
-}
-async function unlocked(request, env, record) {
-  const [expires, signature] = String(request.headers.get('x-settings-unlock') || '').split('.');
-  if (!/^\d+$/.test(expires || '') || Number(expires) < Date.now() || !signature) return false;
-  return equal(signature, await unlockSignature(env, record.id, expires));
-}
-export function sensitiveChanged(before = {}, after = {}) {
-  return SENSITIVE_SETTINGS.filter(
-    (key) => JSON.stringify(before?.[key] ?? null) !== JSON.stringify(after?.[key] ?? null),
-  );
-}
-function origin(request, expected) {
-  if (request.headers.get('origin') !== expected) fail(403, 'Request origin rejected.');
-}
-function csrf(request, record) {
-  if (!equal(request.headers.get('x-csrf-token') || '', record.csrf))
-    fail(403, 'Reload the page and try again.');
-}
-const selectors = [
-  '.landing-kicker',
-  '#landing-title',
-  '#company-title',
-  '.company-story p:nth-of-type(1)',
-  '.company-story-close',
-  '.page-hero h1',
-  '.page-hero p',
-  '.content-columns h2',
-  '.content-columns > div:first-child p:nth-of-type(1)',
-  '.content-columns > div:first-child p:nth-of-type(2)',
-];
-const divisions = ['solar', 'construction', 'prefabrication', 'development', 'elevators'];
-for (const id of divisions)
-  for (const sel of ['h2', '.banner-division-label'])
-    selectors.push(`[data-banner="${id}"] ${sel}`);
-// Project categories per division; keep in step with site/portfolio.js (divisions).
-const projectDivisions = {
-  solar: ['residential', 'commercial', 'industrial'],
-  construction: ['residential', 'commercial', 'industrial'],
-  prefabrication: ['housing', 'institutional', 'commercial'],
-  development: ['residential', 'commercial', 'mixed-use'],
-  elevators: ['installation', 'maintenance', 'modernisation'],
-};
-// Retired homepage fields are accepted only to clean older saved drafts on their next save.
-const retiredSelectors = new Set([
-  '.company-intro p:nth-of-type(1)',
-  '.company-intro p:nth-of-type(2)',
-  '.landing-invitation .intro-step:first-child',
-  '.landing-invitation .intro-step:last-child',
-  // The About page's second panel was replaced by the People / Office tabs.
-  '.scope-panel .scope-label',
-  '.scope-panel p:nth-of-type(1)',
-  '.scope-panel p:nth-of-type(2)',
-  ...divisions.flatMap((id) =>
-    ['.banner-hook', '.banner-description'].map((sel) => `[data-banner="${id}"] ${sel}`),
-  ),
-]);
-const elevatorPhotos = [
-  ...['passenger', 'home', 'bed', 'cargo', 'panoramic', 'escalator', 'walkway'].map(
-    (id) => 'elevator-' + id,
-  ),
-  // Brand logos staff upload for the Elevators page (supplied by the manufacturers).
-  ...['hitachi', 'epss', 'mitsubishi'].map((id) => 'brand-' + id),
-];
-export function bookingUrl(value) {
-  if (typeof value !== 'string' || value.length > 300) return '';
-  let url;
-  try {
-    url = new URL(value.trim());
-  } catch {
-    return '';
-  }
-  if (url.protocol !== 'https:' || url.username || url.password || url.port) return '';
-  const calCom = ['cal.com', 'app.cal.com'].includes(url.hostname) && /^\/[\w.-]+(\/[\w.-]+)?\/?$/.test(url.pathname);
-  const google =
-    url.hostname === 'calendar.google.com' && /^\/calendar\/(u\/\d\/)?appointments\/schedules\/[\w-]+\/?$/.test(url.pathname);
-  if (!calCom && !google) return '';
-  url.hash = '';
-  return url.href;
-}
-function text(value, limit = 5000) {
-  if (typeof value !== 'string' || value.length > limit) fail(400, 'Invalid or oversized text.');
-  return value;
-}
-// Uploaded photos are kept one per row in the media table (see storeMedia), not inside the
-// shared content record, so their total size no longer counts against that record's row limit.
-// One photo still has to fit in one D1 row: about 1 MB once resized, which the browser ensures.
-export const MEDIA_LIMIT = 1_400_000; // base64 characters, about 1 MB of image data
-const dataImage = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
-const mediaRef = /^\/media\/[a-f0-9]{64}\.(jpg|png|webp)$/;
-const megabytes = (characters) => ((characters * 3) / 4 / 1_000_000).toFixed(1);
-function image(value) {
-  if (typeof value !== 'string') fail(400, 'Use a local asset or JPEG, PNG or WebP image.');
-  if (value.startsWith('data:') && value.length > MEDIA_LIMIT)
-    fail(
-      413,
-      `This photo is ${megabytes(value.length)} MB after resizing; the limit is ${megabytes(MEDIA_LIMIT)} MB per photo. Try a smaller photo.`,
-    );
-  text(value, MEDIA_LIMIT);
-  if (!value || (/^assets\/[a-zA-Z0-9_./ -]+$/.test(value) && !value.includes('..'))) return value;
-  if (mediaRef.test(value) || dataImage.test(value)) return value;
-  fail(400, 'Use a local asset or JPEG, PNG or WebP image.');
-}
-const MEDIA_TABLE =
-  'CREATE TABLE IF NOT EXISTS media(id TEXT PRIMARY KEY, type TEXT NOT NULL, data TEXT NOT NULL, created_at INTEGER NOT NULL)';
-const mediaExtensions = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
-/** Moves every uploaded (data URL) photo in validated content into the media table and puts a
- * /media/<sha256>.<ext> address in its place. Identical photos share one row. */
-export async function storeMedia(env, content) {
-  const found = new Map();
-  const visit = (value) => {
-    if (Array.isArray(value)) return value.map(visit);
-    if (value && typeof value === 'object')
-      return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, visit(v)]));
-    if (typeof value === 'string' && dataImage.test(value)) {
-      if (!found.has(value)) found.set(value, null);
-      return { media: value };
-    }
-    return value;
-  };
-  const marked = visit(content);
-  if (!found.size) return content;
-  await query(env, MEDIA_TABLE).run();
-  const now = Date.now();
-  for (const value of found.keys()) {
-    const type = value.slice(5, value.indexOf(';'));
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
-    const id = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
-    await query(
-      env,
-      'INSERT INTO media(id,type,data,created_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET created_at=excluded.created_at',
-      id,
-      type,
-      value.slice(value.indexOf(',') + 1),
-      now,
-    ).run();
-    found.set(value, `/media/${id}.${mediaExtensions[type]}`);
-  }
-  const restore = (value) => {
-    if (Array.isArray(value)) return value.map(restore);
-    if (value && typeof value === 'object') {
-      if (Object.keys(value).length === 1 && typeof value.media === 'string' && found.has(value.media))
-        return found.get(value.media);
-      return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, restore(v)]));
-    }
-    return value;
-  };
-  return restore(marked);
-}
-/** Removes photos no saved content uses any more. A day's grace keeps cached pages working. */
-async function pruneMedia(env, body, now = Date.now()) {
-  const used = [...new Set([...body.matchAll(/\/media\/([a-f0-9]{64})\./g)].map((m) => m[1]))];
-  try {
-    await query(
-      env,
-      'DELETE FROM media WHERE created_at<? AND id NOT IN (SELECT value FROM json_each(?))',
-      now - 86400000,
-      JSON.stringify(used),
-    ).run();
-  } catch (error) {
-    if (!/no such table/i.test(String(error?.message))) throw error;
-  }
-}
-async function serveMedia(env, path, method) {
-  const match = path.match(/^\/media\/([a-f0-9]{64})\.(jpg|png|webp)$/);
-  let row = null;
-  if (match)
-    try {
-      row = await query(env, 'SELECT type,data FROM media WHERE id=?', match[1]).first();
-    } catch (error) {
-      if (!/no such table/i.test(String(error?.message))) throw error;
-    }
-  if (!row) return new Response('Not found.', { status: 404, headers: { 'Cache-Control': 'no-store' } });
-  const binary = atob(row.data);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return new Response(method === 'HEAD' ? null : bytes, {
-    headers: {
-      'Content-Type': row.type,
-      'Content-Length': String(bytes.length),
-      'Cache-Control': 'public, max-age=31536000, immutable',
-    },
-  });
-}
-// A stored timestamp from the editor: a short parseable date, not more than a day ahead.
-const validStamp = (v) =>
-  typeof v === 'string' &&
-  v.length <= 40 &&
-  !Number.isNaN(Date.parse(v)) &&
-  Date.parse(v) <= Date.now() + 864e5;
-export function validateContent(input) {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) fail(400, 'Invalid content.');
-  const content = {
-    text: {},
-    images: {},
-    projects: [],
-    posts: [],
-    portfolioVersion: 2,
-  };
-  for (const field of ['text', 'images'])
-    if (
-      input[field] !== undefined &&
-      (!input[field] || typeof input[field] !== 'object' || Array.isArray(input[field]))
-    )
-      fail(400, 'Invalid content fields.');
-  for (const [key, value] of Object.entries(input.text || {})) {
-    if (retiredSelectors.has(key)) {
-      text(value);
-      continue;
-    }
-    if (!selectors.includes(key)) fail(400, 'Unknown text field.');
-    content.text[key] = text(value);
-  }
-  for (const [key, value] of Object.entries(input.images || {})) {
-    // Division banners, plus one photo per elevator type on the Elevators page.
-    if (!divisions.includes(key) && !elevatorPhotos.includes(key)) fail(400, 'Unknown banner.');
-    content.images[key] = image(value);
-  }
-  // Solar Calculator settings: the default electricity rate staff update from Meralco's advisory.
-  if (input.settings !== undefined) {
-    const settings = input.settings;
-    if (!settings || typeof settings !== 'object' || Array.isArray(settings))
-      fail(400, 'Invalid settings.');
-    for (const key of Object.keys(settings))
-      if (
-        !['electricityRate', 'electricityRateNote', 'referralCommission', 'googleMapsKey', 'geoapifyKey', 'esriKey', 'bookingUrl', 'closedDivisions', 'contact', 'introSeconds'].includes(
-          key,
-        )
-      )
-        fail(400, 'Unknown setting.');
-    content.settings = {};
-    if (settings.electricityRate !== undefined) {
-      const rate = settings.electricityRate;
-      if (typeof rate !== 'number' || !Number.isFinite(rate) || rate < 1 || rate > 100)
-        fail(400, 'Electricity rate must be between 1 and 100 PHP per kWh.');
-      content.settings.electricityRate = Math.round(rate * 10000) / 10000;
-    }
-    // Refer & Earn commission in percent, shown on the partner page, banners and payout estimator.
-    if (settings.referralCommission !== undefined) {
-      const percent = settings.referralCommission;
-      if (typeof percent !== 'number' || !Number.isFinite(percent) || percent < 0.1 || percent > 20)
-        fail(400, 'Referral commission must be between 0.1% and 20%.');
-      content.settings.referralCommission = Math.round(percent * 100) / 100;
-    }
-    // Homepage opening length in seconds, in half-second steps.
-    if (settings.introSeconds !== undefined) {
-      const seconds = settings.introSeconds;
-      if (
-        typeof seconds !== 'number' ||
-        !Number.isFinite(seconds) ||
-        seconds < 1 ||
-        seconds > 5 ||
-        Math.round(seconds * 2) !== seconds * 2
-      )
-        fail(400, 'Opening animation duration must be 1 to 5 seconds, in half-second steps.');
-      content.settings.introSeconds = seconds;
-    }
-    if (settings.electricityRateNote !== undefined)
-      content.settings.electricityRateNote = text(settings.electricityRateNote, 120);
-    // Browser key for the solar inquiry's property map. It is public by design; restrict it to the
-    // site's addresses in Google Cloud. Only the key format is accepted here.
-    if (settings.googleMapsKey !== undefined) {
-      if (
-        typeof settings.googleMapsKey !== 'string' ||
-        !/^AIza[0-9A-Za-z_-]{35}$/.test(settings.googleMapsKey)
-      )
-        fail(400, 'Enter a Google Maps API key (it starts with AIza).');
-      content.settings.googleMapsKey = settings.googleMapsKey;
-    }
-    if (settings.geoapifyKey !== undefined) {
-      if (
-        typeof settings.geoapifyKey !== 'string' ||
-        !/^[a-zA-Z0-9_-]{16,128}$/.test(settings.geoapifyKey)
-      )
-        fail(400, 'Enter a valid Geoapify API key.');
-      content.settings.geoapifyKey = settings.geoapifyKey;
-    }
-    // ArcGIS Location Platform key for Esri satellite imagery on the property pin map.
-    if (settings.esriKey !== undefined) {
-      if (typeof settings.esriKey !== 'string' || !/^[A-Za-z0-9._-]{20,512}$/.test(settings.esriKey))
-        fail(400, 'Enter a valid ArcGIS API key.');
-      content.settings.esriKey = settings.esriKey;
-    }
-    // Public booking page for site visits (Cal.com or a Google Calendar appointment schedule).
-    if (settings.bookingUrl !== undefined) {
-      const url = bookingUrl(settings.bookingUrl);
-      if (!url) fail(400, 'Enter a Cal.com or Google Calendar booking page link.');
-      content.settings.bookingUrl = url;
-    }
-    if (settings.contact !== undefined) {
-      const contact = settings.contact;
-      const socialDomains = { facebook: 'facebook.com', tiktok: 'tiktok.com', linkedin: 'linkedin.com' };
-      if (!contact || typeof contact !== 'object' || Array.isArray(contact) ||
-          Object.keys(contact).some((key) => !['email', 'phone', 'address', ...Object.keys(socialDomains)].includes(key)))
-        fail(400, 'Invalid public contact details.');
-      const email = text(contact.email, 254).trim();
-      const phone = text(contact.phone, 40).trim();
-      const address = text(contact.address, 300).trim();
-      if (!validMailAddress(email) || !/^[a-z0-9._+%-]+@[a-z0-9.-]+$/i.test(email))
-        fail(400, 'Enter a valid public email address.');
-      if (!/^\+[\d ()-]+$/.test(phone) || !/^\+[1-9]\d{6,14}$/.test(phone.replace(/[^+\d]/g, '')))
-        fail(400, 'Enter an international phone number starting with + and the country code.');
-      if (!address) fail(400, 'Enter the office address.');
-      content.settings.contact = { email, phone, address };
-      for (const [key, domain] of Object.entries(socialDomains)) {
-        const value = text(contact[key] ?? '', 500).trim();
-        if (value) {
-          let url;
-          try { url = new URL(value); } catch {}
-          if (!url || url.protocol !== 'https:' || url.username || url.password ||
-              !(url.hostname === domain || url.hostname.endsWith('.' + domain)))
-            fail(400, `Enter an HTTPS link on ${domain}.`);
-        }
-        content.settings.contact[key] = value;
-      }
-    }
-    // Division pages closed to visitors for now (the division itself stays listed).
-    if (settings.closedDivisions !== undefined) {
-      const closed = settings.closedDivisions;
-      if (
-        !Array.isArray(closed) ||
-        closed.some((id) => !divisions.includes(id)) ||
-        new Set(closed).size !== closed.length
-      )
-        fail(400, 'Unknown division in the closed pages list.');
-      content.settings.closedDivisions = closed;
-    }
-  }
-  for (const type of ['projects', 'posts']) {
-    if (!Array.isArray(input[type]) || input[type].length > 100) fail(400, 'Too many entries.');
-    const ids = new Set();
-    content[type] = input[type].map((p) => {
-      if (
-        !p ||
-        typeof p !== 'object' ||
-        Array.isArray(p) ||
-        typeof p.id !== 'string' ||
-        !/^[a-zA-Z0-9_-]{1,100}$/.test(p.id) ||
-        ids.has(p.id)
-      )
-        fail(400, 'Each entry needs a unique valid ID.');
-      ids.add(p.id);
-      if (!['draft', 'published'].includes(p.status)) fail(400, 'Invalid publication status.');
-      const row = {
-        id: p.id,
-        title: text(p.title, 200),
-        status: p.status,
-        sample: Boolean(p.sample),
-        image: image(p.image || ''),
-        cover: image(
-          ['architecture.jpg', 'solar.jpg', 'construction.jpg', 'development.jpg'].includes(p.cover)
-            ? 'assets/' + p.cover
-            : p.cover || '',
-        ),
-        createdAt:
-          typeof p.createdAt === 'string' &&
-          p.createdAt.length <= 40 &&
-          !Number.isNaN(Date.parse(p.createdAt))
-            ? p.createdAt
-            : new Date().toISOString(),
-        // Keep each entry's own last-edit time, so saving one post does not re-date the rest.
-        updatedAt: validStamp(p.updatedAt) ? p.updatedAt : new Date().toISOString(),
-      };
-      for (const key of [
-        'location',
-        'capacity',
-        'system',
-        'projectCost',
-        'roi',
-        'annualMaintenance',
-        'roofType',
-        'engineeringChallenges',
-        'clientFeedback',
-        'previewAssumptions',
-        'description',
-        'summary',
-        'body',
-        'division',
-        'provider',
-        'source',
-        'photoSource',
-      ])
-        if (p[key] !== undefined) row[key] = text(p[key], key === 'body' ? 20000 : 5000);
-      for (const key of ['source', 'photoSource'])
-        if (row[key] && !/^https:\/\//.test(row[key])) fail(400, 'Reference links must use HTTPS.');
-      if (type === 'projects') {
-        // Each division has its own categories; older records have no division (solar).
-        const division = p.division === undefined ? 'solar' : p.division;
-        if (!Object.hasOwn(projectDivisions, division)) fail(400, 'Invalid division.');
-        if (!projectDivisions[division].includes(p.sector)) fail(400, 'Invalid sector.');
-        row.division = division;
-        row.sector = p.sector;
-        row.reference = Boolean(p.reference);
-        if (p.gallery !== undefined && !Array.isArray(p.gallery))
-          fail(400, 'Invalid project gallery.');
-        if (p.gallery?.length > 3) fail(400, 'Maximum three images per project.');
-        row.gallery = (p.gallery || []).map((g) => {
-          if (!g || typeof g !== 'object' || Array.isArray(g)) fail(400, 'Invalid project photo.');
-          return {
-            src: image(g.src),
-            caption: text(g.caption || ''),
-            source: /^https:\/\//.test(g.source || '') ? text(g.source) : '',
-          };
-        });
-      }
-      return row;
-    });
-  }
-  if (input.products !== undefined)
-    content.products = validateProducts(input.products, { text, image, fail });
-  return content;
-}
-async function getContent(env, published = false) {
-  const row = await query(env, 'SELECT * FROM content WHERE id=1').first();
-  const value = row
-    ? JSON.parse(row.body)
-    : { text: {}, images: {}, projects: [], posts: [], portfolioVersion: 2 };
-  if (published)
-    for (const type of ['posts', 'projects', 'products'])
-      if (Array.isArray(value[type]))
-        value[type] = value[type].filter((p) => p.status === 'published');
-  return { content: value, version: row?.version || 0 };
-}
 async function notifyAccount(env, context, email, subject, message) {
   const delivery = (async () => {
     const settings = await mailSettings(env, query);
@@ -1360,7 +774,8 @@ async function route(request, env, context) {
     } catch {
       return Response.redirect(new URL('/admin', url).href, 302);
     }
-    const asset = await env.ASSETS.fetch(new Request(new URL('/index.html', url), request));
+    let asset = await env.ASSETS.fetch(new Request(new URL('/office.html', url), request));
+    if (!asset.ok) asset = await env.ASSETS.fetch(new Request(new URL('/index.html', url), request));
     const html = (await asset.text()).replace(
       '<script src="icons.js',
       '<script src="/platform-mode.js"></script><script src="/api/admin/bootstrap.js"></script><script src="/secure-office.js" defer></script><script src="icons.js',
@@ -1371,6 +786,11 @@ async function route(request, env, context) {
         'Cache-Control': 'no-store',
       },
     });
+  }
+  if (path === '/api/admin/media') {
+    if (request.method === 'POST')
+      return uploadMediaRoute(request, env, { session, csrf, fail, json, audit });
+    fail(405, 'Method not allowed.');
   }
   if (path === '/api/auth/logout' && request.method === 'POST') {
     const s = await session(request, env);
@@ -1405,30 +825,40 @@ async function route(request, env, context) {
       // Room for three new photos alongside older content that still carries photos inline.
       const input = await body(request, 12_000_000);
       const value = await storeMedia(env, validateContent(input.content));
-      const stored = await query(env, 'SELECT body FROM content WHERE id=1').first();
-      const changed = sensitiveChanged(
-        stored ? JSON.parse(stored.body).settings : {},
-        value.settings,
-      );
+      const { content: current } = await getContent(env);
+      const changed = sensitiveChanged(current.settings || {}, value.settings);
       if (changed.length && !(await unlocked(request, env, s)))
         fail(403, 'Confirm your password to change company settings, then save again.');
-      // D1 stores the whole record in one row (about 2 MB at most); refuse before the database does.
-      // Photos live in the media table, so only text counts here.
-      const size = new TextEncoder().encode(JSON.stringify(value)).length;
-      if (size > 1_900_000)
-        fail(
-          413,
-          `The website text is too large to save (${(size / 1_000_000).toFixed(1)} MB; the limit is 1.9 MB). Shorten some descriptions or posts, then try again.`,
-        );
-      const result = await query(
-        env,
-        'UPDATE content SET body=?,version=version+1 WHERE id=1 AND version=?',
-        JSON.stringify(value),
-        Number(input.version),
-      ).run();
-      if (!result.meta.changes) fail(409, 'Content changed elsewhere. Reload before saving.');
-      await pruneMedia(env, JSON.stringify(value));
+      const serialized = await saveContent(env, value, input.version);
+      await pruneMedia(env, serialized);
       await audit(env, s.email, 'content_saved');
+      if (changed.length) await audit(env, s.email, 'settings_changed:' + changed.join(','));
+      return json(await getContent(env));
+    }
+    fail(405, 'Method not allowed.');
+  }
+  const cmsSectionMatch = path.match(/^\/api\/admin\/cms\/(projects|posts|products|settings|text|images)$/);
+  if (cmsSectionMatch) {
+    const s = await session(request, env, 'admin');
+    const section = cmsSectionMatch[1];
+    if (request.method === 'GET') {
+      const current = await getContent(env);
+      return json({ [section]: current.content[section], version: current.version });
+    }
+    if (request.method === 'PUT') {
+      csrf(request, s);
+      const input = await body(request, 12_000_000);
+      const current = await getContent(env);
+      const merged = { ...current.content, [section]: input[section] };
+      const value = await storeMedia(env, validateContent(merged));
+      const changed =
+        section === 'settings' ? sensitiveChanged(current.content.settings || {}, value.settings) : [];
+      if (changed.length && !(await unlocked(request, env, s)))
+        fail(403, 'Confirm your password to change company settings, then save again.');
+      const expectedVersion = input.version ?? current.version;
+      const serialized = await saveContent(env, value, expectedVersion);
+      await pruneMedia(env, serialized);
+      await audit(env, s.email, `cms_${section}_saved`);
       if (changed.length) await audit(env, s.email, 'settings_changed:' + changed.join(','));
       return json(await getContent(env));
     }
