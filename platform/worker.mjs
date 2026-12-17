@@ -218,7 +218,7 @@ async function authenticatorChallenge(env, email, stage, extra = {}) {
 // Company settings that change how customers reach Techouse (contact details, booking page and map
 // keys) stay locked until staff re-enter their password. The unlock is a short-lived token signed
 // with AUTH_KEY and bound to the session, so it needs no database change and ends at sign-out.
-export const SENSITIVE_SETTINGS = ['contact', 'bookingUrl', 'googleMapsKey', 'geoapifyKey'];
+export const SENSITIVE_SETTINGS = ['contact', 'bookingUrl', 'googleMapsKey', 'geoapifyKey', 'esriKey'];
 const UNLOCK_SECONDS = 600;
 async function unlockSignature(env, sessionId, expires) {
   const key = await crypto.subtle.importKey(
@@ -353,7 +353,7 @@ export function validateContent(input) {
       fail(400, 'Invalid settings.');
     for (const key of Object.keys(settings))
       if (
-        !['electricityRate', 'electricityRateNote', 'googleMapsKey', 'geoapifyKey', 'bookingUrl', 'closedDivisions', 'contact', 'introSeconds'].includes(
+        !['electricityRate', 'electricityRateNote', 'googleMapsKey', 'geoapifyKey', 'esriKey', 'bookingUrl', 'closedDivisions', 'contact', 'introSeconds'].includes(
           key,
         )
       )
@@ -397,6 +397,12 @@ export function validateContent(input) {
       )
         fail(400, 'Enter a valid Geoapify API key.');
       content.settings.geoapifyKey = settings.geoapifyKey;
+    }
+    // ArcGIS Location Platform key for Esri satellite imagery on the property pin map.
+    if (settings.esriKey !== undefined) {
+      if (typeof settings.esriKey !== 'string' || !/^[A-Za-z0-9._-]{20,512}$/.test(settings.esriKey))
+        fail(400, 'Enter a valid ArcGIS API key.');
+      content.settings.esriKey = settings.esriKey;
     }
     // Public booking page for site visits (Cal.com or a Google Calendar appointment schedule).
     if (settings.bookingUrl !== undefined) {
@@ -1398,7 +1404,7 @@ export default {
       'Content-Security-Policy',
       // Google Maps (solar inquiry property pin) needs its documented script, image, data and
       // worker sources; everything else stays on this origin.
-      `default-src 'self'; script-src ${scriptSources}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://maps.geoapify.com https://*.googleapis.com https://*.gstatic.com *.google.com *.googleusercontent.com; connect-src 'self' https://*.googleapis.com *.google.com https://*.gstatic.com data: blob:; worker-src blob:; frame-src 'self' *.google.com https://cal.com https://app.cal.com; object-src 'none'; base-uri ${publicPage ? "'self'" : "'none'"}; form-action 'self'; frame-ancestors 'self'`,
+      `default-src 'self'; script-src ${scriptSources}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://maps.geoapify.com https://static-map-tiles-api.arcgis.com https://*.googleapis.com https://*.gstatic.com *.google.com *.googleusercontent.com; connect-src 'self' https://*.googleapis.com *.google.com https://*.gstatic.com data: blob:; worker-src blob:; frame-src 'self' *.google.com https://cal.com https://app.cal.com; object-src 'none'; base-uri ${publicPage ? "'self'" : "'none'"}; form-action 'self'; frame-ancestors 'self'`,
     );
     if (env.COOKIE_SECURE !== 'false') headers.set('Strict-Transport-Security', 'max-age=31536000');
     if (

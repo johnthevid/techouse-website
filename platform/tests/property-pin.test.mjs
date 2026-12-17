@@ -290,9 +290,8 @@ test('property pin: pin on the map, outline the roof and send it with a solar in
   );
 
   // Move the pin on the map; the pin stays centred while the map moves.
+  // The map opens on satellite; the street map is one tap away and keeps the position.
   await page.locator('.pin-status [data-pin-map]').click();
-  await page.waitForSelector('.pin-sheet.is-street[open]');
-  await page.getByRole('button', { name: 'Satellite view' }).click();
   await page.waitForSelector('.pin-sheet[open] [data-fake-map="hybrid"]');
   await page.evaluate(() => window.__fakeMap.setCenter({ lat: 14.07321, lng: 120.63456 }));
   await page.getByRole('button', { name: 'Street view' }).click();
@@ -357,10 +356,53 @@ test('property pin: pin on the map, outline the roof and send it with a solar in
     /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=14\.07202/,
   );
   assert.equal(await page.locator('.ix-site img').count(), 1);
-  // Save the street-map key and verify the real Leaflet flow with fixture tiles.
+  // Without a Google key, an ArcGIS key gives Esri satellite on the Leaflet map, with a street switch.
+  const esriKey = 'AAPTxy8BH1VEsoebNVZXo8HurE' + 'b'.repeat(80);
+  const withEsri = await f.request('/api/admin/content');
+  delete withEsri.value.content.settings.googleMapsKey;
+  withEsri.value.content.settings.esriKey = esriKey;
+  assert.equal(
+    (
+      await f.request('/api/admin/content', 'PUT', {
+        content: withEsri.value.content,
+        version: withEsri.value.version,
+      })
+    ).status,
+    200,
+  );
+  const esriTiles = [];
+  await page.route('https://static-map-tiles-api.arcgis.com/**', (route) => {
+    const url = new URL(route.request().url());
+    assert.equal(url.searchParams.get('token'), esriKey);
+    esriTiles.push(url.pathname);
+    return route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>',
+    });
+  });
+  await page.goto(f.env.APP_ORIGIN + '/#/inquiry?division=solar&new=1');
+  await page.selectOption('#inquiry-division', 'solar');
+  await page.locator('[data-pin-map]').click();
+  await page.waitForSelector('.pin-sheet.is-esri[open]');
+  await page.waitForFunction(() => !document.querySelector('.pin-sheet [data-pin-confirm]').disabled);
+  assert.ok(esriTiles.some((path) => path.includes('/arcgis/imagery/static/tile/')));
+  assert.ok(esriTiles.some((path) => path.includes('/arcgis/imagery/labels/static/tile/')));
+  assert.match(await page.locator('.pin-sheet').textContent(), /Powered by Esri/);
+  await page.getByRole('button', { name: 'Street view' }).click();
+  await page.waitForSelector('.pin-sheet.is-street[open]');
+  await page.getByRole('button', { name: 'Satellite view' }).click();
+  await page.waitForSelector('.pin-sheet.is-esri[open]');
+  await page.waitForFunction(() => !document.querySelector('.pin-sheet [data-pin-confirm]').disabled);
+  await page.locator('.pin-sheet.is-esri [data-pin-confirm]').click();
+  await page.waitForSelector('.pin-sheet', { state: 'detached' });
+  assert.equal(await page.locator('[data-pin-outline]').count(), 0);
+  assert.equal(await page.locator('.is-soon').count(), 0);
+
+  // Save only the street-map key and verify the real Leaflet flow with fixture tiles.
   const street = await f.request('/api/admin/content');
   const geoapifyKey = 'a'.repeat(32);
   delete street.value.content.settings.googleMapsKey;
+  delete street.value.content.settings.esriKey;
   street.value.content.settings.geoapifyKey = geoapifyKey;
   assert.equal(
     (

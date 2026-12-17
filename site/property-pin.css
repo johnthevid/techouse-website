@@ -450,13 +450,16 @@
   margin-bottom: 0;
 }
 
-.pin-sheet.is-street .pin-map {
+.pin-sheet.is-street .pin-map,
+.pin-sheet.is-esri .pin-map {
   isolation: isolate;
 }
-.pin-sheet.is-street .leaflet-top {
+.pin-sheet.is-street .leaflet-top,
+.pin-sheet.is-esri .leaflet-top {
   top: 96px;
 }
-.pin-sheet.is-street .pin-centre {
+.pin-sheet.is-street .pin-centre,
+.pin-sheet.is-esri .pin-centre {
   top: calc(50% + 4px);
 }
 

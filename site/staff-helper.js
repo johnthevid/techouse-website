@@ -167,7 +167,7 @@ window.TechouseStaffHelper = (() => {
       name: 'Update the electricity rate',
       route: '/office/customizer',
       action: 'edit',
-      words: 'electricity rate meralco kwh calculator solar tariff price booking cal maps key geoapify',
+      words: 'electricity rate meralco kwh calculator solar tariff price booking cal maps key geoapify satellite esri arcgis',
       steps: [
         ['Open Solar calculator', 'Choose Solar calculator.', '[data-customizer-section="solar-rate"]', 'Solar calculator section'],
         ['Enter the new rate', 'Use the all-in residential rate from Meralco’s monthly advisory, and say where it came from. The booking page and map keys below need your password to edit.', '#custom-electricity-rate'],
