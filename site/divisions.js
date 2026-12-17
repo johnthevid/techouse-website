@@ -12,7 +12,7 @@ window.TechouseDivisions = (() => {
   <article><div class="product-art brochure-art"><img src="assets/solar-catalogue/datasheet-5.jpg" alt="Skyworth 3–12 kW hybrid inverter brochure" loading="lazy"></div><h3>Inverters</h3><p>Connect generation to everyday use. Explore grid-tied or hybrid configurations with the team.</p><a href="/divisions/solar/products/inverters">Explore inverters ↗</a></article>
   <article><div class="product-art brochure-art"><img src="assets/solar-catalogue/datasheet-2.jpg" alt="Skyworth SWR battery range brochure" loading="lazy"></div><h3>Battery storage</h3><p>Discuss backup priorities and storage options for a system designed around your needs.</p><a href="/divisions/solar/products/batteries">Explore battery storage ↗</a></article></div><p class="catalogue-note">Skyworth product ranges · Select a category to explore models and datasheets.</p></section>
   <section class="project-showcase division-section" id="projects"><div class="section-heading"><h2>Energy, put to work.</h2><p>A home for our completed solar installations. Project photos, locations and system details will appear here as the portfolio is added.</p></div><div class="project-placeholder"><img src="assets/solar.jpg" alt="Illustrative solar rooftop, not a completed Techouse installation" loading="lazy"><div><span>Past projects / portfolio preview</span><h3>The next story<br>starts on a rooftop.</h3><p>Approved Techouse project stories coming soon.</p></div></div></section>
-  <section class="estimator division-section" id="estimator"><div class="section-heading"><h2>What could solar<br>look like for you?</h2><p>Get a starting budget using editable sample assumptions. A site assessment and equipment selection will determine your final proposal.</p></div><form id="solar-estimator"><div class="estimate-inputs"><label class="solar-bill-field">Your monthly electricity bill<span class="solar-bill-input"><span aria-hidden="true">₱</span><input name="bill" type="number" inputmode="numeric" min="500" max="5000000" step="100" value="6000" required aria-describedby="solar-bill-note"></span><small id="solar-bill-note">Any recent bill is fine. Round numbers work.</small></label><div class="solar-questions"><p class="solar-question-count"><i aria-hidden="true"></i><i aria-hidden="true"></i><span aria-live="polite">Question 1 of 2</span></p><div class="solar-answer" data-answer="nightShare" hidden>${window.TechouseIcons.icon('check')}<span>Most use</span><b></b><button type="button" data-change="nightShare">Change<span class="visually-hidden"> when you use the most electricity</span></button></div><fieldset class="solar-tile-choices solar-usage-choices" data-question="nightShare"><legend>When do you use the most electricity?</legend><div><label><input type="radio" name="nightShare" value="25" required><span>${window.TechouseIcons.icon('light_mode')}<strong>Mostly daytime</strong><small>Shop hours, home office</small><em class="solar-suggest" hidden></em></span></label><label><input type="radio" name="nightShare" value="50" required><span>${window.TechouseIcons.icon('routine')}<strong>Day and night</strong><small>Spread through the day</small><em class="solar-suggest" hidden></em></span></label><label><input type="radio" name="nightShare" value="75" required><span>${window.TechouseIcons.icon('dark_mode')}<strong>Mostly at night</strong><small>Aircon and lights after dark</small><em class="solar-suggest" hidden></em></span></label></div></fieldset><div class="solar-answer" data-answer="offset" hidden>${window.TechouseIcons.icon('check')}<span>Solar covers</span><b></b><button type="button" data-change="offset">Change<span class="visually-hidden"> how much solar should cover</span></button></div><fieldset class="solar-tile-choices solar-coverage-choices" data-question="offset" hidden><legend>How much of your bill should solar take on?</legend><div><label><input type="radio" name="offset" value="50" required><span>${window.TechouseIcons.icon('power')}<strong>Just the essentials</strong><small>Lights, fans, fridge, Wi‑Fi</small><em class="solar-suggest" hidden></em></span></label><label><input type="radio" name="offset" value="80" required><span>${window.TechouseIcons.icon('electric_bolt')}<strong>Essentials and more</strong><small>Plus aircon and appliances</small><em class="solar-suggest">Suggested</em></span></label><label><input type="radio" name="offset" value="95" required><span>${window.TechouseIcons.icon('home')}<strong>Most of my bill</strong><small>Solar as your main power</small><em class="solar-suggest" hidden></em></span></label></div></fieldset></div><input type="hidden" name="sector" value="Residential"><details class="solar-fine-tune"><summary>Using <b data-rate-summary>₱16/kWh</b> · Fine-tune (optional)</summary><label>Electricity rate (₱ / kWh)<input name="rate" type="number" min="1" max="100" step="0.0001" value="16" required><small data-rate-note>Typical Meralco rate. Edit to match your bill.</small></label><label>Panel technology<select name="panel"><option value="topcon">620 W TOPCon</option><option value="bc">660 W back-contact (BC)</option></select></label></details></div><div class="estimate-result" aria-live="polite" aria-atomic="true" id="estimate-result"></div></form><p class="estimate-disclaimer">Planning illustration only, not a quotation or savings guarantee. Uses Techouse equipment pricing, 4.5 peak sun hours/day, 20% system losses and 30 days/month. Energy offset assumes generation is used on site; no export credits are assumed. Roof suitability, shading, permits, electrical upgrades, actual tariffs and battery sizing need assessment.</p></section>`;
+  <section class="estimator division-section" id="estimator"><div class="section-heading"><h2>What could solar<br>look like for you?</h2><p>See what solar could save you each month using editable sample assumptions. A site assessment and equipment selection will determine your final proposal.</p></div><form id="solar-estimator"><div class="estimate-inputs"><label class="solar-bill-field">Your monthly electricity bill<span class="solar-bill-input"><span aria-hidden="true">₱</span><input name="bill" type="number" inputmode="numeric" min="500" max="5000000" step="100" placeholder="Enter amount" required aria-describedby="solar-bill-note"></span><small id="solar-bill-note">Any recent bill is fine. Round numbers work.</small></label><div class="solar-questions"><p class="solar-question-count"><i aria-hidden="true"></i><i aria-hidden="true"></i><span aria-live="polite">Question 1 of 2</span></p><div class="solar-answer" data-answer="nightShare" hidden>${window.TechouseIcons.icon('check')}<span>Most use</span><b></b><button type="button" data-change="nightShare">Change<span class="visually-hidden"> when you use the most electricity</span></button></div><fieldset class="solar-tile-choices solar-usage-choices" data-question="nightShare"><legend>When do you use the most electricity?</legend><div><label><input type="radio" name="nightShare" value="25" required><span>${window.TechouseIcons.icon('light_mode')}<strong>Mostly daytime</strong><small>Shop hours, home office</small><em class="solar-suggest" hidden></em></span></label><label><input type="radio" name="nightShare" value="50" required><span>${window.TechouseIcons.icon('routine')}<strong>Day and night</strong><small>Spread through the day</small><em class="solar-suggest" hidden></em></span></label><label><input type="radio" name="nightShare" value="75" required><span>${window.TechouseIcons.icon('dark_mode')}<strong>Mostly at night</strong><small>Aircon and lights after dark</small><em class="solar-suggest" hidden></em></span></label></div></fieldset><div class="solar-answer" data-answer="offset" hidden>${window.TechouseIcons.icon('check')}<span>Solar covers</span><b></b><button type="button" data-change="offset">Change<span class="visually-hidden"> how much solar should cover</span></button></div><fieldset class="solar-tile-choices solar-coverage-choices" data-question="offset" hidden><legend>How much of your bill should solar take on?</legend><div><label><input type="radio" name="offset" value="50" required><span>${window.TechouseIcons.icon('power')}<strong>Just the essentials</strong><small>Lights, fans, fridge, Wi‑Fi</small><em class="solar-suggest" hidden></em></span></label><label><input type="radio" name="offset" value="80" required><span>${window.TechouseIcons.icon('electric_bolt')}<strong>Essentials and more</strong><small>Plus aircon and appliances</small><em class="solar-suggest">Suggested</em></span></label><label><input type="radio" name="offset" value="95" required><span>${window.TechouseIcons.icon('home')}<strong>Most of my bill</strong><small>Solar as your main power</small><em class="solar-suggest" hidden></em></span></label></div></fieldset></div><input type="hidden" name="sector" value="Residential"><details class="solar-fine-tune"><summary>Using <b data-rate-summary>₱16/kWh</b> · Fine-tune (optional)</summary><label>Electricity rate (₱ / kWh)<input name="rate" type="number" min="1" max="100" step="0.0001" value="16" required><small data-rate-note>Typical Meralco rate. Edit to match your bill.</small></label><label>Panel technology<select name="panel"><option value="topcon">620 W TOPCon</option><option value="bc">660 W back-contact (BC)</option></select></label></details></div><div class="estimate-result" aria-live="polite" aria-atomic="true" id="estimate-result"></div></form><p class="estimate-disclaimer">Planning illustration only, not a quotation or savings guarantee. Uses 4.5 peak sun hours/day, 20% system losses and 30 days/month. Energy offset assumes generation is used on site; no export credits are assumed. Roof suitability, shading, permits, electrical upgrades, actual tariffs and battery sizing need assessment.</p></section>`;
   // Shared pieces for the content-led division pages (Construction, Prefabrication, Elevators, Development).
   const arrowIcon = () => window.TechouseIcons.icon('arrow_outward');
   // Hero copy for every division except Solar, which keeps its approved hero in page().
@@ -270,7 +270,7 @@ window.TechouseDivisions = (() => {
   }
 
   function page(d, divisions, art, arrow) {
-    return `<article class="division-experience" data-division-page="${d.id}"><section class="division-cover">${cover(d, art)}<div class="cover-shade"></div><div class="cover-copy"><a href="/" class="back-divisions">← All divisions</a>${d.id === 'solar' ? `<h1>Turn sunlight into<br>everyday savings.</h1><p>Looking at your electricity bill differently? Explore what solar could mean for your property.</p><a class="button" href="#solar-start" data-scroll="solar-start">${window.TechouseIcons.icon('solar_power')}Let’s find your solar savings </a>` : hero(d, arrow)}</div></section>${d.id === 'solar' ? `<nav class="division-subnav" aria-label="Solar sections"><a href="#products" data-scroll="products">Products</a><a href="#projects" data-scroll="projects">Past projects</a><a href="#estimator" data-scroll="estimator">Cost estimator ↗</a></nav><div class="division-wrap">${solar}</div>` : d.id === 'construction' ? constructionContent(d) : d.id === 'prefabrication' ? prefabricationContent(d) : d.id === 'elevators' ? elevatorContent(d) : d.id === 'development' ? developmentContent(d) : `<div class="division-wrap"><section class="division-section basic-division"><div><h2>${d.tagline}</h2><p>${d.description}</p><a class="text-link" href="/inquiry?division=${d.id}">Start a conversation ${arrow}</a></div><div><span>Let’s start with the essentials</span><ul>${d.prompts.map((p, i) => `<li><small>0${i + 1}</small>${p}</li>`).join('')}</ul></div></section></div>${projectsSection()}`}<section class="division-next"><h2>What else are you building?</h2><div>${divisions
+    return `<article class="division-experience" data-division-page="${d.id}"><section class="division-cover">${cover(d, art)}<div class="cover-shade"></div><div class="cover-copy"><a href="/" class="back-divisions">← All divisions</a>${d.id === 'solar' ? `<h1>Turn sunlight into<br>everyday savings.</h1><p>Looking at your electricity bill differently? Explore what solar could mean for your property.</p><a class="button" href="#solar-start" data-scroll="solar-start">${window.TechouseIcons.icon('solar_power')}Let’s find your solar savings </a>` : hero(d, arrow)}</div></section>${d.id === 'solar' ? `<nav class="division-subnav" aria-label="Solar sections"><a href="#products" data-scroll="products">Products</a><a href="#projects" data-scroll="projects">Past projects</a><a href="#estimator" data-scroll="estimator">Savings estimator ↗</a></nav><div class="division-wrap">${solar}</div>` : d.id === 'construction' ? constructionContent(d) : d.id === 'prefabrication' ? prefabricationContent(d) : d.id === 'elevators' ? elevatorContent(d) : d.id === 'development' ? developmentContent(d) : `<div class="division-wrap"><section class="division-section basic-division"><div><h2>${d.tagline}</h2><p>${d.description}</p><a class="text-link" href="/inquiry?division=${d.id}">Start a conversation ${arrow}</a></div><div><span>Let’s start with the essentials</span><ul>${d.prompts.map((p, i) => `<li><small>0${i + 1}</small>${p}</li>`).join('')}</ul></div></section></div>${projectsSection()}`}<section class="division-next"><h2>What else are you building?</h2><div>${divisions
       .filter((x) => x.id !== d.id)
       .map((x) => `<a href="/divisions/${x.id}">${x.short} ${arrow}</a>`)
       .join(
@@ -701,7 +701,7 @@ window.TechouseDivisions = (() => {
         (q, index) =>
           `<li class="${answer(q) ? 'is-done' : ''}"><span>${answer(q) ? window.TechouseIcons.icon('check') : index + 1}</span>${['When you use electricity', 'How much solar should cover'][index]}</li>`,
       ).join('');
-      out.innerHTML = `<div class="estimate-ready"><h3>Your estimate appears here</h3><p>${message || 'Answer two quick questions. We size the system and price it from the Techouse price list.'}</p><ol>${steps}</ol></div>`;
+      out.innerHTML = `<div class="estimate-ready"${message ? ' data-message' : ''}><h3>Your estimate appears here</h3><p>${message || 'Answer two quick questions. We size the system from your bill and estimate what it saves each month.'}</p><ol>${steps}</ol></div>`;
       if (hadEstimate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         out.getAnimations().forEach((animation) => animation.cancel());
         out.animate(
@@ -713,41 +713,36 @@ window.TechouseDivisions = (() => {
         );
       }
     }
-    // WORKBOOK MODEL: solar-calculator.js sizes each setup from the bill and prices it from the price list.
-    // Input changes invalidate results; never treat this browser calculation as a production quote.
+    // WORKBOOK MODEL: solar-calculator.js sizes each setup from the bill. The public page shows monthly
+    // savings only; project cost is quoted by the team after a site review, never estimated here.
     const calculator = window.TechouseSolarCalculator;
     let result = null;
+    // The inputs behind the estimate on screen. A change event that repeats them (the bill field
+    // losing focus after typing) keeps the estimate, so an opened "See yearly savings" stays open.
+    let calculated = '';
+    const inputs = () =>
+      JSON.stringify([...new FormData(form)].filter(([name]) => name !== 'scenario'));
     let recommendedId = null;
-    const range = (s) =>
-      `${peso(Math.floor(s.priceLow / 1000) * 1000)} – ${peso(Math.ceil(s.priceHigh / 1000) * 1000)}`;
-    const payback = (s) =>
-      Number.isFinite(s.paybackLow)
-        ? `${calculator.formatPayback(s.paybackLow)} – ${calculator.formatPayback(s.paybackHigh)}`
-        : 'Not reached';
-    // Each setup leads with its name, price and monthly savings; what it includes is optional.
+    // Each setup leads with its name and monthly savings; what it includes is optional.
     const scenarioCard = (s, recommended) =>
-      `<div class="solar-scenario"><label class="solar-scenario-pick"><input type="radio" name="scenario" value="${s.id}"${s.id === recommended ? ' checked' : ''}><span class="solar-scenario-head"><strong>${s.title}</strong>${s.id === recommended ? '<em>Recommended</em>' : ''}</span><span class="solar-scenario-price">${range(s)}</span><span class="solar-scenario-save">Saves about ${peso(s.savings)} a month</span></label><details class="solar-scenario-more"><summary>What’s included</summary><p class="solar-scenario-summary">${s.summary}</p><p class="solar-scenario-payback"><small>Payback</small>${payback(s)}</p><ul>${s.lines.map((l) => `<li><span>${l.shownQty ?? l.qty} ×</span>${l.label}</li>`).join('')}</ul></details></div>`;
+      `<div class="solar-scenario"><label class="solar-scenario-pick"><input type="radio" name="scenario" value="${s.id}"${s.id === recommended ? ' checked' : ''}><span class="solar-scenario-head"><strong>${s.title}</strong>${s.id === recommended ? '<em>Recommended</em>' : ''}</span><span class="solar-scenario-price">${peso(s.savings)}<small> a month</small></span><span class="solar-scenario-save">About ${peso(Math.round(s.savings) * 12)} a year</span></label><details class="solar-scenario-more"><summary>What’s included</summary><p class="solar-scenario-summary">${s.summary}</p><ul>${s.lines.map((l) => `<li><span>${l.shownQty ?? l.qty} ×</span>${l.label}</li>`).join('')}</ul></details></div>`;
     // Selecting a setup refreshes the headline without recalculating or clearing the comparison.
     function select(id, animate = false) {
       const s = result?.scenarios.find((item) => item.id === id) || result?.scenarios[0];
       const highlight = out.querySelector('.estimate-budget-highlight');
       if (!s || !highlight) return;
       cancelAnimationFrame(countFrame);
-      const low = Math.floor(s.priceLow / 1000) * 1000,
-        high = Math.ceil(s.priceHigh / 1000) * 1000;
+      const monthly = Math.round(s.savings);
       highlight.querySelector('[data-scenario-title]').textContent = s.title;
       highlight.querySelector('[data-scenario-reason]').textContent =
         (s.id === recommendedId ? 'Matches how you use electricity. ' : '') + s.summary;
       const heading = highlight.querySelector('h3');
-      heading.setAttribute('aria-label', `${peso(low)} to ${peso(high)}`);
-      heading.innerHTML = `<span aria-hidden="true" data-price-low>${peso(low)}</span> <span aria-hidden="true" data-price-high>– ${peso(high)}</span>`;
+      heading.setAttribute('aria-label', `${peso(monthly)} a month`);
+      heading.innerHTML = `<span aria-hidden="true" data-savings>${peso(monthly)}</span> <span aria-hidden="true" class="estimate-per-month">a month</span>`;
       const values = highlight.querySelectorAll('.estimate-economics dd');
-      values[0].textContent = peso(s.savings);
-      // Each bound stays on one line so a wrap falls at the dash.
-      values[1].innerHTML = payback(s)
-        .split(' – ')
-        .map((part) => `<span class="nowrap">${part}</span>`)
-        .join(' – ');
+      values[0].textContent = peso(monthly * 12);
+      const bill = Number(form.elements.bill.value);
+      values[1].textContent = bill > 0 ? `About ${Math.round((s.savings / bill) * 100)}%` : '–';
       values[2].innerHTML = `${s.kwp.toFixed(2)} kWp${s.batteryKwh ? `<small> + ${+s.batteryKwh.toFixed(2)} kWh storage</small>` : ''}`;
       const metrics = out.querySelectorAll('.estimate-metrics strong');
       metrics[0].textContent = `${s.kwp.toFixed(2)} kWp`;
@@ -757,20 +752,18 @@ window.TechouseDivisions = (() => {
       const context = document.createElement('canvas').getContext('2d');
       const typography = getComputedStyle(heading);
       context.font = `${typography.fontWeight} 100px ${typography.fontFamily}`;
-      const measured = context.measureText(`${peso(low)} – ${peso(high)}`).width;
+      const measured = context.measureText(`${peso(monthly)} a month`).width;
       if (measured) heading.style.fontSize = `clamp(16px, ${9600 / measured}cqw, 46px)`;
       out.querySelector('.energy-equivalents')?.remove();
       window.TechouseSolarExtras?.updateEnergy(form, s.generation);
       if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const start = performance.now(),
-        lower = heading.querySelector('[data-price-low]'),
-        upper = heading.querySelector('[data-price-high]');
+        amount = heading.querySelector('[data-savings]');
       function count(now) {
-        if (!lower.isConnected) return;
+        if (!amount.isConnected) return;
         const t = Math.min(1, (now - start) / 650),
           ease = 1 - Math.pow(1 - t, 3);
-        lower.textContent = peso(low * ease);
-        upper.textContent = '– ' + peso(high * ease);
+        amount.textContent = peso(monthly * ease);
         if (t < 1) countFrame = requestAnimationFrame(count);
       }
       countFrame = requestAnimationFrame(count);
@@ -779,6 +772,11 @@ window.TechouseDivisions = (() => {
       cancelAnimationFrame(countFrame);
       if (!answered()) return reset();
       const bill = form.elements.bill;
+      // No bill entered yet: ask for it instead of estimating from an assumed amount.
+      if (!bill.value.trim()) {
+        bill.removeAttribute('aria-invalid');
+        return reset('Enter your monthly electricity bill to see your estimate.');
+      }
       bill.toggleAttribute('aria-invalid', !bill.validity.valid);
       if (!bill.validity.valid)
         return reset('Enter a monthly bill from ₱500 to ₱5,000,000 to see your estimate.');
@@ -789,6 +787,7 @@ window.TechouseDivisions = (() => {
       // The first estimate counts up and enters; later updates from a changed answer swap in place.
       const first = !out.querySelector('.animated-price');
       form.querySelector('.solar-scenarios')?.remove();
+      calculated = inputs();
       result = calculator.calculate(Object.fromEntries(new FormData(form)));
       if (!result.scenarios.length) return;
       const recommended =
@@ -796,16 +795,16 @@ window.TechouseDivisions = (() => {
       recommendedId = recommended;
       const tierNote =
         result.segment === 'commercial'
-          ? 'Commercial and industrial pricing with 380 V grid-tied inverters.'
-          : 'Techouse equipment pricing.';
-      // PRICE FIRST: the budget and the next step lead; everything that explains them is optional.
-      out.innerHTML = `<div class="estimate-budget-highlight"><p class="estimate-setup"><span>Indicative budget</span><b data-scenario-title></b></p><h3 class="animated-price"></h3><a class="button" href="/inquiry?division=solar&estimate=1" id="solar-estimate-inquiry">Like this starting point? Let’s talk ↗</a><details class="estimate-more"><summary>See savings, payback and system size</summary><p class="estimate-reason" data-scenario-reason></p><dl class="estimate-economics estimate-stats"><div><dt>Monthly savings</dt><dd></dd></div><div><dt>Payback</dt><dd></dd></div><div><dt>System size</dt><dd></dd></div></dl><div class="estimate-metrics"><p><strong></strong>Solar capacity</p><p><strong></strong>Indicative panel area</p><p><strong></strong>Generation / month</p></div><p class="estimate-economics-note">${tierNote} Includes panels, inverter, batteries where shown, mounting and installation. Final pricing follows a site review.</p></details></div>`;
+          ? 'Sized for commercial and industrial use with 380 V grid-tied inverters.'
+          : 'Sized for homes.';
+      // SAVINGS FIRST: monthly savings and the next step lead; everything that explains them is optional.
+      out.innerHTML = `<div class="estimate-budget-highlight"><p class="estimate-setup"><span>Estimated monthly savings</span><b data-scenario-title></b></p><h3 class="animated-price"></h3><a class="button" href="/inquiry?division=solar&estimate=1" id="solar-estimate-inquiry">Like this starting point? Let’s talk ↗</a><details class="estimate-more"><summary>See yearly savings and system size</summary><p class="estimate-reason" data-scenario-reason></p><dl class="estimate-economics estimate-stats"><div><dt>Yearly savings</dt><dd></dd></div><div><dt>Share of your bill</dt><dd></dd></div><div><dt>System size</dt><dd></dd></div></dl><div class="estimate-metrics"><p><strong></strong>Solar capacity</p><p><strong></strong>Indicative panel area</p><p><strong></strong>Generation / month</p></div><p class="estimate-economics-note">${tierNote} Savings assume the energy is used on site, with no export credits. Our team prepares the system price after a site review.</p></details></div>`;
       window.TechouseAnalytics?.event('estimate');
       // Full-width comparison row below inputs and headline; outside the live region to keep announcements short.
       const scenarios = document.createElement('fieldset');
       scenarios.className = 'solar-scenarios';
       scenarios.dataset.count = result.scenarios.length;
-      scenarios.innerHTML = `<legend><span>Compare setups</span>Select one to update your budget and discuss it with our team<small class="solar-swipe-hint">Swipe to see all ${result.scenarios.length} setups.</small></legend><div>${result.scenarios.map((s) => scenarioCard(s, recommended)).join('')}</div>`;
+      scenarios.innerHTML = `<legend><span>Compare setups</span>Select one to update your savings and discuss it with our team<small class="solar-swipe-hint">Swipe to see all ${result.scenarios.length} setups.</small></legend><div>${result.scenarios.map((s) => scenarioCard(s, recommended)).join('')}</div>`;
       out.after(scenarios);
       select(recommended, first);
       // Phone swipe row: start on the recommended card rather than the first one.
@@ -852,6 +851,7 @@ window.TechouseDivisions = (() => {
         if (Date.now() - pointerAt < 1000) record(name);
       } else if (answered()) {
         clearTimeout(typing);
+        if (inputs() === calculated && out.querySelector('.animated-price')) return;
         calculate();
       }
     });

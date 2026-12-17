@@ -61,7 +61,7 @@ window.TechouseSolar = (() => {
     const intro = document.createElement('section');
     intro.id = 'solar-start';
     intro.className = 'division-section solar-start';
-    intro.innerHTML = `<div class="section-heading"><h2>Your first step to<br>lower electricity bills.</h2><p>Tell us where it’s going and your monthly bill. We’ll handle the sizing and pricing.</p></div><form id="solar-discovery"><fieldset><legend>What type of property is this for?</legend>${options('sector', ['Residential', 'Commercial', 'Industrial'])}</fieldset><div class="solar-location" role="group" aria-labelledby="solar-location-title"><span id="solar-location-title">Where is your property?</span><small>Optional</small><input aria-label="City or municipality" name="location" maxlength="120" placeholder="e.g. Quezon City" value="${escape(choices.location)}"></div><a class="button" href="#estimator" data-solar-next>Next: estimate my solar cost →</a></form>`;
+    intro.innerHTML = `<div class="section-heading"><h2>Your first step to<br>lower electricity bills.</h2><p>Tell us where it’s going and your monthly bill. We’ll handle the sizing.</p></div><form id="solar-discovery"><fieldset><legend>What type of property is this for?</legend>${options('sector', ['Residential', 'Commercial', 'Industrial'])}</fieldset><div class="solar-location" role="group" aria-labelledby="solar-location-title"><span id="solar-location-title">Where is your property?</span><small>Optional</small><input aria-label="City or municipality" name="location" maxlength="120" placeholder="e.g. Quezon City" value="${escape(choices.location)}"></div><a class="button" href="#estimator" data-solar-next>Next: estimate my savings →</a></form>`;
     wrap.prepend(intro);
     const learn = document.createElement('section');
     learn.id = 'solar-options';
@@ -71,10 +71,10 @@ window.TechouseSolar = (() => {
     intro.after(estimator);
     wrap.closest('.division-experience').classList.add('solar-streamlined');
     estimator.querySelector('.section-heading h2').textContent =
-      'Next, let’s see what your solar project could cost.';
+      'Next, let’s see what solar could save you.';
     estimator.querySelector('.section-heading > span')?.remove();
     estimator.querySelector('.section-heading p').textContent =
-      'Enter your monthly bill, then answer two quick questions. We’ll handle the sizing and pricing.';
+      'Enter your monthly bill, then answer two quick questions. We’ll handle the sizing.';
     // Staff set the monthly Meralco rate in the back office (Website customizer → Solar calculator).
     // Visitors see it as a quiet summary and only open "Fine-tune" if their rate differs.
     const settings = window.TechouseContent?.snapshot().settings || {};
@@ -186,7 +186,6 @@ window.TechouseSolar = (() => {
         setup: chosen.title,
         equipment: chosen.lines.map((l) => `${l.shownQty ?? l.qty} × ${l.label}`).join('\n- '),
         savings: Math.round(chosen.savings),
-        budget: `${money(Math.floor(chosen.priceLow / 1000) * 1000)}–${money(Math.ceil(chosen.priceHigh / 1000) * 1000)}`,
       };
     });
   }
@@ -203,7 +202,7 @@ window.TechouseSolar = (() => {
     form.elements.location.value = e.location;
     form.elements.capacity.value = `${e.kw.toFixed(2)} kWp · illustrative`;
     const d = window.TechouseSolarCalculator.DEFAULTS;
-    form.elements.requirements.value = `I would like to discuss this solar planning illustration.\n\nProperty: ${e.sector}\nElectricity use: ${Object.keys(USAGE).find((k) => USAGE[k] === +e.nightShare) || e.nightShare + '% at night'}\nMonthly bill: ${money(+e.bill)}\nElectricity rate: ₱${e.rate}/kWh\nSolar should cover: ${COVERAGE[e.offset] || e.offset + '%'} (${e.offset}% target, not guaranteed savings)\nSetup: ${e.setup}\nEquipment:\n- ${e.equipment}\nIllustrative budget: ${e.budget}\n\nCalculator assumptions: ${d.psh} peak sun hours/day, ${d.heatLoss * 100}% system losses, 30 days/month, Techouse equipment pricing. No export credits assumed. Actual usage, shading, roof suitability, permits, upgrades, and battery sizing require assessment.\n\nPlease help me review what is suitable for my property.`;
+    form.elements.requirements.value = `I would like to discuss this solar planning illustration.\n\nProperty: ${e.sector}\nElectricity use: ${Object.keys(USAGE).find((k) => USAGE[k] === +e.nightShare) || e.nightShare + '% at night'}\nMonthly bill: ${money(+e.bill)}\nElectricity rate: ₱${e.rate}/kWh\nSolar should cover: ${COVERAGE[e.offset] || e.offset + '%'} (${e.offset}% target, not guaranteed savings)\nSetup: ${e.setup}\nEquipment:\n- ${e.equipment}\nEstimated savings: ${money(e.savings)} a month\n\nCalculator assumptions: ${d.psh} peak sun hours/day, ${d.heatLoss * 100}% system losses, 30 days/month. No export credits assumed. Actual usage, shading, roof suitability, permits, upgrades, and battery sizing require assessment.\n\nPlease help me review what is suitable for my property.`;
     const note = document.createElement('div');
     note.className = 'solar-prefill-note';
     note.textContent =
