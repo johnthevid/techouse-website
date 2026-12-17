@@ -2,6 +2,12 @@
 
 Recorded milestones for the Techouse website. Dates use the project's Asia/Manila calendar. These entries describe completed work; they are not retroactively created Git tags or GitHub Releases.
 
+## 17 Dec 2026 — Project photos no longer fail as "too large"
+
+- Uploaded photos are stored one per database row and served from `/media/…`, instead of all inside the single website-content row (about 1.9 MB for every photo on the site together). Older inline photos move out on the next save; unused ones are removed after a day.
+- Photos are resized and compressed in the browser until each is under about 650 KB; phone files named `.JPG`, reported as `image/jpg` or with no type are accepted, and HEIC works where the browser can open it.
+- Errors now name the file and the actual limit.
+
 ## 16 Dec 2026 — Real page addresses for search
 
 - Every public page has its own address (`/partnership`, `/divisions/solar` …) with its own title, description and canonical link; old `#/` links still work.

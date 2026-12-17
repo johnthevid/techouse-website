@@ -209,7 +209,7 @@ window.TechouseCatalogue = (() => {
   let products = [];
   const published = () => (products = all().filter((p) => p.status !== 'draft'));
   const imageURL = (src) =>
-    /^(data:image\/(jpeg|png|webp);base64,|assets\/)/.test(src || '') ? src : '';
+    /^(data:image\/(jpeg|png|webp);base64,|assets\/|\/media\/[a-f0-9]{64}\.)/.test(src || '') ? src : '';
   const pdfURL = (pdf) =>
     /^https:\/\//.test(pdf || '') ? pdf : /^assets\//.test(pdf || '') ? encodeURI(pdf) : '';
   // One catalogue card; the back office uses the same markup for its live preview.

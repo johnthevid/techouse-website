@@ -459,7 +459,7 @@ window.TechouseVisits = (() => {
     projects.innerHTML = `<h2>See solar in action.</h2><p>Explore installations ${selected ? 'for properties like yours' : 'across different property types'}. Reference examples are not Techouse work.</p><div class="inquiry-project-window"><div class="inquiry-project-track">${
       records
         .map((p, i) => {
-          const image = /^(assets\/|data:image\/(jpeg|png|webp);base64,)/.test(p.image || '')
+          const image = /^(assets\/|data:image\/(jpeg|png|webp);base64,|\/media\/[a-f0-9]{64}\.)/.test(p.image || '')
             ? p.image
             : 'assets/solar.jpg';
           return `<article class="inquiry-project-slide" aria-roledescription="slide" aria-label="${i + 1} of ${records.length}"><img src="${escape(image)}" alt="${escape(p.title)}" loading="${i ? 'lazy' : 'eager'}" width="800" height="500"><div><span>${p.reference ? 'Reference example' : p.sample ? 'Illustrative sample' : 'Solar project'}</span><h3>${escape(p.title)}</h3><p>${escape(p.capacity)} · ${escape(p.location)}</p>${p.provider ? `<p class="visual-note">Reference credit: ${escape(p.provider)}</p>` : ''}${window.TechousePortfolio.savingsDetail(p)}<a class="text-link" href="/divisions/solar/projects/${encodeURIComponent(p.id)}">View project details ↗</a></div></article>`;
