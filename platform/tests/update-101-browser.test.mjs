@@ -294,14 +294,14 @@ test('1.0.1 inquiry actions, annual estimate and visit lifecycle', async (t) => 
               requestAnimationFrame(check);
             }),
         );
-        // Let the estimate entrance and price count-up settle so Playwright does not re-scroll a moving target.
+        // Let the estimate entrance and savings count-up settle so Playwright does not re-scroll a moving target.
         await page.waitForFunction(() => {
           const result = document.querySelector('#estimate-result');
           const price = result.querySelector('h3');
           return (
             !result.getAnimations({ subtree: true }).some((a) => a.playState === 'running') &&
-            price.querySelector('[data-price-low]').textContent ===
-              price.getAttribute('aria-label').split(' to ')[0]
+            price.querySelector('[data-savings]').textContent ===
+              price.getAttribute('aria-label').split(' a month')[0]
           );
         });
         const before = await page.evaluate(() => ({
