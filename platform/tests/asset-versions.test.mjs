@@ -10,7 +10,7 @@ import codeVersions from '../../deployments/techouse-1.0/code-versions.mjs';
 const site = new URL('../../site/', import.meta.url);
 
 test('every script and stylesheet in the pages carries the version of its current contents', async () => {
-  for (const page of ['index.html', 'admin.html']) {
+  for (const page of ['index.html', 'office.html', 'admin.html']) {
     const html = await readFile(new URL(page, site), 'utf8');
     const refs = [...html.matchAll(/(?:src|href)="\/?([\w/-]+\.(?:js|css))(?:\?v=([^"]*))?"/g)];
     assert.ok(refs.length > 0, `${page} lists no scripts or styles`);

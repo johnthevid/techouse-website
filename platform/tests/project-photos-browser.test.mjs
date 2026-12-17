@@ -19,7 +19,7 @@ test('staff add a project with three phone JPGs to a site that already has photo
   };
   f.db.prepare('UPDATE content SET body=? WHERE id=1').run(JSON.stringify(initial));
   await f.login();
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
   t.after(() => browser.close());
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const [name, value] = f.getCookie().split('=');

@@ -1,5 +1,19 @@
 # Current handoff
 
+## System hardening: CI, Cloudflare R2 media, decoupled office.html & normalized CMS (17 December 2026)
+
+Branch `feature/r2-storage`. Implemented all four structural hardening steps to keep one unified `office.techouseph.com` back office while eliminating the main fragility points:
+
+- **Step 1 — CI & browser test fix:** Fixed `platform/tests/project-photos-browser.test.mjs` to use system Chrome (`channel: 'chrome'`), matching the other browser tests. Added `.github/workflows/test.yml` to run the full Node 24 + headless Chrome test suite on every PR and push to `main`.
+- **Step 2 — Cloudflare R2 media storage (`platform/media.mjs`):** Added R2-first binary storage (`env.MEDIA`, bucket `techouse-media` in `deployments/techouse-1.0/wrangler.jsonc`) with automatic D1 fallback when `env.MEDIA` is unbound, a filesystem-backed local R2 adapter in `platform/local.mjs`, content-addressed `/media/<sha256>.<ext>` serving with immutable caching, and `POST /api/admin/media` direct binary uploads with magic-byte validation for JPEG/PNG/WebP images (up to 10 MB) and PDF datasheets (up to 25 MB; accepted in `platform/products.mjs`). D1 `media` stores only lightweight metadata rows (`data=''`) when R2 is active.
+- **Step 3 — Decoupled `site/office.html` from public `site/index.html`:** Created dedicated `site/office.html` for `/office.html` and removed 11 strictly office-only stylesheets and scripts (`office-products.css`, `office-insights.css`, `staff-helper.css`, `office-theme.js`, `office-insights.js`, `office-products.js`, `office-ui.js`, `office-leave-guard.js`, `office-settings-lock.js`, `tip-avatar.js`, `staff-helper.js`) from public `site/index.html`. Updated `deployments/techouse-1.0/refresh-assets.mjs` and `platform/tests/asset-versions.test.mjs` to fingerprint `office.html` as well.
+- **Step 4 — Normalized D1 CMS tables & modularized Worker:** Added additive migration `platform/migrations/0011.sql` (`cms_projects`, `cms_posts`, `cms_products`, `cms_settings`, `cms_meta`), extracted `platform/auth.mjs` and `platform/cms-store.mjs` out of `platform/worker.mjs` (shrinking `worker.mjs` from 1,561 lines to ~960 lines), kept dual-write compatibility with `content(id=1)` (and graceful fallback if migration 0011 is not yet applied), and added granular `GET/PUT /api/admin/cms/:section` endpoints.
+- **Checks:** **96 of 96 tests pass** (`npm test` in `platform/`, including new `platform/tests/r2-and-cms-hardening.test.mjs`) on Node 22.23.5 and headless Google Chrome.
+- **Production activation notes (when releasing to `deploy/techouse`):**
+  1. Create the R2 bucket once in Cloudflare (`npx wrangler@4.157.0 r2 bucket create techouse-media`) and add the `r2_buckets` binding (`MEDIA` → `techouse-media`) to `deployments/techouse-1.0/wrangler.new.jsonc` on `deploy/techouse`.
+  2. Apply additive D1 migration `platform/migrations/0011.sql` separately to production D1. (Both R2 and migration 0011 degrade gracefully to existing D1 storage until activated.)
+- **Release:** Pushed to `feature/r2-storage` for review; `main` and `deploy/techouse` are unchanged until approved.
+
 ## Branch cleanup and documentation update (17 December 2026)
 
 Cleaned up remote GitHub branches from 33 down to 3 (`main`, `deploy/techouse`, `feature/page-builder`):
