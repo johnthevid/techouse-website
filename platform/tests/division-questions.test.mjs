@@ -415,6 +415,8 @@ test('homepage news ticker: latest published updates between the logo and the ac
       status: 'published',
       sample: false,
       cover: 'architecture.jpg',
+      createdAt: '2026-12-09T12:00:00+08:00',
+      updatedAt: '2026-12-15T09:00:00+08:00',
     },
     {
       id: 'draft-one',
@@ -439,15 +441,40 @@ test('homepage news ticker: latest published updates between the logo and the ac
   const { page, errors } = await open(t, f);
   await page.goto(f.env.APP_ORIGIN + '/');
   await page.waitForSelector('.banner-nav.has-news .news-ticker');
-  const links = page.locator('.news-ticker-list:not([aria-hidden]) a');
+  const links = page.locator('.news-ticker-list:not([aria-hidden]) li:not([aria-hidden]) a');
   assert.equal(await links.count(), 1);
-  assert.match(await links.first().textContent(), /Three Hitachi elevators for Makati/);
+  // The post's own date, not its last edit or any other date.
+  assert.match(await links.first().textContent(), /^Dec 9\s*Three Hitachi elevators for Makati$/);
+  // One post still fills the strip: each half of the loop repeats it six times.
+  assert.deepEqual(
+    await page
+      .locator('.news-ticker-list')
+      .evaluateAll((lists) => lists.map((l) => l.children.length)),
+    [6, 6],
+  );
+  // This browser asks for reduced motion: the strip stands still, shows the headline once and
+  // scrolls sideways instead.
+  assert.equal(
+    await page.locator('.news-ticker-track').evaluate((el) => getComputedStyle(el).animationName),
+    'none',
+  );
+  assert.equal(await page.locator('.news-ticker li:visible').count(), 1);
+  assert.equal(
+    await page.locator('.news-ticker').evaluate((el) => getComputedStyle(el).overflowX),
+    'auto',
+  );
+  // The repeats are tabbed past; only the first copy is a link for keyboards.
+  assert.equal(await page.locator('.news-ticker a:not([tabindex="-1"])').count(), 1);
   assert.equal(await links.first().getAttribute('href'), '/updates/hitachi-makati');
   // 60% white, so it informs without competing with the header actions.
   assert.equal(
     await links.first().evaluate((a) => getComputedStyle(a).color),
     'rgba(255, 255, 255, 0.6)',
   );
+  // The post page shows the same post date.
+  await page.goto(f.env.APP_ORIGIN + '/updates/hitachi-makati');
+  await page.waitForSelector('.article .post-meta');
+  assert.match(await page.locator('.article .post-meta').textContent(), /Dec 9, 2026/);
   assert.deepEqual(errors, []);
 });
 
