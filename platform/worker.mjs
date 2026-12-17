@@ -412,6 +412,12 @@ async function serveMedia(env, path, method) {
     },
   });
 }
+// A stored timestamp from the editor: a short parseable date, not more than a day ahead.
+const validStamp = (v) =>
+  typeof v === 'string' &&
+  v.length <= 40 &&
+  !Number.isNaN(Date.parse(v)) &&
+  Date.parse(v) <= Date.now() + 864e5;
 export function validateContent(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) fail(400, 'Invalid content.');
   const content = {
@@ -582,7 +588,8 @@ export function validateContent(input) {
           !Number.isNaN(Date.parse(p.createdAt))
             ? p.createdAt
             : new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        // Keep each entry's own last-edit time, so saving one post does not re-date the rest.
+        updatedAt: validStamp(p.updatedAt) ? p.updatedAt : new Date().toISOString(),
       };
       for (const key of [
         'location',

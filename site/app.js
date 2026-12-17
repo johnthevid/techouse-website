@@ -147,6 +147,13 @@ const dateText = (value) => {
     ? 'Saved recently'
     : d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
 };
+// A post's own date: when it was first published or written, editable in the back office.
+// updatedAt only tracks the last edit, so it never stands in for the post date on the website.
+const postDate = (p) => p.createdAt || p.updatedAt;
+const manilaDay = (value) => {
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+};
 const uid = (prefix) =>
   `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 // DEMO CONTENT: initial example posts, used only when this browser has no saved records.
@@ -229,7 +236,7 @@ async function saveStore(key, data) {
 function publishedPosts() {
   return posts
     .filter((p) => p.status === 'published')
-    .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+    .sort((a, b) => new Date(postDate(b)) - new Date(postDate(a)));
 }
 function showToast(message) {
   const el = $('#toast');
@@ -902,7 +909,7 @@ function updatesPage() {
 function postPage(id) {
   const p = posts.find((x) => x.id === id && x.status === 'published');
   if (!p) return notFound();
-  return `${breadcrumb('Updates')}<article class="container article"><a class="back-link" href="/updates">← Back to all updates</a><h1>${esc(p.title)}</h1><div class="post-meta"><span>${esc(category(p.division))}</span><span>${dateText(p.updatedAt)}</span>${p.sample ? '<span class="pill">Example content · not a company announcement</span>' : ''}</div><p class="article-lead">${esc(p.summary)}</p><img src="${coverURL(p.cover)}" alt="Illustrative article cover, not a Techouse project" width="1000" height="600"><div class="article-body">${String(
+  return `${breadcrumb('Updates')}<article class="container article"><a class="back-link" href="/updates">← Back to all updates</a><h1>${esc(p.title)}</h1><div class="post-meta"><span>${esc(category(p.division))}</span><span>${dateText(postDate(p))}</span>${p.sample ? '<span class="pill">Example content · not a company announcement</span>' : ''}</div><p class="article-lead">${esc(p.summary)}</p><img src="${coverURL(p.cover)}" alt="Illustrative article cover, not a Techouse project" width="1000" height="600"><div class="article-body">${String(
     p.body || '',
   )
     .split(/\n\s*\n/)
@@ -1001,7 +1008,7 @@ function editorPage(id) {
     status: 'draft',
     sample: false,
   };
-  return `<section class="container admin-shell"><a class="back-link" href="#/office/posts">← Back to posts</a><div style="height:24px"></div>${adminTop(p ? 'Edit website post' : 'Create a website post', 'Write in plain text, choose a cover, and save a draft or publish to the website.')}<form id="post-form" data-id="${esc(id || '')}"><div class="editor-layout"><div class="form-card"><div class="field"><label for="post-title">Post title *</label><input id="post-title" name="title" required maxlength="120" placeholder="Give your update a clear title" value="${esc(draft.title)}"></div><div class="field"><label for="post-summary">Short introduction *</label><textarea id="post-summary" name="summary" required maxlength="220" rows="3" placeholder="A short summary for the Updates page">${esc(draft.summary)}</textarea></div><div class="field"><label for="post-body">Post content *</label><textarea class="editor-body" id="post-body" name="body" required maxlength="12000" placeholder="Write your update here. Separate paragraphs with a blank line.">${esc(draft.body)}</textarea></div><div class="field"><label for="post-example">Content label</label><select id="post-example" name="sample"><option value="false" ${!draft.sample ? 'selected' : ''}>Regular post</option><option value="true" ${draft.sample ? 'selected' : ''}>Example / presentation content</option></select></div></div><aside class="editor-aside"><h3>Post settings</h3><div class="field"><label for="post-division">Division *</label><select id="post-division" name="division" required>${divisionOptions(draft.division, true)}</select></div><div class="field"><label for="post-cover">Cover image</label><select id="post-cover" name="cover">${covers.map((name, i) => `<option value="${name}" ${draft.cover === name ? 'selected' : ''}>${['Architecture', 'Solar panels', 'Construction site', 'Building facade'][i]} · illustrative</option>`).join('')}</select></div><img class="editor-cover" id="cover-preview" src="${coverURL(draft.cover)}" alt="Selected illustrative cover"><button class="button" type="submit" name="action" value="published"${p?.status === 'published' ? ' data-leave-save-button' : ''}>${p?.status === 'published' ? 'Update published post' : 'Publish post'} ${arrow}</button><button class="button outline" type="submit" name="action" value="draft"${p?.status === 'published' ? '' : ' data-leave-save-button'}>Save as draft</button><p>Published posts appear in the website’s Updates section. A draft stays in this back office.<br><br>${window.TechouseAdmin ? 'Saved changes publish to the shared website.' : 'Changes save in this browser.'}</p></aside></div></form></section>`;
+  return `<section class="container admin-shell"><a class="back-link" href="#/office/posts">← Back to posts</a><div style="height:24px"></div>${adminTop(p ? 'Edit website post' : 'Create a website post', 'Write in plain text, choose a cover, and save a draft or publish to the website.')}<form id="post-form" data-id="${esc(id || '')}"><div class="editor-layout"><div class="form-card"><div class="field"><label for="post-title">Post title *</label><input id="post-title" name="title" required maxlength="120" placeholder="Give your update a clear title" value="${esc(draft.title)}"></div><div class="field"><label for="post-summary">Short introduction *</label><textarea id="post-summary" name="summary" required maxlength="220" rows="3" placeholder="A short summary for the Updates page">${esc(draft.summary)}</textarea></div><div class="field"><label for="post-body">Post content *</label><textarea class="editor-body" id="post-body" name="body" required maxlength="12000" placeholder="Write your update here. Separate paragraphs with a blank line.">${esc(draft.body)}</textarea></div><div class="field"><label for="post-example">Content label</label><select id="post-example" name="sample"><option value="false" ${!draft.sample ? 'selected' : ''}>Regular post</option><option value="true" ${draft.sample ? 'selected' : ''}>Example / presentation content</option></select></div></div><aside class="editor-aside"><h3>Post settings</h3><div class="field"><label for="post-division">Division *</label><select id="post-division" name="division" required>${divisionOptions(draft.division, true)}</select></div><div class="field"><label for="post-date">Post date</label><input id="post-date" name="date" type="date" required value="${esc(manilaDay(draft.createdAt || Date.now()))}"><small>Shown with the post and in the homepage news.</small></div><div class="field"><label for="post-cover">Cover image</label><select id="post-cover" name="cover">${covers.map((name, i) => `<option value="${name}" ${draft.cover === name ? 'selected' : ''}>${['Architecture', 'Solar panels', 'Construction site', 'Building facade'][i]} · illustrative</option>`).join('')}</select></div><img class="editor-cover" id="cover-preview" src="${coverURL(draft.cover)}" alt="Selected illustrative cover"><button class="button" type="submit" name="action" value="published"${p?.status === 'published' ? ' data-leave-save-button' : ''}>${p?.status === 'published' ? 'Update published post' : 'Publish post'} ${arrow}</button><button class="button outline" type="submit" name="action" value="draft"${p?.status === 'published' ? '' : ' data-leave-save-button'}>Save as draft</button><p>Published posts appear in the website’s Updates section. A draft stays in this back office.<br><br>${window.TechouseAdmin ? 'Saved changes publish to the shared website.' : 'Changes save in this browser.'}</p></aside></div></form></section>`;
 }
 function adminInquiries() {
   return `<section class="container admin-shell office-wide">${adminTop('Inquiries', 'Every request sent from the website. Open one to contact the person, set its status and keep notes for the team.')}${adminTabs('inquiries')}<div id="office-inquiries" class="ix"></div></section>`;
@@ -1559,6 +1566,8 @@ document.addEventListener('submit', async (event) => {
     const previous = posts.find((x) => x.id === id);
     const status = event.submitter?.value === 'published' ? 'published' : 'draft';
     const now = new Date().toISOString();
+    const day = String(f.get('date') || '');
+    const created = previous?.createdAt || now;
     const post = {
       id: previous?.id || uid('post'),
       title,
@@ -1568,7 +1577,11 @@ document.addEventListener('submit', async (event) => {
       cover: f.get('cover'),
       status,
       sample: f.get('sample') === 'true',
-      createdAt: previous?.createdAt || now,
+      // Keep the stored time when the date is unchanged; a new date is noon in Manila.
+      createdAt:
+        /^\d{4}-\d{2}-\d{2}$/.test(day) && day !== manilaDay(created)
+          ? `${day}T12:00:00+08:00`
+          : created,
       updatedAt: now,
     };
     const next = previous ? posts.map((p) => (p.id === id ? post : p)) : [post, ...posts];
