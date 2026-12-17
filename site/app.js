@@ -136,7 +136,7 @@ const category = (id) =>
   id === 'general' ? 'Company updates' : getDivision(id)?.short || 'Company updates';
 const covers = ['architecture.jpg', 'solar.jpg', 'construction.jpg', 'development.jpg'];
 const coverURL = (name) =>
-  /^(data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+|assets\/[a-zA-Z0-9_./ -]+)$/.test(
+  /^(data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+|assets\/[a-zA-Z0-9_./ -]+|\/media\/[a-f0-9]{64}\.(jpg|png|webp))$/.test(
     name || '',
   )
     ? name

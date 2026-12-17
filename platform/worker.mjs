@@ -121,7 +121,7 @@ async function rate(env, id, max, seconds = 900) {
   ).first();
   if (record.count > max) fail(429, 'Too many attempts. Please try again later.');
 }
-async function body(request) {
+async function body(request, limit = 5_000_000) {
   const mediaType = request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
   if (mediaType !== 'application/json') fail(415, 'Send JSON.');
   const reader = request.body?.getReader();
@@ -132,9 +132,9 @@ async function body(request) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.length;
-      if (size > 5_000_000) {
+      if (size > limit) {
         await reader.cancel();
-        fail(413, 'Request too large.');
+        fail(413, `Request too large. The limit is ${limit / 1_000_000} MB.`);
       }
       chunks.push(value);
     }
@@ -312,11 +312,105 @@ function text(value, limit = 5000) {
   if (typeof value !== 'string' || value.length > limit) fail(400, 'Invalid or oversized text.');
   return value;
 }
+// Uploaded photos are kept one per row in the media table (see storeMedia), not inside the
+// shared content record, so their total size no longer counts against that record's row limit.
+// One photo still has to fit in one D1 row: about 1 MB once resized, which the browser ensures.
+export const MEDIA_LIMIT = 1_400_000; // base64 characters, about 1 MB of image data
+const dataImage = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const mediaRef = /^\/media\/[a-f0-9]{64}\.(jpg|png|webp)$/;
+const megabytes = (characters) => ((characters * 3) / 4 / 1_000_000).toFixed(1);
 function image(value) {
-  text(value, 1_400_000);
+  if (typeof value !== 'string') fail(400, 'Use a local asset or JPEG, PNG or WebP image.');
+  if (value.startsWith('data:') && value.length > MEDIA_LIMIT)
+    fail(
+      413,
+      `This photo is ${megabytes(value.length)} MB after resizing; the limit is ${megabytes(MEDIA_LIMIT)} MB per photo. Try a smaller photo.`,
+    );
+  text(value, MEDIA_LIMIT);
   if (!value || (/^assets\/[a-zA-Z0-9_./ -]+$/.test(value) && !value.includes('..'))) return value;
-  if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) return value;
+  if (mediaRef.test(value) || dataImage.test(value)) return value;
   fail(400, 'Use a local asset or JPEG, PNG or WebP image.');
+}
+const MEDIA_TABLE =
+  'CREATE TABLE IF NOT EXISTS media(id TEXT PRIMARY KEY, type TEXT NOT NULL, data TEXT NOT NULL, created_at INTEGER NOT NULL)';
+const mediaExtensions = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+/** Moves every uploaded (data URL) photo in validated content into the media table and puts a
+ * /media/<sha256>.<ext> address in its place. Identical photos share one row. */
+export async function storeMedia(env, content) {
+  const found = new Map();
+  const visit = (value) => {
+    if (Array.isArray(value)) return value.map(visit);
+    if (value && typeof value === 'object')
+      return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, visit(v)]));
+    if (typeof value === 'string' && dataImage.test(value)) {
+      if (!found.has(value)) found.set(value, null);
+      return { media: value };
+    }
+    return value;
+  };
+  const marked = visit(content);
+  if (!found.size) return content;
+  await query(env, MEDIA_TABLE).run();
+  const now = Date.now();
+  for (const value of found.keys()) {
+    const type = value.slice(5, value.indexOf(';'));
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+    const id = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    await query(
+      env,
+      'INSERT INTO media(id,type,data,created_at) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET created_at=excluded.created_at',
+      id,
+      type,
+      value.slice(value.indexOf(',') + 1),
+      now,
+    ).run();
+    found.set(value, `/media/${id}.${mediaExtensions[type]}`);
+  }
+  const restore = (value) => {
+    if (Array.isArray(value)) return value.map(restore);
+    if (value && typeof value === 'object') {
+      if (Object.keys(value).length === 1 && typeof value.media === 'string' && found.has(value.media))
+        return found.get(value.media);
+      return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, restore(v)]));
+    }
+    return value;
+  };
+  return restore(marked);
+}
+/** Removes photos no saved content uses any more. A day's grace keeps cached pages working. */
+async function pruneMedia(env, body, now = Date.now()) {
+  const used = [...new Set([...body.matchAll(/\/media\/([a-f0-9]{64})\./g)].map((m) => m[1]))];
+  try {
+    await query(
+      env,
+      'DELETE FROM media WHERE created_at<? AND id NOT IN (SELECT value FROM json_each(?))',
+      now - 86400000,
+      JSON.stringify(used),
+    ).run();
+  } catch (error) {
+    if (!/no such table/i.test(String(error?.message))) throw error;
+  }
+}
+async function serveMedia(env, path, method) {
+  const match = path.match(/^\/media\/([a-f0-9]{64})\.(jpg|png|webp)$/);
+  let row = null;
+  if (match)
+    try {
+      row = await query(env, 'SELECT type,data FROM media WHERE id=?', match[1]).first();
+    } catch (error) {
+      if (!/no such table/i.test(String(error?.message))) throw error;
+    }
+  if (!row) return new Response('Not found.', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+  const binary = atob(row.data);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new Response(method === 'HEAD' ? null : bytes, {
+    headers: {
+      'Content-Type': row.type,
+      'Content-Length': String(bytes.length),
+      'Cache-Control': 'public, max-age=31536000, immutable',
+    },
+  });
 }
 // A stored timestamp from the editor: a short parseable date, not more than a day ahead.
 const validStamp = (v) =>
@@ -609,6 +703,7 @@ async function route(request, env, context) {
   if (onOffice && read && (path === '/' || path === '/index.html'))
     return Response.redirect(new URL('/admin', url), 302);
   if (request.method === 'OPTIONS') return new Response(null, { status: 405 });
+  if (read && path.startsWith('/media/')) return serveMedia(env, path, request.method);
   if (path.startsWith('/api/') && !read)
     origin(request, staffApi ? env.OFFICE_ORIGIN || env.APP_ORIGIN : env.APP_ORIGIN);
   if (onOffice && path.startsWith('/api/') && !staffApi) fail(404, 'Not found.');
@@ -1307,8 +1402,9 @@ async function route(request, env, context) {
     if (request.method === 'GET') return json(await getContent(env));
     if (request.method === 'PUT') {
       csrf(request, s);
-      const input = await body(request);
-      const value = validateContent(input.content);
+      // Room for three new photos alongside older content that still carries photos inline.
+      const input = await body(request, 12_000_000);
+      const value = await storeMedia(env, validateContent(input.content));
       const stored = await query(env, 'SELECT body FROM content WHERE id=1').first();
       const changed = sensitiveChanged(
         stored ? JSON.parse(stored.body).settings : {},
@@ -1317,10 +1413,12 @@ async function route(request, env, context) {
       if (changed.length && !(await unlocked(request, env, s)))
         fail(403, 'Confirm your password to change company settings, then save again.');
       // D1 stores the whole record in one row (about 2 MB at most); refuse before the database does.
-      if (new TextEncoder().encode(JSON.stringify(value)).length > 1_900_000)
+      // Photos live in the media table, so only text counts here.
+      const size = new TextEncoder().encode(JSON.stringify(value)).length;
+      if (size > 1_900_000)
         fail(
           413,
-          'The website content is too large to save. Remove or replace some uploaded images, then try again.',
+          `The website text is too large to save (${(size / 1_000_000).toFixed(1)} MB; the limit is 1.9 MB). Shorten some descriptions or posts, then try again.`,
         );
       const result = await query(
         env,
@@ -1329,6 +1427,7 @@ async function route(request, env, context) {
         Number(input.version),
       ).run();
       if (!result.meta.changes) fail(409, 'Content changed elsewhere. Reload before saving.');
+      await pruneMedia(env, JSON.stringify(value));
       await audit(env, s.email, 'content_saved');
       if (changed.length) await audit(env, s.email, 'settings_changed:' + changed.join(','));
       return json(await getContent(env));

@@ -145,7 +145,9 @@ window.TechouseContent = (() => {
     }
   }
   function imageURL(v) {
-    return /^(data:image\/(jpeg|png|webp);base64,|assets\/)/.test(v || '') ? v : 'assets/solar.jpg';
+    return /^(data:image\/(jpeg|png|webp);base64,|assets\/|\/media\/[a-f0-9]{64}\.)/.test(v || '')
+      ? v
+      : 'assets/solar.jpg';
   }
   function apply(path) {
     const group = path === '/' ? 'home' : path === '/about' ? 'about' : '';
@@ -176,16 +178,16 @@ window.TechouseContent = (() => {
     const form = document.querySelector('#post-form');
     if (form) {
       const select = form.elements.cover;
-      if (/^data:image\//.test(form.dataset.upload || '')) return;
+      if (/^(data:image\/|\/media\/)/.test(form.dataset.upload || '')) return;
       const previous = posts.find((p) => p.id === form.dataset.id);
-      if (previous?.cover?.startsWith('data:image/')) {
+      if (/^(data:image\/|\/media\/)/.test(previous?.cover || '')) {
         const opt = new Option('Uploaded image', previous.cover, true, true);
         select.add(opt);
       }
       const label = document.createElement('label');
       label.className = 'upload-field';
       label.innerHTML =
-        'Upload a custom cover<input type="file" accept="image/jpeg,image/png,image/webp" data-post-upload><small>JPEG, PNG or WebP. Images are resized before saving.</small>';
+        'Upload a custom cover<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" data-post-upload><small>JPEG, PNG or WebP. Images are resized before saving.</small>';
       select.parentElement.after(label);
     }
   }
@@ -219,7 +221,7 @@ window.TechouseContent = (() => {
         .map((s, i) => (s.kind === kind ? row(s, i) : ''))
         .join('')}</div></div>`;
     const editor = (s, i) =>
-      `<div class="content-field photo-editor${s.kind === 'logo' ? ' photo-editor-logo' : ''}" data-photo-editor="${s.key}"${i ? ' hidden' : ''}><label for="banner-upload-${s.key}">${s.label} ${s.kind === 'logo' ? 'logo' : 'elevator photo'}</label><img class="upload-preview${s.kind === 'logo' ? ' upload-preview-logo' : ''}" src="${escape(s.src)}" data-default-image="${s.empty}" alt="${s.label} ${s.kind} preview"><input id="banner-upload-${s.key}" type="file" accept="${s.kind === 'logo' ? 'image/png,image/webp,image/jpeg' : 'image/jpeg,image/png,image/webp'}" data-banner-upload="${s.key}" data-max-size="${s.kind === 'logo' ? 600 : 1000}"${s.kind === 'logo' ? ' data-format="png"' : ''}><small class="photo-editor-hint">${s.kind === 'logo' ? 'Use the logo file the manufacturer supplied. PNG with a transparent background works best.' : 'A landscape photo of this kind of elevator, ideally one of your own installations.'}</small><label class="restore-image"><input type="checkbox" name="remove-${s.key}"> ${s.kind === 'logo' ? 'Remove logo (show the name)' : 'Remove upload (show the default photo)'}</label></div>`;
+      `<div class="content-field photo-editor${s.kind === 'logo' ? ' photo-editor-logo' : ''}" data-photo-editor="${s.key}"${i ? ' hidden' : ''}><label for="banner-upload-${s.key}">${s.label} ${s.kind === 'logo' ? 'logo' : 'elevator photo'}</label><img class="upload-preview${s.kind === 'logo' ? ' upload-preview-logo' : ''}" src="${escape(s.src)}" data-default-image="${s.empty}" alt="${s.label} ${s.kind} preview"><input id="banner-upload-${s.key}" type="file" accept="${s.kind === 'logo' ? 'image/png,image/webp,image/jpeg,.jpg,.jpeg,.png,.webp' : 'image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif'}" data-banner-upload="${s.key}" data-max-size="${s.kind === 'logo' ? 600 : 1000}"${s.kind === 'logo' ? ' data-format="png"' : ''}><small class="photo-editor-hint">${s.kind === 'logo' ? 'Use the logo file the manufacturer supplied. PNG with a transparent background works best.' : 'A landscape photo of this kind of elevator, ideally one of your own installations.'}</small><label class="restore-image"><input type="checkbox" name="remove-${s.key}"> ${s.kind === 'logo' ? 'Remove logo (show the name)' : 'Remove upload (show the default photo)'}</label></div>`;
     return `<div class="photo-picker" data-photo-picker>${list('photo', 'Elevator types')}${list('logo', 'Brand logos')}<div class="photo-picker-editor">${slots.map(editor).join('')}</div></div>`;
   }
   // Division pages staff have closed for now. The division stays on the homepage, in menus and in
@@ -331,7 +333,7 @@ window.TechouseContent = (() => {
                 : group.id === 'elevator-photos'
                   ? photoPicker()
                   : group.id === 'images'
-                    ? `<div class="image-editor-grid">${divisions.map((id) => `<div class="content-field"><label for="banner-upload-${id}">${id.charAt(0).toUpperCase() + id.slice(1)}</label><img class="upload-preview" src="${imageURL(data.images[id] || 'assets/' + defaultImages[id])}" data-default-image="${escape('assets/' + defaultImages[id])}" alt="${id} banner preview"><input id="banner-upload-${id}" type="file" accept="image/jpeg,image/png,image/webp" data-banner-upload="${id}"><label class="restore-image"><input type="checkbox" name="remove-${id}"> Use original image</label></div>`).join('')}</div>`
+                    ? `<div class="image-editor-grid">${divisions.map((id) => `<div class="content-field"><label for="banner-upload-${id}">${id.charAt(0).toUpperCase() + id.slice(1)}</label><img class="upload-preview" src="${imageURL(data.images[id] || 'assets/' + defaultImages[id])}" data-default-image="${escape('assets/' + defaultImages[id])}" alt="${id} banner preview"><input id="banner-upload-${id}" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" data-banner-upload="${id}"><label class="restore-image"><input type="checkbox" name="remove-${id}"> Use original image</label></div>`).join('')}</div>`
                     : fields
                         .filter(group.filter)
                         .map(([page, selector, label]) => {
@@ -398,7 +400,7 @@ window.TechouseContent = (() => {
       )
       .join(
         '',
-      )}<label class="content-field">Project description<textarea name="description" required maxlength="2500"></textarea></label><h3 class="project-editor-section-heading">Investment & property</h3><p class="project-editor-section-note">Optional details shown in the project portfolio. Leave unknown values blank. Solar projects also show system, payback, maintenance and roof details.</p>${projectDetailFields.map(([name, label, hint]) => `<label class="content-field" ${name === 'projectCost' ? '' : 'data-solar-only'}>${label}<input name="${name}" maxlength="500" placeholder="${escape(hint)}"></label>`).join('')}<h3 class="project-editor-section-heading">Project story</h3>${projectStoryFields.map(([name, label, hint]) => `<label class="content-field">${label}<textarea name="${name}" maxlength="2500" placeholder="${escape(hint)}"></textarea></label>`).join('')}<h3 class="project-editor-section-heading">Photos & publication</h3><label class="content-field">Project photos<input type="file" multiple accept="image/jpeg,image/png,image/webp" data-project-upload><small>Add up to 3 images. Manage or remove each photo below.</small></label><img class="upload-preview" id="project-image-preview" src="assets/solar.jpg" alt="Project image preview"><label class="content-field">Category<select name="sector"></select></label><label class="content-field">Status<select name="status"><option value="published">Published</option><option value="draft">Draft</option></select></label><label><input type="checkbox" name="sample" checked> Illustrative sample, not completed company work</label><p id="project-status" role="status"></p><button class="button" type="submit">Save project</button> <button type="button" class="button outline" data-new-project>New project</button></form><div>${data.projects.map((p) => `<article class="form-card project-admin-card"><span class="pill">${p.sample ? 'SAMPLE · ' : ''}${escape(p.status)}</span><h3>${escape(p.title)}</h3><p>${escape(p.location)} · ${escape(p.capacity)}</p><button type="button" class="text-link" data-edit-project="${escape(p.id)}">Edit</button> <button type="button" class="text-link" data-delete-project="${escape(p.id)}">Remove</button></article>`).join('')}</div></div></section>`;
+      )}<label class="content-field">Project description<textarea name="description" required maxlength="2500"></textarea></label><h3 class="project-editor-section-heading">Investment & property</h3><p class="project-editor-section-note">Optional details shown in the project portfolio. Leave unknown values blank. Solar projects also show system, payback, maintenance and roof details.</p>${projectDetailFields.map(([name, label, hint]) => `<label class="content-field" ${name === 'projectCost' ? '' : 'data-solar-only'}>${label}<input name="${name}" maxlength="500" placeholder="${escape(hint)}"></label>`).join('')}<h3 class="project-editor-section-heading">Project story</h3>${projectStoryFields.map(([name, label, hint]) => `<label class="content-field">${label}<textarea name="${name}" maxlength="2500" placeholder="${escape(hint)}"></textarea></label>`).join('')}<h3 class="project-editor-section-heading">Photos & publication</h3><label class="content-field">Project photos<input type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" data-project-upload><small>Add up to 3 images. Manage or remove each photo below.</small></label><img class="upload-preview" id="project-image-preview" src="assets/solar.jpg" alt="Project image preview"><label class="content-field">Category<select name="sector"></select></label><label class="content-field">Status<select name="status"><option value="published">Published</option><option value="draft">Draft</option></select></label><label><input type="checkbox" name="sample" checked> Illustrative sample, not completed company work</label><p id="project-status" role="status"></p><button class="button" type="submit">Save project</button> <button type="button" class="button outline" data-new-project>New project</button></form><div>${data.projects.map((p) => `<article class="form-card project-admin-card"><span class="pill">${p.sample ? 'SAMPLE · ' : ''}${escape(p.status)}</span><h3>${escape(p.title)}</h3><p>${escape(p.location)} · ${escape(p.capacity)}</p><button type="button" class="text-link" data-edit-project="${escape(p.id)}">Edit</button> <button type="button" class="text-link" data-delete-project="${escape(p.id)}">Remove</button></article>`).join('')}</div></div></section>`;
   }
   // Division picks the category list and the label of the key fact (capacity, scope, modules...).
   function syncProjectDivision(form, sector) {
@@ -422,19 +424,54 @@ window.TechouseContent = (() => {
     const select = event.target.closest('[data-project-division]');
     if (select) syncProjectDivision(select.form);
   });
-  // Resize uploads before storage; only decoded raster images are accepted.
+  // Resize and compress uploads in the browser; only decoded raster images are accepted. The
+  // server keeps each photo in its own row, which holds about 1 MB, so aim well under that.
+  // Phones and some browsers report JPEGs as image/jpg, image/pjpeg or with no type at all, and
+  // iPhones send HEIC; judge by type or file extension, then let the browser try to decode it.
+  const photoFile = (file) =>
+    !!file &&
+    (/^image\/(jpe?g|pjpeg|png|webp|hei[cf])$/i.test(file.type) ||
+      /\.(jpe?g|jfif|png|webp|hei[cf])$/i.test(file.name || ''));
+  const UPLOAD_TARGET = 900_000; // data URL characters, about 650 KB of image data
   async function upload(file, maxSize = 1440, format = 'jpeg') {
-    if (!file || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
-      throw Error('Choose a JPEG, PNG or WebP image.');
-    if (file.size > 15 * 1024 * 1024) throw Error('Choose an image smaller than 15 MB.');
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height));
+    if (!photoFile(file))
+      throw Error(`“${file?.name || 'This file'}” is not a JPG, PNG, WebP or HEIC photo.`);
+    if (file.size > 25 * 1024 * 1024)
+      throw Error(
+        `“${file.name}” is ${(file.size / 1024 / 1024).toFixed(1)} MB. Choose a photo under 25 MB.`,
+      );
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+    } catch {
+      throw Error(
+        /hei[cf]/i.test(file.type + file.name)
+          ? `This browser cannot open HEIC photos like “${file.name}”. Export it as JPG, or upload it from Safari.`
+          : `“${file.name}” could not be read as an image. Try saving it again as a JPG.`,
+      );
+    }
     const canvas = document.createElement('canvas');
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    let url = '';
+    // Step the size and quality down until the photo fits; ordinary photos fit on the first try.
+    for (const [size, quality] of [
+      [maxSize, 0.8],
+      [maxSize, 0.68],
+      [Math.round(maxSize * 0.8), 0.68],
+      [Math.round(maxSize * 0.6), 0.62],
+    ]) {
+      const scale = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      url = format === 'png' ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', quality);
+      if (url.length <= UPLOAD_TARGET) break;
+    }
     bitmap.close();
-    return format === 'png' ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.78);
+    if (url.length > UPLOAD_TARGET)
+      throw Error(
+        `“${file.name}” is still ${((url.length * 3) / 4 / 1_000_000).toFixed(1)} MB after resizing; the limit is ${((UPLOAD_TARGET * 3) / 4 / 1_000_000).toFixed(1)} MB per photo. Try a simpler image.`,
+      );
+    return url;
   }
   document.addEventListener('input', (event) => {
     const form = event.target.closest('#website-customizer');
