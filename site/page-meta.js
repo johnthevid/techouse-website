@@ -72,14 +72,14 @@
       description: 'News and project updates from Techouse Construction.',
     },
     '/partnership': {
-      name: 'Refer & earn 3% · Be a partner',
+      name: 'Refer & earn {commission} · Be a partner',
       description:
-        'Know a home or business ready for solar? Introduce them to Techouse and earn 3% of every closed, signed and paid solar project.',
+        'Know a home or business ready for solar? Introduce them to Techouse and earn {commission} of every closed, signed and paid solar project.',
     },
     '/partnership/apply': {
       name: 'Apply to be a partner',
       parent: '/partnership',
-      description: 'Apply to the Techouse solar referral partner program and earn 3% on every paid project you bring in.',
+      description: 'Apply to the Techouse solar referral partner program and earn {commission} on every paid project you bring in.',
     },
     '/inquiry': {
       name: 'Start a project · Request a quote',
@@ -88,16 +88,25 @@
     },
   };
   const normal = (path) => String(path || '/').split('?')[0].replace(/\/+$/, '') || '/';
-  function lookup(path) {
+  // Refer & Earn commission, set in the back office (settings.referralCommission, in percent).
+  const DEFAULT_COMMISSION = 3;
+  function commissionText(settings) {
+    const value = settings?.referralCommission;
+    const rate = Number.isFinite(value) && value >= 0.1 && value <= 20 ? value : DEFAULT_COMMISSION;
+    return `${+rate.toFixed(2)}%`;
+  }
+  function lookup(path, settings) {
     const key = normal(path);
     const page = pages[key];
     if (!page) return null;
-    const title = page.title || `${page.name} · ${brand}`;
+    const fill = (text) => text.replaceAll('{commission}', commissionText(settings));
+    const name = (at) => fill(pages[at].name);
+    const title = page.title || `${name(key)} · ${brand}`;
     const trail = [];
-    for (let at = key; at && at !== '/'; at = pages[at]?.parent) trail.unshift({ path: at, name: pages[at].name });
-    return { path: key, title, description: page.description, trail };
+    for (let at = key; at && at !== '/'; at = pages[at]?.parent) trail.unshift({ path: at, name: name(at) });
+    return { path: key, title, description: fill(page.description), trail };
   }
   // Pages listed in sitemap.xml; division pages are left out while staff keep them closed.
   const sitemap = Object.keys(pages);
-  globalThis.TechousePageMeta = { brand, lookup, sitemap };
+  globalThis.TechousePageMeta = { brand, lookup, sitemap, commissionText };
 })();

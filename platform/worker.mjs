@@ -353,7 +353,7 @@ export function validateContent(input) {
       fail(400, 'Invalid settings.');
     for (const key of Object.keys(settings))
       if (
-        !['electricityRate', 'electricityRateNote', 'googleMapsKey', 'geoapifyKey', 'esriKey', 'bookingUrl', 'closedDivisions', 'contact', 'introSeconds'].includes(
+        !['electricityRate', 'electricityRateNote', 'referralCommission', 'googleMapsKey', 'geoapifyKey', 'esriKey', 'bookingUrl', 'closedDivisions', 'contact', 'introSeconds'].includes(
           key,
         )
       )
@@ -364,6 +364,13 @@ export function validateContent(input) {
       if (typeof rate !== 'number' || !Number.isFinite(rate) || rate < 1 || rate > 100)
         fail(400, 'Electricity rate must be between 1 and 100 PHP per kWh.');
       content.settings.electricityRate = Math.round(rate * 10000) / 10000;
+    }
+    // Refer & Earn commission in percent, shown on the partner page, banners and payout estimator.
+    if (settings.referralCommission !== undefined) {
+      const percent = settings.referralCommission;
+      if (typeof percent !== 'number' || !Number.isFinite(percent) || percent < 0.1 || percent > 20)
+        fail(400, 'Referral commission must be between 0.1% and 20%.');
+      content.settings.referralCommission = Math.round(percent * 100) / 100;
     }
     // Homepage opening length in seconds, in half-second steps.
     if (settings.introSeconds !== undefined) {
