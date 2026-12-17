@@ -6,7 +6,7 @@ export default {
   "/banner.css": "203486f30dde",
   "/divisions.css": "c66432776450",
   "/readability.css": "ffcd3044747d",
-  "/build-info.js": "7ddb43956842",
+  "/build-info.js": "1f92b39dd504",
   "/icons.js": "182e12056303",
   "/readability.js": "110dd2e081ee",
   "/catalogue.js": "e8d999bb898d",
