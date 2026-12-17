@@ -1,5 +1,18 @@
 # Current handoff
 
+## System admin & office staff accounts + 30 time-based Overview greetings (17 December 2026)
+
+Added two admin account roles (`system_admin` and `staff`), account display names (`Dex` for system admin, `Techouse` default for office staff), a system-admin-only **Team accounts** registration/management tab in Account Security, and 30 creative Philippine-time-based greetings on the Back Office Overview:
+
+- **Database (`platform/migrations/0012.sql`):** Added idempotent `user_profiles` and `invitation_profiles` tables storing each account's display name and role (`system_admin` vs `staff`). Existing sole admin accounts are automatically promoted to `system_admin` with default name `Dex`.
+- **Backend (`platform/accounts.mjs`, `platform/worker.mjs`):**
+  - `/api/auth/session` and `/api/admin/bootstrap.js` now include `name` and `role`.
+  - `/api/auth/setup` applies the invited account's `name` and `role` upon password setup.
+  - System-admin-only APIs (`403` for `staff`): `GET /api/admin/accounts`, `POST /api/admin/accounts/invite` (password-confirmed, 24-hour one-time `#setup=` link), `DELETE /api/admin/accounts/invite`, `DELETE /api/admin/accounts` (password-confirmed, blocks self-deletion), and `PATCH /api/admin/accounts/profile` (rename accounts).
+- **Account Security UI (`site/admin.html`, `site/admin.js`, `site/admin.css`):** Added **Team accounts** tab visible only to `system_admin` for registering new office staff or system admin accounts via one-time setup links, copying setup links, renaming accounts, revoking pending links, and removing non-self accounts.
+- **Back Office Overview greetings (`site/app.js`):** Replaced the static greeting with **30 unique, creative greetings** across 5 Philippine time bands (early morning, late morning, afternoon, evening, late night) personalized with the signed-in account's display name (`Dex`, `Techouse`, etc.).
+- **Production step:** Run additive migration `platform/migrations/0012.sql` in Cloudflare D1 Console (`techouse` database) to enable persistent display names and invited staff roles. (Before `0012.sql` is applied, the existing admin still works seamlessly as `system_admin` / `Dex`.)
+
 ## System hardening: CI, Cloudflare R2 media, decoupled office.html & normalized CMS (17 December 2026)
 
 Branch `feature/r2-storage`. Implemented all four structural hardening steps to keep one unified `office.techouseph.com` back office while eliminating the main fragility points:

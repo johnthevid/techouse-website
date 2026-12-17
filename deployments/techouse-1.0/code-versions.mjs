@@ -6,7 +6,7 @@ export default {
   "/banner.css": "203486f30dde",
   "/divisions.css": "c66432776450",
   "/readability.css": "ffcd3044747d",
-  "/build-info.js": "1f92b39dd504",
+  "/build-info.js": "b51ebf52f048",
   "/icons.js": "182e12056303",
   "/readability.js": "110dd2e081ee",
   "/catalogue.js": "e8d999bb898d",
@@ -54,7 +54,7 @@ export default {
   "/partner.js": "b6cc44b127ad",
   "/analytics.js": "3dc8f5a5687b",
   "/page-meta.js": "06eec176b2e9",
-  "/app.js": "2dfeb5ee394e",
+  "/app.js": "a305b6074627",
   "/office-products.css": "4e2795ec3298",
   "/office-insights.css": "296e7f5a0d74",
   "/office-theme.js": "eee8411d224a",
@@ -66,6 +66,6 @@ export default {
   "/staff-helper.css": "c4836f96b390",
   "/tip-avatar.js": "b8d60a155ff0",
   "/staff-helper.js": "263135229411",
-  "/admin.css": "661bba48d8f6",
-  "/admin.js": "47b38e26a944"
+  "/admin.css": "a72cf77e65ce",
+  "/admin.js": "e13a20dfae3e"
 };

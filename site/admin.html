@@ -22,10 +22,10 @@
     />
     <link rel="stylesheet" href="/styles.css?v=b028ee1c5533" />
     <link rel="stylesheet" href="/design-system.css?v=d767ea3dc8a1" />
-    <link rel="stylesheet" href="/admin.css?v=661bba48d8f6" />
+    <link rel="stylesheet" href="/admin.css?v=a72cf77e65ce" />
     <script src="/vendor/qrcodegen.js?v=2511bc17f40a" defer></script>
     <script src="/office-theme.js?v=eee8411d224a" defer></script>
-    <script src="/admin.js?v=47b38e26a944" defer></script>
+    <script src="/admin.js?v=e13a20dfae3e" defer></script>
   </head>
   <body class="account-page">
     <header id="header">
@@ -251,6 +251,16 @@
             tabindex="-1"
             >Quote verification</button
           >
+          <button
+            type="button"
+            role="tab"
+            id="security-tab-accounts"
+            aria-controls="security-pane-accounts"
+            aria-selected="false"
+            tabindex="-1"
+            hidden
+            >Team accounts</button
+          >
         </div>
         <article
           class="security-panel"
@@ -438,6 +448,78 @@
               >Loading verification setting…</p
             >
           </form>
+        </article>
+        <article
+          class="security-panel"
+          role="tabpanel"
+          id="security-pane-accounts"
+          aria-labelledby="security-tab-accounts"
+          hidden
+        >
+          <div class="security-description"
+            ><h2>Team accounts &amp; registration</h2>
+            <p
+              >Register a new office staff or system administrator account by generating a one-time
+              setup link. The recipient sets their own password and authenticator.</p
+            >
+            <p class="account-security-note"
+              >Account display names (such as Dex and Techouse) personalize the back-office overview
+              greetings. Only system administrators can view or manage this tab.</p
+            >
+          </div>
+          <div class="security-forms-stack">
+            <form id="register-account-form">
+              <h3>Register new account</h3>
+              <label
+                >Email address<input
+                  type="email"
+                  name="email"
+                  maxlength="254"
+                  placeholder="office@techouseph.com"
+                  required
+              /></label>
+              <label
+                >Account display name<input
+                  type="text"
+                  name="name"
+                  maxlength="40"
+                  value="Techouse"
+                  placeholder="Techouse"
+                  required
+              /></label>
+              <label
+                >Role<select name="role">
+                  <option value="staff" selected>Office staff</option>
+                  <option value="system_admin">System admin</option>
+                </select></label
+              >
+              <label
+                >Your current password<input
+                  type="password"
+                  name="password"
+                  autocomplete="current-password"
+                  maxlength="256"
+                  required
+              /></label>
+              <button class="button" type="submit">Create one-time setup link</button>
+            </form>
+            <div id="invite-link-box" class="invite-link-box" hidden>
+              <p><strong>One-time setup link ready</strong> — expires in 24 hours. Share it privately:</p>
+              <div class="invite-link-row">
+                <input id="invite-link-url" type="text" readonly aria-label="One-time setup link" />
+                <button class="button outline small" type="button" id="copy-invite-link">Copy link</button>
+              </div>
+            </div>
+            <p id="accounts-result" class="security-form-status" role="status"></p>
+            <div class="team-accounts-section">
+              <h3>Active accounts</h3>
+              <div id="team-accounts-list" class="team-accounts-list"></div>
+            </div>
+            <div class="team-accounts-section" id="pending-invites-section" hidden>
+              <h3>Pending setup links</h3>
+              <div id="pending-invites-list" class="team-accounts-list"></div>
+            </div>
+          </div>
         </article>
       </section>
     </main>

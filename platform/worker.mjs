@@ -52,6 +52,11 @@ import {
   sensitiveChanged,
   validateContent,
 } from './cms-store.mjs';
+import {
+  accountsRoute,
+  applyInvitationProfile,
+  getUserProfile,
+} from './accounts.mjs';
 
 export {
   MEDIA_LIMIT,
@@ -166,6 +171,7 @@ async function route(request, env, context) {
       Date.now(),
     ).run();
     if (!result.meta.changes) fail(409, 'This account has already been created.');
+    await applyInvitationProfile(env, digest, invite.email);
     await query(env, 'DELETE FROM invitations WHERE token=?', digest).run();
     await audit(env, invite.email, 'account_provisioned');
     return json({ email: invite.email });
@@ -694,8 +700,11 @@ async function route(request, env, context) {
   }
   if (path === '/api/auth/session' && request.method === 'GET') {
     const s = await session(request, env, 'admin');
-    return json({ email: s.email, csrf: s.csrf });
+    const profile = await getUserProfile(env, s.email);
+    return json({ email: s.email, csrf: s.csrf, name: profile.name, role: profile.role });
   }
+  const accountResponse = await accountsRoute(request, env, path);
+  if (accountResponse) return accountResponse;
   if (['/api/auth/password', '/api/auth/mfa/remove'].includes(path) && request.method === 'POST') {
     const active = await session(request, env, 'admin');
     csrf(request, active);
@@ -756,9 +765,14 @@ async function route(request, env, context) {
   }
   if (path === '/api/admin/bootstrap.js' && request.method === 'GET') {
     const active = await session(request, env, 'admin');
-    const saved = await getContent(env);
+    const [saved, profile] = await Promise.all([
+      getContent(env),
+      getUserProfile(env, active.email),
+    ]);
     const payload = JSON.stringify({
       email: active.email,
+      name: profile.name,
+      role: profile.role,
       csrf: active.csrf,
       ...(env.OFFICE_ORIGIN ? { publicOrigin: env.APP_ORIGIN } : {}),
       version: saved.version,

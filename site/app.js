@@ -953,6 +953,65 @@ function adminTabs(active, className = 'admin-tabs') {
 function postRow(p) {
   return `<div class="post-row"><div class="row-title"><strong>${esc(p.title)}</strong><small>${esc(category(p.division))}${p.sample ? ' · Example content' : ''}</small></div><span class="status ${p.status === 'draft' ? 'draft' : ''}">${p.status === 'published' ? 'Published' : 'Draft'}</span><span class="row-date">${dateText(p.updatedAt)}</span><div class="row-actions">${p.status === 'published' ? `<a href="/updates/${encodeURIComponent(p.id)}" aria-label="View ${esc(p.title)}">View</a>` : ''}<a href="#/office/edit/${encodeURIComponent(p.id)}" aria-label="Edit ${esc(p.title)}">Edit</a><button class="danger" data-delete-post="${esc(p.id)}" aria-label="Delete ${esc(p.title)}">Delete</button></div></div>`;
 }
+const OFFICE_GREETINGS = {
+  earlyMorning: [
+    'Rise and shine, {name} — the solar panels are already clocking in.',
+    'Early bird catches the sunshine, {name}.',
+    'Fresh coffee, fresh leads — morning, {name}.',
+    'Sunlight’s up and so are you, {name}.',
+    'Morning, {name} — let’s build something solid today.',
+    'Top of the morning, {name}. Ready to power the day?',
+  ],
+  lateMorning: [
+    'Good morning, {name} — peak sun hours are rolling in.',
+    'Hey {name}, full wattage mode activated.',
+    'Morning momentum looks good on you, {name}.',
+    'Blueprints out, coffee topped up — welcome back, {name}.',
+    'Bright skies ahead, {name}. Let’s see who reached out.',
+    'Good morning, {name} — another day, another rooftop to power.',
+  ],
+  afternoon: [
+    'Good afternoon, {name} — solar output is peaking right now.',
+    'Hey {name}, hope lunch hit the spot.',
+    'Midday check-in, {name} — everything’s humming along.',
+    'Afternoon, {name}. Keep those kilowatts and inquiries flowing.',
+    'Cruising through the afternoon, {name}.',
+    'Sun’s high and the grid’s happy — welcome back, {name}.',
+  ],
+  evening: [
+    'Good evening, {name} — switching over to battery power.',
+    'Evening, {name}. Wrapping up strong today?',
+    'Sunset check-in, {name} — let’s see how the site did today.',
+    'Hey {name}, the panels are clocking out — take it easy.',
+    'Golden hour greetings, {name}.',
+    'Good evening, {name} — solid day’s work on the board.',
+  ],
+  lateNight: [
+    'Burning the midnight oil, {name}?',
+    'Night owl shift, {name} — running on backup batteries.',
+    'Quiet hours, big ideas — welcome back, {name}.',
+    'Still up, {name}? The website never sleeps either.',
+    'Late-night command center, {name}. Don’t forget to rest.',
+    'Hey {name}, even the sun’s asleep — quick check-in?',
+  ],
+};
+const officeGreetingPick = Math.floor(Math.random() * 6);
+function officeGreeting(name, hour) {
+  const band =
+    hour >= 5 && hour < 9
+      ? 'earlyMorning'
+      : hour >= 9 && hour < 12
+        ? 'lateMorning'
+        : hour >= 12 && hour < 17
+          ? 'afternoon'
+          : hour >= 17 && hour < 21
+            ? 'evening'
+            : 'lateNight';
+  const pool = OFFICE_GREETINGS[band];
+  const label = String(name || 'Techouse').trim() || 'Techouse';
+  return pool[officeGreetingPick % pool.length].replaceAll('{name}', label);
+}
+window.TechouseGreetings = { bands: OFFICE_GREETINGS, pick: officeGreeting };
 function adminDashboard() {
   const hour = Number(
     new Intl.DateTimeFormat('en-PH', {
@@ -961,7 +1020,7 @@ function adminDashboard() {
       hourCycle: 'h23',
     }).format(new Date()),
   );
-  const dayPart = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
+  const greeting = officeGreeting(window.TechouseAdmin?.name || 'Techouse', hour);
   const projects = window.TechouseContent.snapshot().projects;
   const published = projects.filter((p) => p.status === 'published').length;
   const tasks = [
@@ -984,7 +1043,7 @@ function adminDashboard() {
       'solar_power',
     ],
   ];
-  return `<section class="container admin-shell office-dashboard" id="office-overview-live">${adminTop(`Good ${dayPart}, Techouse.`, 'Here’s what’s happening on your website this week.')}${adminTabs('dashboard')}<div class="office-dashboard-grid"><section class="office-recent-inquiries"><div class="office-section-heading"><h2>Latest inquiries</h2><a class="text-link" href="#/office/inquiries">All inquiries ${arrow}</a></div><div class="ix-latest"></div></section><div class="office-overview-stats office-stats-four"><a href="#/office/traffic"><span>Visitors, last 7 days</span><strong data-stat="visitors">…</strong><small data-stat="visitors-note"></small></a><a href="#/office/inquiries"><span>Inquiries, last 7 days</span><strong data-stat="recent">…</strong><small>Spam excluded</small></a><a href="#/office/inquiries"><span>Not opened yet</span><strong data-stat="awaiting">…</strong><small>Open to mark as seen</small></a><a href="#/office/projects"><span>Published projects</span><strong>${published}</strong><small>${posts.filter((p) => p.status === 'draft').length} draft updates</small></a></div></div>${window.TechouseAdmin ? '' : '<p class="office-delivery-note">Local workspace: inquiry counts cover demo requests saved in this browser.</p>'}<div class="office-tool-grid office-three-tasks">${tasks.map(([title, description, path, icon]) => `<article class="office-tool-card">${window.TechouseIcons.icon(icon)}<h2>${esc(title)}</h2><p>${description}</p><div class="office-task-actions"><a class="button outline" href="#${path}"><span class="office-task-action-label">Open ${esc(title.toLowerCase())}</span> ${arrow}</a></div></article>`).join('')}</div></section>`;
+  return `<section class="container admin-shell office-dashboard" id="office-overview-live">${adminTop(greeting, 'Here’s what’s happening on your website this week.')}${adminTabs('dashboard')}<div class="office-dashboard-grid"><section class="office-recent-inquiries"><div class="office-section-heading"><h2>Latest inquiries</h2><a class="text-link" href="#/office/inquiries">All inquiries ${arrow}</a></div><div class="ix-latest"></div></section><div class="office-overview-stats office-stats-four"><a href="#/office/traffic"><span>Visitors, last 7 days</span><strong data-stat="visitors">…</strong><small data-stat="visitors-note"></small></a><a href="#/office/inquiries"><span>Inquiries, last 7 days</span><strong data-stat="recent">…</strong><small>Spam excluded</small></a><a href="#/office/inquiries"><span>Not opened yet</span><strong data-stat="awaiting">…</strong><small>Open to mark as seen</small></a><a href="#/office/projects"><span>Published projects</span><strong>${published}</strong><small>${posts.filter((p) => p.status === 'draft').length} draft updates</small></a></div></div>${window.TechouseAdmin ? '' : '<p class="office-delivery-note">Local workspace: inquiry counts cover demo requests saved in this browser.</p>'}<div class="office-tool-grid office-three-tasks">${tasks.map(([title, description, path, icon]) => `<article class="office-tool-card">${window.TechouseIcons.icon(icon)}<h2>${esc(title)}</h2><p>${description}</p><div class="office-task-actions"><a class="button outline" href="#${path}"><span class="office-task-action-label">Open ${esc(title.toLowerCase())}</span> ${arrow}</a></div></article>`).join('')}</div></section>`;
 }
 function adminPosts() {
   return `<section class="container admin-shell">${adminTop('Website posts', 'Create a post, choose a division, and publish it to Updates. You can edit or remove it at any time.', `<a class="button" href="#/office/new">+ Create a post</a>`)}${adminTabs('posts')}<div class="admin-tools"><div class="filter-buttons" aria-label="Filter posts"><button class="active" data-post-filter="all" aria-pressed="true">All posts (${posts.length})</button><button data-post-filter="published" aria-pressed="false">Published (${publishedPosts().length})</button><button data-post-filter="draft" aria-pressed="false">Drafts (${posts.filter((p) => p.status === 'draft').length})</button></div><input class="search-input" id="post-search" type="search" placeholder="Search posts…" aria-label="Search posts"></div><div class="post-table"><div class="table-heading"><span>Post</span><span>Status</span><span>Updated</span><span style="text-align:right">Actions</span></div><div id="post-rows">${
