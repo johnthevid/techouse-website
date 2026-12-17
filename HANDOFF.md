@@ -1,5 +1,14 @@
 # Current handoff
 
+## Solar calculator shows monthly savings, no assumed bill (17 December 2026)
+
+Branch `claude/project-thread-kw9pqa`. Dex reported the savings defaulting to about ₱55k with no details entered, then asked to drop the project cost and show monthly savings instead.
+
+- Cause: the bill field was pre-filled with ₱6,000, so two clicks on the suggested answers produced an estimate (and the inquiry confirmation's "saving ₱X per year", about ₱51k–55k at current rates) from a bill the visitor never gave. The field is now empty ("Enter amount") and the result panel asks for the bill until one is entered; on phones that prompt now shows instead of staying hidden.
+- The public calculator no longer shows any project price, price range or payback. It leads with "Estimated monthly savings" (₱X a month); "See yearly savings and system size" shows yearly savings, share of the bill and system size. Setup cards show monthly and yearly savings. The inquiry prefill carries "Estimated savings: ₱X a month" instead of a budget. Calculator assumptions (4.5 h, 20% losses, 30 days, rate, coverage, price list in `solar-calculator.js`) are unchanged; prices are still computed internally but not shown.
+- Fixed: typing a bill then clicking "See yearly savings…" re-rendered the estimate on blur and closed it.
+- Checks: 87 of 87 tests pass.
+
 ## Editable Refer & Earn commission (17 December 2026)
 
 Branch `claude/project-thread-4hhqp5`. Dex asked for the partner commission to be editable under the Solar settings.
