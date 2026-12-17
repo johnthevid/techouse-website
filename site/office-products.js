@@ -86,7 +86,13 @@ window.TechouseProducts = (() => {
   }
   // Resize an upload in the browser. WebP keeps the transparent backgrounds of product cut-outs.
   async function resize(file) {
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file?.type))
+    if (
+      !file ||
+      !(
+        /^image\/(jpe?g|pjpeg|png|webp|hei[cf])$/i.test(file.type) ||
+        /\.(jpe?g|jfif|png|webp|hei[cf])$/i.test(file.name || '')
+      )
+    )
       throw Error('Choose a JPEG, PNG or WebP image.');
     if (file.size > 15 * 1024 * 1024) throw Error('Choose an image smaller than 15 MB.');
     const bitmap = await createImageBitmap(file);
@@ -171,7 +177,7 @@ window.TechouseProducts = (() => {
       ),
     ];
     const bundled = options.includes(p.image);
-    return `<fieldset class="px-field px-image"><legend>Product image</legend><div class="px-image-row"><div class="px-image-preview">${p.image ? `<img src="${esc(p.image)}" alt="Current product image">` : `<span>${icon('solar_power')} No image</span>`}</div><div class="px-image-controls"><label>Use an image already on the site<select name="imagePick"><option value="">${p.image && !bundled ? 'Uploaded image' : 'Choose an image'}</option>${options.map((path) => `<option value="${esc(path)}" ${p.image === path ? 'selected' : ''}>${esc(fileName(path))}</option>`).join('')}</select></label><label class="px-upload">Or upload a new image<input type="file" accept="image/jpeg,image/png,image/webp" data-product-image><small>JPEG, PNG or WebP. Resized to 900 px; transparent backgrounds are kept.</small></label>${p.image ? '<button type="button" class="text-link ix-danger-link" data-clear-image>Remove image</button>' : ''}</div></div><label>What the image shows <small>(optional)</small><input name="websiteModel" maxlength="80" value="${esc(p.websiteModel)}" placeholder="e.g. G12R SERIES"></label><small class="px-help">Shown in Technical details as “Website image: … · related product family”, so visitors know a photo may show a related model.</small><label>Image source link <small>(optional)</small><input name="imageSource" type="url" inputmode="url" maxlength="400" value="${esc(p.imageSource)}" placeholder="https://www.skyworth-pv.com/…"></label></fieldset>`;
+    return `<fieldset class="px-field px-image"><legend>Product image</legend><div class="px-image-row"><div class="px-image-preview">${p.image ? `<img src="${esc(p.image)}" alt="Current product image">` : `<span>${icon('solar_power')} No image</span>`}</div><div class="px-image-controls"><label>Use an image already on the site<select name="imagePick"><option value="">${p.image && !bundled ? 'Uploaded image' : 'Choose an image'}</option>${options.map((path) => `<option value="${esc(path)}" ${p.image === path ? 'selected' : ''}>${esc(fileName(path))}</option>`).join('')}</select></label><label class="px-upload">Or upload a new image<input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" data-product-image><small>JPEG, PNG or WebP. Resized to 900 px; transparent backgrounds are kept.</small></label>${p.image ? '<button type="button" class="text-link ix-danger-link" data-clear-image>Remove image</button>' : ''}</div></div><label>What the image shows <small>(optional)</small><input name="websiteModel" maxlength="80" value="${esc(p.websiteModel)}" placeholder="e.g. G12R SERIES"></label><small class="px-help">Shown in Technical details as “Website image: … · related product family”, so visitors know a photo may show a related model.</small><label>Image source link <small>(optional)</small><input name="imageSource" type="url" inputmode="url" maxlength="400" value="${esc(p.imageSource)}" placeholder="https://www.skyworth-pv.com/…"></label></fieldset>`;
   }
   function editorView() {
     if (!draft)

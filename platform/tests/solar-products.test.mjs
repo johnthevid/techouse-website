@@ -57,16 +57,27 @@ test('solar products are validated, saved and kept as drafts away from visitors'
   ).text();
   assert.match(boot, /Test Panel/);
   assert.doesNotMatch(boot, /Secret draft/);
-  // A record too large for one database row is refused with a clear message.
-  const huge = 'data:image/jpeg;base64,' + 'A'.repeat(650_000);
-  const tooBig = await f.request('/api/admin/content', 'PUT', {
+  // Product photos are stored on their own, so several large ones no longer fill the shared row.
+  const large = (i) => 'data:image/jpeg;base64,' + String(i).repeat(650_000);
+  const many = await f.request('/api/admin/content', 'PUT', {
     content: {
       ...saved.value.content,
-      products: [1, 2, 3].map((i) => product({ id: 'big-' + i, image: huge })),
+      products: [1, 2, 3].map((i) => product({ id: 'big-' + i, image: large(i) })),
     },
     version: saved.value.version,
   });
+  assert.equal(many.status, 200);
+  assert.match(many.value.content.products[0].image, /^\/media\/[a-f0-9]{64}\.jpg$/);
+  // One photo over the per-photo limit is refused with a clear message.
+  const tooBig = await f.request('/api/admin/content', 'PUT', {
+    content: {
+      ...many.value.content,
+      products: [product({ id: 'huge', image: 'data:image/jpeg;base64,' + 'A'.repeat(1_500_000) })],
+    },
+    version: many.value.version,
+  });
   assert.equal(tooBig.status, 413);
+  assert.match(tooBig.value.error, /limit is 1\.1 MB per photo/);
 });
 
 test('staff edit a product in the back office and visitors see it on the equipment page', async (t) => {
