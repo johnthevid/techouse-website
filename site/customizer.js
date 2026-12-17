@@ -50,6 +50,13 @@ window.TechouseContent = (() => {
         : current.address,
     };
   }
+  // Refer & Earn commission in percent. Staff change it in Website customizer → Solar calculator.
+  const DEFAULT_COMMISSION = 3;
+  function commission() {
+    const value = data.settings.referralCommission;
+    return Number.isFinite(value) && value >= 0.1 && value <= 20 ? value : DEFAULT_COMMISSION;
+  }
+  const commissionText = () => `${+commission().toFixed(2)}%`;
   // Upgrade only the untouched starter concepts; keep client-created/edited project records.
   const oldTitles = [
     'Residential rooftop concept',
@@ -246,7 +253,7 @@ window.TechouseContent = (() => {
   function rateFields() {
     const rate = data.settings.electricityRate ?? defaultRate();
     const note = data.settings.electricityRateNote || '';
-    return `<div class="content-field"><div class="customizer-field-heading"><label for="custom-electricity-rate">Electricity rate (₱ per kWh)</label><button type="button" data-reset-field="electricityRate" aria-label="Restore default electricity rate">Restore default</button></div><input id="custom-electricity-rate" name="electricityRate" type="number" min="1" max="100" step="0.0001" required value="${escape(rate)}" data-default="${escape(defaultRate())}"><small>Use the all-in residential rate from Meralco’s monthly advisory, for example 15.5510.</small></div><div class="content-field"><div class="customizer-field-heading"><label for="custom-electricity-rate-note">Rate source shown to visitors (optional)</label><button type="button" data-reset-field="electricityRateNote" aria-label="Clear rate source">Clear</button></div><input id="custom-electricity-rate-note" name="electricityRateNote" maxlength="120" value="${escape(note)}" data-default="" placeholder="Meralco, November 2026"></div>${(window.TechouseSettingsLock?.wrap || ((html) => html))(`<div class="content-field"><div class="customizer-field-heading"><label for="custom-google-maps-key">Google Maps API key (optional)</label><button type="button" data-reset-field="googleMapsKey" aria-label="Clear Google Maps API key">Clear</button></div><input id="custom-google-maps-key" name="googleMapsKey" data-default="" autocomplete="off" spellcheck="false" pattern="AIza[0-9A-Za-z_\\-]{35}" maxlength="39" placeholder="AIza…" value="${escape(data.settings.googleMapsKey || '')}"><small>Enables satellite view and roof outlining in solar inquiries, including when Geoapify is configured. Create a browser key with the Maps JavaScript, Places (New) and Maps Static APIs, restricted to this website’s addresses.</small></div><div class="content-field"><label for="custom-geoapify-key">Geoapify API key (optional)</label><input id="custom-geoapify-key" name="geoapifyKey" autocomplete="off" spellcheck="false" maxlength="128" value="${escape(data.settings.geoapifyKey || '')}"><small>Enables the street map for placing a property pin. Restrict this browser key to your website in Geoapify.</small></div><div class="content-field"><div class="customizer-field-heading"><label for="custom-esri-key">ArcGIS API key for satellite view (optional)</label><button type="button" data-reset-field="esriKey" aria-label="Clear ArcGIS API key">Clear</button></div><input id="custom-esri-key" name="esriKey" data-default="" autocomplete="off" spellcheck="false" maxlength="512" value="${escape(data.settings.esriKey || '')}"><small>Shows free Esri satellite photos when visitors pin their roof. Create a key with the Static basemap tiles privilege in a free ArcGIS Location Platform account and restrict it to this website. A Google Maps key, when set, is used instead.</small></div><div class="content-field"><div class="customizer-field-heading"><label for="custom-booking-url">Site visit booking page (optional)</label><button type="button" data-reset-field="bookingUrl" aria-label="Clear booking page">Clear</button></div><input id="custom-booking-url" name="bookingUrl" type="url" data-default="" autocomplete="off" spellcheck="false" maxlength="300" placeholder="https://cal.com/techouse/site-visit" value="${escape(data.settings.bookingUrl || '')}"><small>Paste a Cal.com event link or a Google Calendar appointment schedule link. Customers then book visits there, with confirmations and reminders from that service. Leave it empty to use the built-in visit calendar.</small></div>`, 'Booking page and map keys')}`;
+    return `<div class="content-field"><div class="customizer-field-heading"><label for="custom-electricity-rate">Electricity rate (₱ per kWh)</label><button type="button" data-reset-field="electricityRate" aria-label="Restore default electricity rate">Restore default</button></div><input id="custom-electricity-rate" name="electricityRate" type="number" min="1" max="100" step="0.0001" required value="${escape(rate)}" data-default="${escape(defaultRate())}"><small>Use the all-in residential rate from Meralco’s monthly advisory, for example 15.5510.</small></div><div class="content-field"><div class="customizer-field-heading"><label for="custom-electricity-rate-note">Rate source shown to visitors (optional)</label><button type="button" data-reset-field="electricityRateNote" aria-label="Clear rate source">Clear</button></div><input id="custom-electricity-rate-note" name="electricityRateNote" maxlength="120" value="${escape(note)}" data-default="" placeholder="Meralco, November 2026"></div><div class="content-field"><div class="customizer-field-heading"><label for="custom-referral-commission">Refer &amp; Earn commission (%)</label><button type="button" data-reset-field="referralCommission" aria-label="Restore default referral commission">Restore default</button></div><input id="custom-referral-commission" name="referralCommission" type="number" min="0.1" max="20" step="0.01" required value="${escape(commission())}" data-default="${DEFAULT_COMMISSION}"><small>The share of each closed, signed and paid solar project a partner earns. It updates the partner page, the payout estimator and every Refer &amp; Earn banner. Keep it in step with the signed Solar Sales Agency Agreement.</small></div>${(window.TechouseSettingsLock?.wrap || ((html) => html))(`<div class="content-field"><div class="customizer-field-heading"><label for="custom-google-maps-key">Google Maps API key (optional)</label><button type="button" data-reset-field="googleMapsKey" aria-label="Clear Google Maps API key">Clear</button></div><input id="custom-google-maps-key" name="googleMapsKey" data-default="" autocomplete="off" spellcheck="false" pattern="AIza[0-9A-Za-z_\\-]{35}" maxlength="39" placeholder="AIza…" value="${escape(data.settings.googleMapsKey || '')}"><small>Enables satellite view and roof outlining in solar inquiries, including when Geoapify is configured. Create a browser key with the Maps JavaScript, Places (New) and Maps Static APIs, restricted to this website’s addresses.</small></div><div class="content-field"><label for="custom-geoapify-key">Geoapify API key (optional)</label><input id="custom-geoapify-key" name="geoapifyKey" autocomplete="off" spellcheck="false" maxlength="128" value="${escape(data.settings.geoapifyKey || '')}"><small>Enables the street map for placing a property pin. Restrict this browser key to your website in Geoapify.</small></div><div class="content-field"><div class="customizer-field-heading"><label for="custom-esri-key">ArcGIS API key for satellite view (optional)</label><button type="button" data-reset-field="esriKey" aria-label="Clear ArcGIS API key">Clear</button></div><input id="custom-esri-key" name="esriKey" data-default="" autocomplete="off" spellcheck="false" maxlength="512" value="${escape(data.settings.esriKey || '')}"><small>Shows free Esri satellite photos when visitors pin their roof. Create a key with the Static basemap tiles privilege in a free ArcGIS Location Platform account and restrict it to this website. A Google Maps key, when set, is used instead.</small></div><div class="content-field"><div class="customizer-field-heading"><label for="custom-booking-url">Site visit booking page (optional)</label><button type="button" data-reset-field="bookingUrl" aria-label="Clear booking page">Clear</button></div><input id="custom-booking-url" name="bookingUrl" type="url" data-default="" autocomplete="off" spellcheck="false" maxlength="300" placeholder="https://cal.com/techouse/site-visit" value="${escape(data.settings.bookingUrl || '')}"><small>Paste a Cal.com event link or a Google Calendar appointment schedule link. Customers then book visits there, with confirmations and reminders from that service. Leave it empty to use the built-in visit calendar.</small></div>`, 'Booking page and map keys')}`;
   }
   function page(home, about, top, tabs) {
     const roots = {};
@@ -284,7 +291,7 @@ window.TechouseContent = (() => {
       {
         id: 'solar-rate',
         title: 'Solar calculator',
-        note: 'The electricity rate the solar calculator starts with. Update it each month from Meralco’s rate advisory. Visitors can still change it.',
+        note: 'The electricity rate the solar calculator starts with, and the Refer & Earn commission partners see. Update the rate each month from Meralco’s rate advisory. Visitors can still change it.',
         filter: () => false,
       },
       {
@@ -548,6 +555,13 @@ window.TechouseContent = (() => {
       if (Number.isFinite(rate) && rate > 0 && rate !== defaultRate())
         next.settings.electricityRate = rate;
       if (note) next.settings.electricityRateNote = note;
+      const referralCommission = Number(form.elements.namedItem('referralCommission').value);
+      if (
+        Number.isFinite(referralCommission) &&
+        referralCommission > 0 &&
+        referralCommission !== DEFAULT_COMMISSION
+      )
+        next.settings.referralCommission = referralCommission;
       const mapsKey = form.elements.namedItem('googleMapsKey').value.trim();
       if (mapsKey) next.settings.googleMapsKey = mapsKey;
       const geoapifyKey = form.elements.namedItem('geoapifyKey').value.trim();
@@ -818,6 +832,8 @@ window.TechouseContent = (() => {
     page,
     projectsPage,
     snapshot: () => structuredClone(data),
+    commission,
+    commissionText,
     // Back office → Solar products saves the whole catalogue list through the same content save.
     // Throws with a readable message so the editor can show it inline.
     async saveProducts(products) {

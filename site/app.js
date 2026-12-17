@@ -395,7 +395,7 @@ function renderFooter(path) {
         <a href="mailto:${esc(contact.email)}">${esc(contact.email)}</a>
         <a href="${esc(contact.tel)}">${esc(contact.phone)}</a>
         <a class="footer-extra-link" href="/inquiry">Start a project ${arrow}</a>
-        <a class="footer-extra-link footer-partner-link" href="/partnership">Refer &amp; earn 3% ${arrow}</a>
+        <a class="footer-extra-link footer-partner-link" href="/partnership">Refer &amp; earn ${window.TechouseContent.commissionText()} ${arrow}</a>
       </div>
       ${socialLinks ? `
         <nav class="footer-col footer-socials" aria-label="Social media"><span>Social</span>${socialLinks}</nav>
@@ -1282,7 +1282,9 @@ function render() {
     if (form)
       form.elements.requirements.value = `I would like to discuss a ${params.get('project')} construction project.\n\nIntended use:\nApproximate floor area:\nAvailable plans:\nTarget schedule:\nBudget range:\n`;
   }
-  const listing = !path.startsWith('/office') && !closedId && window.TechousePageMeta?.lookup(path);
+  const listing = !path.startsWith('/office') && !closedId && window.TechousePageMeta?.lookup(path, {
+    referralCommission: window.TechouseContent.commission(),
+  });
   document.title = listing
     ? listing.title
     : path === '/'
