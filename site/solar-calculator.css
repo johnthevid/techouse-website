@@ -472,8 +472,9 @@
   #solar-estimator .solar-suggest {
     grid-column: 2;
   }
-  /* Until there is an estimate, the waiting panel would only repeat the questions above it. */
-  #estimate-result:has(.estimate-ready) {
+  /* Until there is an estimate, the waiting panel would only repeat the questions above it.
+     It still shows when it asks for something, such as the monthly bill. */
+  #estimate-result:has(.estimate-ready:not([data-message])) {
     display: none;
   }
 }

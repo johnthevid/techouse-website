@@ -705,13 +705,22 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   await page.locator('.solar-usage-choices label:has(input[value="50"])').click();
   assert.equal(await page.locator('[data-answer="nightShare"] b').textContent(), 'Day and night');
   await page.locator('.solar-coverage-choices label:has(input[value="80"])').click();
-  // Price and the next step lead; savings, payback and system size open on request.
+  // No bill is assumed: with both answers but an empty bill, the estimate asks for the bill.
+  assert.equal(await page.inputValue('#solar-estimator input[name="bill"]'), '');
+  await page.waitForSelector('#estimate-result .estimate-ready');
+  assert.match(await page.locator('#estimate-result').textContent(), /Enter your monthly electricity bill/);
+  assert.equal(await page.locator('.estimate-economics').count(), 0);
+  await page.locator('#solar-estimator input[name="bill"]').fill('6000');
+  // Monthly savings and the next step lead; yearly savings and system size open on request.
+  // No project cost is estimated on the public page.
   await page.waitForSelector('#estimate-result .animated-price');
   assert.equal(await page.locator('.estimate-economics').isVisible(), false);
   assert.equal(await page.locator('#solar-estimate-inquiry').isVisible(), true);
+  assert.equal(await page.locator('#estimate-result h3').getAttribute('aria-label'), '₱4,285 a month');
+  assert.doesNotMatch(await page.locator('#estimator').textContent(), /budget|Payback/i);
   await page.locator('.estimate-more > summary').click();
   assert.equal(await page.locator('.estimate-economics').isVisible(), true);
-  // Setup cards show name, price and savings; their parts list opens on request.
+  // Setup cards show name and monthly savings; their parts list opens on request.
   assert.equal(
     await page.locator('.solar-scenario:has(input:checked) .solar-scenario-more ul').isVisible(),
     false,
@@ -727,11 +736,8 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
     await page.locator('.solar-scenario:has(input:checked)').textContent(),
     /5\.12 kWh battery/,
   );
-  assert.equal(await page.locator('.estimate-economics dd').nth(0).textContent(), '₱4,285');
-  assert.equal(
-    await page.locator('.estimate-economics dd').nth(1).textContent(),
-    '3 yrs 10 mos – 4 yrs 7 mos',
-  );
+  assert.equal(await page.locator('.estimate-economics dd').nth(0).textContent(), '₱51,420');
+  assert.equal(await page.locator('.estimate-economics dd').nth(1).textContent(), 'About 71%');
   assert.equal(
     await page.locator('.estimate-economics dd').nth(2).textContent(),
     '2.48 kWp + 5.12 kWh storage',
@@ -740,7 +746,7 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   await page.locator('[data-change="offset"]').click();
   await page.locator('.solar-coverage-choices label:has(input[value="50"])').click();
   await page.waitForFunction(
-    () => document.querySelector('.estimate-economics dd')?.textContent === '₱3,214',
+    () => document.querySelector('.estimate-economics dd')?.textContent === '₱38,568',
   );
   assert(!(await page.locator('#estimate-result').textContent()).includes('NaN'));
   // A bill below the minimum swaps the estimate for a note on what to enter.
@@ -751,7 +757,7 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   // A valid bill brings the estimate back with the same answers.
   await page.locator('#solar-estimator input[name="bill"]').fill('6000');
   await page.waitForFunction(
-    () => document.querySelector('.estimate-economics dd')?.textContent === '₱3,214',
+    () => document.querySelector('.estimate-economics dd')?.textContent === '₱38,568',
   );
   await page.locator('#solar-estimate-inquiry').click();
   await page.locator('#repeat-inquiry-dialog [data-existing-action="view"]').click();
