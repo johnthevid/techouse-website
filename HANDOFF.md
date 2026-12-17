@@ -1,5 +1,17 @@
 # Current handoff
 
+## Branch cleanup and documentation update (17 December 2026)
+
+Cleaned up remote GitHub branches from 33 down to 3 (`main`, `deploy/techouse`, `feature/page-builder`):
+
+- Deleted 21 merged branches (all 10 recent `claude/project-thread-*` PR branches including PR #28, plus 11 pre-Dec-3 branches already merged into `deploy/techouse`).
+- Closed superseded open PRs #2 and #3 and deleted 5 superseded prototype branches (`feature/partnership`, `feature/tip-assistant`, `feature/staff-chatbot`, `feature/inquiry-email-otp`, `feature/inquiry-otp`).
+- Deleted obsolete `demo/1.0.1`, `demo/cleaned-solar`, `feature/fallbacks` (SMS OTP not pursued), and unused `develop`.
+- Updated `WORKFLOW.md` to reflect the actual `feature/PR branch → main → deploy/techouse` workflow and removed references to deleted `develop` and demo branches.
+- Updated `README.md` to reflect the live `techouseph.com` / `office.techouseph.com` origins, Cloudflare Workers Builds on `deploy/techouse`, real public URL paths, current public and back-office features, and test suite scope.
+- Checks: verified relative documentation links and git diff; docs-only change (browser tests not run).
+- Release: pushed documentation update to `main` (not pushed to `deploy/techouse` since no site or Worker code changed, and PR #28 on `main` is awaiting its own release).
+
 ## Solar calculator shows monthly savings, no assumed bill (17 December 2026)
 
 Branch `claude/project-thread-kw9pqa`. Dex reported the savings defaulting to about ₱55k with no details entered, then asked to drop the project cost and show monthly savings instead.
