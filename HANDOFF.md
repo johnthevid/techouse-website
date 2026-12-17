@@ -9,8 +9,9 @@ Cleaned up remote GitHub branches from 33 down to 3 (`main`, `deploy/techouse`, 
 - Deleted obsolete `demo/1.0.1`, `demo/cleaned-solar`, `feature/fallbacks` (SMS OTP not pursued), and unused `develop`.
 - Updated `WORKFLOW.md` to reflect the actual `feature/PR branch → main → deploy/techouse` workflow and removed references to deleted `develop` and demo branches.
 - Updated `README.md` to reflect the live `techouseph.com` / `office.techouseph.com` origins, Cloudflare Workers Builds on `deploy/techouse`, real public URL paths, current public and back-office features, and test suite scope.
-- Checks: verified relative documentation links and git diff; docs-only change (browser tests not run).
-- Release: pushed documentation update to `main` (not pushed to `deploy/techouse` since no site or Worker code changed, and PR #28 on `main` is awaiting its own release).
+- Updated GitHub repository details (About description, website URL `https://techouseph.com`, topics, and automatic head-branch deletion on PR merge) and synced `GITHUB_ABOUT.md`.
+- Checks: verified relative documentation links, GitHub repo metadata via `gh repo view`, and git diff; docs-only change (browser tests not run).
+- Release: pushed documentation updates to `main` (not pushed to `deploy/techouse` since no site or Worker code changed, and PR #28 on `main` is awaiting its own release).
 
 ## Solar calculator shows monthly savings, no assumed bill (17 December 2026)
 
