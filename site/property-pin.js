@@ -1,5 +1,7 @@
 /**
- * Optional solar inquiry pin using browser GPS, Geoapify streets, or Google satellite imagery.
+ * Optional solar inquiry pin using browser GPS, Geoapify streets, or satellite imagery from Google
+ * (when the back office holds a Google Maps key) or Esri (when it holds an ArcGIS key). The map
+ * opens on satellite when either is configured, with a switch to the Geoapify street map.
  * The visitor can pin the property from their phone's GPS ("I'm at the property") or on a Google
  * satellite map, then outline the roof by tapping its corners. The result travels with the inquiry
  * as { lat, lng, accuracy, source, roof: [[lat, lng], ...], roofArea } and is shown to the sales team
@@ -24,6 +26,11 @@ window.TechousePropertyPin = (() => {
     );
   const key = () => window.TechouseContent?.snapshot().settings?.googleMapsKey || '';
   const geoapifyKey = () => window.TechouseContent?.snapshot().settings?.geoapifyKey || '';
+  const esriKey = () => window.TechouseContent?.snapshot().settings?.esriKey || '';
+  /** Which satellite imagery the pin map can show: Google first (it also outlines roofs), then Esri. */
+  const satellite = () => (key() && !mapsFailed ? 'google' : esriKey() ? 'esri' : '');
+  const ESRI_TILES =
+    'https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/';
   const leafletPath = '/assets/vendor/leaflet-1.9.4/dist/';
   let leafletReady;
   function loadLeaflet() {
@@ -121,7 +128,7 @@ window.TechousePropertyPin = (() => {
   function render(message = '') {
     if (!host) return;
     const hasSatellite = !!key() && !mapsFailed;
-    const hasMap = !!geoapifyKey() || hasSatellite;
+    const hasMap = !!geoapifyKey() || !!satellite();
     const note = message ? `<p class="pin-message" role="status">${esc(message)}</p>` : '';
     const privacy =
       '<p class="pin-privacy">Shared only with the Techouse solar team for your quote.</p>';
@@ -139,7 +146,7 @@ window.TechousePropertyPin = (() => {
       ? `<div class="pin-status">${icon('check')}<span class="pin-status-text"><b>Roof outlined</b><span>≈ ${Math.round(state.roofArea)} m² · about ${panels(state.roofArea)} panels</span></span><button type="button" data-pin-outline>Edit</button></div>`
       : hasSatellite
         ? `<div class="pin-offer"><span class="pin-badge">${icon('polyline')}</span><div><strong>Outline your roof</strong><p>Optional. Tap the corners of your roof and your quote comes back faster and closer to final.</p><button type="button" class="pin-outline-button" data-pin-outline>Outline my roof ${icon('arrow_outward')}</button></div></div>`
-        : geoapifyKey()
+        : geoapifyKey() || esriKey()
           ? '' // PLACEHOLDER until a Google Maps key is saved in the back office: shows what is coming.
           : `<div class="pin-offer is-soon"><span class="pin-badge">${icon('polyline')}</span><div><strong>Outline your roof <em class="pin-soon">Coming soon</em></strong><p>Soon you can tap the corners of your roof on a satellite map for a quote closer to final.</p></div></div>`;
     host.innerHTML = `<div class="pin-card">${preview}<div class="pin-status">${icon('check')}<span class="pin-status-text"><b>Pinned</b><span>${esc(where)}${accuracy}</span></span><button type="button" ${hasMap ? 'data-pin-map' : 'data-pin-gps'}>${hasMap ? 'Move pin' : 'Update'}</button></div>${roofRow}<div class="pin-remove"><button type="button" data-pin-remove>Remove pin</button></div>${note}</div>${privacy}`;
@@ -174,7 +181,7 @@ window.TechousePropertyPin = (() => {
         };
         render(
           coords.accuracy > 100
-            ? `Your location is approximate (±${Math.round(coords.accuracy)} m). ${key() && !mapsFailed ? 'Move the pin onto your roof for a closer match.' : ''}`
+            ? `Your location is approximate (±${Math.round(coords.accuracy)} m). ${satellite() ? 'Move the pin onto your roof for a closer match.' : ''}`
             : '',
         );
       },
@@ -218,19 +225,26 @@ window.TechousePropertyPin = (() => {
   }
 
   async function openSheet(mode, {
-    view = geoapifyKey() ? 'street' : 'satellite',
+    view = satellite() || !geoapifyKey() ? 'satellite' : 'street',
     position,
     opener = document.activeElement,
     message,
   } = {}) {
     const streetKey = mode === 'pin' && view === 'street' ? geoapifyKey() : '';
-    if (sheet?.open) sheet.close();
+    // Esri satellite runs on the same Leaflet map as the street view; Google has its own map.
+    const esriSatellite = mode === 'pin' && view === 'satellite' && satellite() === 'esri';
+    // Switching views replaces the sheet: take the old one out now so only one map is ever open.
+    if (sheet?.open) {
+      const previous = sheet;
+      previous.close();
+      previous.remove();
+    }
     sheet = document.createElement('dialog');
     sheet.className = `pin-sheet is-${mode}`;
     sheet.setAttribute('aria-labelledby', 'pin-sheet-title');
     sheet.innerHTML = `<div class="pin-map" aria-label="Satellite map"></div>${mode === 'pin' ? `<div class="pin-centre" aria-hidden="true"><svg viewBox="-16 -44 32 48"><ellipse cx="0" cy="2" rx="7" ry="3" opacity=".3"/><path d="M0 0C-4-8-14-14-14-26a14 14 0 1 1 28 0C14-14 4-8 0 0Z"/><circle cx="0" cy="-26" r="5"/></svg></div>` : ''}<div class="pin-sheet-top"><div class="pin-sheet-title"><button type="button" class="pin-icon-button" data-pin-close aria-label="Close map">${icon('arrow_back')}</button><h2 id="pin-sheet-title">${mode === 'pin' ? 'Pin your roof' : 'Outline your roof'}</h2></div>${mode === 'pin' ? '<div class="pin-search" data-pin-search></div>' : '<p class="pin-sheet-hint">Tap each corner of the roof. Drag a corner to adjust it.</p>'}</div>${mode === 'outline' ? '<p class="pin-chip" role="status" aria-live="polite" data-pin-chip></p>' : `<button type="button" class="pin-fab" data-pin-here aria-label="Go to my location">${icon('my_location')}</button>`}<div class="pin-sheet-bottom">${mode === 'pin' ? `<p>Move the map until the pin sits on your roof</p><small data-pin-coords>Loading the map…</small><button type="button" class="pin-primary" data-pin-confirm disabled>Confirm pin ${icon('check')}</button>` : `<p class="pin-sheet-hint">Press Done when the outline matches your roof.</p><div class="pin-tools"><button type="button" class="pin-secondary" data-pin-undo>${icon('undo')}Undo</button><button type="button" class="pin-secondary" data-pin-clear>Clear</button><button type="button" class="pin-primary" data-pin-done disabled>Done ${icon('check')}</button></div>`}</div>`;
     const dialog = sheet;
-    const canSwitch = mode === 'pin' && geoapifyKey() && key() && !mapsFailed;
+    const canSwitch = mode === 'pin' && geoapifyKey() && satellite();
     if (canSwitch) {
       const toggle = document.createElement('button');
       toggle.type = 'button';
@@ -258,6 +272,11 @@ window.TechousePropertyPin = (() => {
       dialog.querySelector('[data-pin-search]').innerHTML =
         '<small>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a></small>';
     }
+    if (esriSatellite) {
+      dialog.classList.add('is-esri');
+      dialog.querySelector('[data-pin-search]').innerHTML =
+        '<small>Imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community · <a href="https://www.esri.com/" target="_blank" rel="noopener">Powered by Esri</a></small>';
+    }
     if (message) {
       const note = document.createElement('p');
       note.className = 'pin-sheet-hint';
@@ -282,17 +301,17 @@ window.TechousePropertyPin = (() => {
         ],
         { duration: 240, easing: 'cubic-bezier(.22,1,.36,1)' },
       );
-    if (streetKey) {
+    if (streetKey || esriSatellite) {
       try {
         const [leaflet, { centre, zoom }] = await Promise.all([loadLeaflet(), position || startCentre()]);
         if (dialog.open) {
-          const map = streetPin(dialog, leaflet, centre, zoom, streetKey);
+          const map = leafletPin(dialog, leaflet, centre, zoom, streetKey ? street(streetKey) : esri(esriKey()));
           bindSwitch(() => ({ centre: map.getCenter(), zoom: map.getZoom() }));
         }
       } catch {
         if (dialog.open) {
           dialog.close();
-          render('The street map could not load. Use your location or enter the address.');
+          render('The map could not load. Use your location or enter the address.');
         }
       }
       return;
@@ -301,12 +320,13 @@ window.TechousePropertyPin = (() => {
       mapsFailed = true;
       if (!dialog.open) return;
       dialog.close();
-      if (mode === 'pin' && geoapifyKey()) {
+      if (mode === 'pin' && (esriKey() || geoapifyKey())) {
+        // Google refused or failed: fall back to Esri satellite, or else the street map.
         openSheet('pin', {
-          view: 'street',
+          view: esriKey() ? 'satellite' : 'street',
           position,
           opener,
-          message: 'Satellite imagery could not load. You can still use the street map.',
+          message: esriKey() ? '' : 'Satellite imagery could not load. You can still use the street map.',
         });
       } else {
         render('The map could not load. Use your location instead, or enter the address.');
@@ -343,7 +363,26 @@ window.TechousePropertyPin = (() => {
     } else outlineMode(maps, map);
   }
 
-  function streetPin(dialog, leaflet, centre, zoom, streetKey) {
+  // Tile layers for the Leaflet pin map: Geoapify streets, or Esri imagery with place labels on top.
+  const street = (apiKey) => ({
+    name: 'street map',
+    maxNativeZoom: 19,
+    layers: [
+      'https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey=' +
+        encodeURIComponent(apiKey),
+    ],
+    failure: 'Map tiles unavailable. Check the Geoapify key or use GPS.',
+  });
+  const esri = (apiKey) => ({
+    name: 'satellite map',
+    maxNativeZoom: 19,
+    layers: ['arcgis/imagery', 'arcgis/imagery/labels'].map(
+      (style) => `${ESRI_TILES}${style}/static/tile/{z}/{y}/{x}?token=${encodeURIComponent(apiKey)}`,
+    ),
+    failure: 'Satellite imagery unavailable. Check the ArcGIS key or use GPS.',
+  });
+
+  function leafletPin(dialog, leaflet, centre, zoom, view) {
     const map = leaflet
       .map(dialog.querySelector('.pin-map'), {
         attributionControl: false,
@@ -353,7 +392,7 @@ window.TechousePropertyPin = (() => {
         ],
         minZoom: 6,
       })
-      .setView([centre.lat, centre.lng], Math.min(zoom, 19));
+      .setView([centre.lat, centre.lng], Math.min(zoom, 20));
     const coords = dialog.querySelector('[data-pin-coords]');
     const confirm = dialog.querySelector('[data-pin-confirm]');
     let tilesReady = false;
@@ -361,23 +400,20 @@ window.TechousePropertyPin = (() => {
       const { lat, lng } = map.getCenter();
       coords.textContent = tilesReady
         ? `${fixed(lat, 5)}° N, ${fixed(lng, 5)}° E`
-        : 'Loading the street map…';
+        : `Loading the ${view.name}…`;
       confirm.disabled = !tilesReady || !inPH(lat, lng);
     };
-    const tiles = leaflet.tileLayer(
-      'https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey=' +
-        encodeURIComponent(streetKey),
-      { maxZoom: 19 },
+    const [base, ...overlays] = view.layers.map((url) =>
+      leaflet.tileLayer(url, { maxZoom: 20, maxNativeZoom: view.maxNativeZoom }),
     );
-    tiles.on('tileload', () => {
+    base.on('tileload', () => {
       tilesReady = true;
       update();
     });
-    tiles.on('tileerror', () => {
-      if (!tilesReady)
-        coords.textContent = 'Map tiles unavailable. Check the Geoapify key or use GPS.';
+    base.on('tileerror', () => {
+      if (!tilesReady) coords.textContent = view.failure;
     });
-    tiles.addTo(map);
+    [base, ...overlays].forEach((layer) => layer.addTo(map));
     map.on('moveend', update);
     dialog.addEventListener('close', () => map.remove(), { once: true });
     dialog.querySelector('[data-pin-here]').onclick = () =>
