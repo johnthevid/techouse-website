@@ -16,6 +16,7 @@
 !/deployments/
 !/releases/
 !/deliverables/
+!/.github/
 
 # Share project agent skills only; keep local Claude settings and state private.
 !/.claude/
