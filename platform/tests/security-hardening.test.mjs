@@ -35,3 +35,15 @@ test('project createdAt accepts only a bounded date string', () => {
     assert(!Number.isNaN(Date.parse(stored)));
   }
 });
+
+test('saving content keeps each entry\'s own last-edit time', () => {
+  const input = content('Dated');
+  input.projects[0].updatedAt = '2026-11-04T01:00:00Z';
+  assert.equal(validateContent(input).projects[0].updatedAt, '2026-11-04T01:00:00Z');
+  for (const updatedAt of [undefined, 42, 'not a date', '2999-01-01T00:00:00Z']) {
+    const bad = content('Dated');
+    bad.projects[0].updatedAt = updatedAt;
+    const stored = validateContent(bad).projects[0].updatedAt;
+    assert.ok(Math.abs(Date.parse(stored) - Date.now()) < 60_000);
+  }
+});
