@@ -29,8 +29,12 @@ window.TechousePropertyPin = (() => {
   const esriKey = () => window.TechouseContent?.snapshot().settings?.esriKey || '';
   /** Which satellite imagery the pin map can show: Google first (it also outlines roofs), then Esri. */
   const satellite = () => (key() && !mapsFailed ? 'google' : esriKey() ? 'esri' : '');
-  const ESRI_TILES =
-    'https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/';
+  // Satellite photos come from Esri's World Imagery raster tiles (256 px). The Static Basemap Tiles
+  // service has no plain imagery style, only the labels drawn over it (512 px tiles, one zoom lower).
+  const ESRI_IMAGERY =
+    'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=';
+  const ESRI_LABELS =
+    'https://static-map-tiles-api.arcgis.com/arcgis/rest/services/static-basemap-tiles-service/v1/arcgis/imagery/labels/static/tile/{z}/{y}/{x}?token=';
   const leafletPath = '/assets/vendor/leaflet-1.9.4/dist/';
   let leafletReady;
   function loadLeaflet() {
@@ -368,17 +372,21 @@ window.TechousePropertyPin = (() => {
     name: 'street map',
     maxNativeZoom: 19,
     layers: [
-      'https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey=' +
-        encodeURIComponent(apiKey),
+      {
+        url:
+          'https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey=' +
+          encodeURIComponent(apiKey),
+      },
     ],
     failure: 'Map tiles unavailable. Check the Geoapify key or use GPS.',
   });
   const esri = (apiKey) => ({
     name: 'satellite map',
     maxNativeZoom: 19,
-    layers: ['arcgis/imagery', 'arcgis/imagery/labels'].map(
-      (style) => `${ESRI_TILES}${style}/static/tile/{z}/{y}/{x}?token=${encodeURIComponent(apiKey)}`,
-    ),
+    layers: [
+      { url: ESRI_IMAGERY + encodeURIComponent(apiKey) },
+      { url: ESRI_LABELS + encodeURIComponent(apiKey), tileSize: 512, zoomOffset: -1 },
+    ],
     failure: 'Satellite imagery unavailable. Check the ArcGIS key or use GPS.',
   });
 
@@ -396,22 +404,31 @@ window.TechousePropertyPin = (() => {
     const coords = dialog.querySelector('[data-pin-coords]');
     const confirm = dialog.querySelector('[data-pin-confirm]');
     let tilesReady = false;
+    let tilesFailed = false;
     const update = () => {
       const { lat, lng } = map.getCenter();
       coords.textContent = tilesReady
         ? `${fixed(lat, 5)}° N, ${fixed(lng, 5)}° E`
-        : `Loading the ${view.name}…`;
+        : tilesFailed
+          ? view.failure
+          : `Loading the ${view.name}…`;
       confirm.disabled = !tilesReady || !inPH(lat, lng);
     };
-    const [base, ...overlays] = view.layers.map((url) =>
-      leaflet.tileLayer(url, { maxZoom: 20, maxNativeZoom: view.maxNativeZoom }),
+    const [base, ...overlays] = view.layers.map(({ url, tileSize = 256, zoomOffset = 0 }) =>
+      leaflet.tileLayer(url, {
+        maxZoom: 20,
+        maxNativeZoom: view.maxNativeZoom,
+        tileSize,
+        zoomOffset,
+      }),
     );
     base.on('tileload', () => {
       tilesReady = true;
       update();
     });
     base.on('tileerror', () => {
-      if (!tilesReady) coords.textContent = view.failure;
+      tilesFailed = true;
+      update();
     });
     [base, ...overlays].forEach((layer) => layer.addTo(map));
     map.on('moveend', update);
