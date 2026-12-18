@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, randomInt } from 'node:crypto';
 import { inquiryEmailLayout, mailSettings, sendMail } from './mail.mjs';
+import { pinEmailMap } from './pin-tiles.mjs';
 
 export async function inquiryEmailSettings(env, query) {
   let saved;
@@ -199,6 +200,8 @@ export async function emailInquiryTicket(env, query, id, record, { details, site
       ['Property pin', site ? `https://www.google.com/maps/search/?api=1&query=${site.lat},${site.lng}` : ''],
     ].filter(([, value]) => value);
     const intro = 'Thank you for requesting a quote from Techouse Construction. We’ve received your request.';
+    // The roof pin's satellite thumbnail rides in the same email as linked images (no attachment).
+    const map = await pinEmailMap(env, env.APP_ORIGIN, site).catch(() => '');
     const next = 'Our team will review your project and contact you shortly using the contact details you provided. Please include your reference number if you contact us.';
     await sendMail(
       settings.connection,
@@ -217,6 +220,7 @@ export async function emailInquiryTicket(env, query, id, record, { details, site
         intro,
         fields,
         sections: [['Project requirements', record.requirements], ['What happens next', next]],
+        map,
       }),
     );
     return true;

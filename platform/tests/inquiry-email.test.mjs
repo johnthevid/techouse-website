@@ -140,3 +140,39 @@ test('an authenticated admin can turn inquiry verification on and off', async (t
   );
   assert.equal((await f.request('/api/inquiries', 'POST', quote)).status, 201);
 });
+
+test('the receipt email shows the roof pin on linked satellite tiles served by the worker', async (t) => {
+  const f = await fixture(t);
+  const { getContent, saveContent } = await import('../cms-store.mjs');
+  const { pinEmailMap } = await import('../pin-tiles.mjs');
+  const site = { lat: 14.5995, lng: 120.9842 };
+  // No ArcGIS key: no thumbnail.
+  assert.equal(await pinEmailMap(f.env, f.env.APP_ORIGIN, site), '');
+  const { content, version } = await getContent(f.env);
+  const esriKey = 'AAPTxy8BH1VEsoebNVZXo8HurE' + 'b'.repeat(80);
+  await saveContent(f.env, { ...content, settings: { ...content.settings, esriKey } }, version);
+  const html = await pinEmailMap(f.env, f.env.APP_ORIGIN, site);
+  const tiles = [...html.matchAll(/(?:src|background)="([^"]+\/pin-tile\/[^"]+)"/g)].map((m) => m[1]);
+  assert.equal(new Set(tiles).size, 4); // a 2×2 block of linked images, no attachment
+  assert.match(html, /\/assets\/pin-marker\.png/);
+  assert.ok(!html.includes(esriKey), 'the ArcGIS key stays on the server');
+  assert.equal(await pinEmailMap(f.env, f.env.APP_ORIGIN, null), '');
+
+  const upstream = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    upstream.push(String(url));
+    return new Response(new Uint8Array([0xff, 0xd8, 0xff]), { headers: { 'Content-Type': 'image/jpeg' } });
+  });
+  const { default: worker } = await import('../worker.mjs');
+  const get = (url) => worker.fetch(new Request(url), f.env);
+  const tile = await get(tiles[0]);
+  assert.equal(tile.status, 200);
+  assert.equal(tile.headers.get('Content-Type'), 'image/jpeg');
+  assert.match(upstream[0], /^https:\/\/ibasemaps-api\.arcgis\.com\/arcgis\/rest\/services\/World_Imagery\/MapServer\/tile\/18\//);
+  assert.ok(upstream[0].endsWith('?token=' + esriKey));
+  // A tile the worker did not sign is refused, so the route is no open imagery proxy.
+  const forged = tiles[0].replace(/\/(\d+)\.jpg/, (_, x) => `/${Number(x) + 5}.jpg`);
+  assert.equal((await get(forged)).status, 404);
+  assert.equal((await get(tiles[0].replace(/s=[0-9a-f]+/, 's=' + '0'.repeat(32)))).status, 404);
+  assert.equal(upstream.length, 1);
+});

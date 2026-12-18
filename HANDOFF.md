@@ -1,5 +1,12 @@
 # Current handoff
 
+## Esri satellite pin map fix and roof pin thumbnails (18 December 2026)
+
+- **Fix (PR #33, released):** the Static Basemap Tiles service has no `arcgis/imagery` style, only `arcgis/imagery/labels`, so the pin map showed gray labels only. Satellite photos now come from `ibasemaps-api.arcgis.com/.../World_Imagery/MapServer/tile/{z}/{y}/{x}?token=`; labels stay on the static service as 512 px tiles (`zoomOffset: -1`). CSP `img-src` allows `ibasemaps-api.arcgis.com`.
+- **Thumbnails:** with only an ArcGIS key, the confirmed pin shows a satellite thumbnail built from World Imagery tiles (`esriThumb` in `site/property-pin.js`), in the quote form and on the lead's Property section in the back office.
+- **Receipt email:** `platform/pin-tiles.mjs` adds a 2×2 World Imagery block with the pin marker (`site/assets/pin-marker.png`) to the inquiry receipt as linked images, not attachments. Tiles load through the worker at `/pin-tile/{z}/{y}/{x}.jpg?s=<HMAC with AUTH_KEY>`, so the ArcGIS key never appears in email and the route only serves tiles the worker signed. No extra emails are sent.
+- **Checks:** `npm test` in `platform/`.
+
 ## System admin & office staff accounts + 30 time-based Overview greetings (17 December 2026)
 
 Added two admin account roles (`system_admin` and `staff`), account display names (`Dex` for system admin, `Techouse` default for office staff), a system-admin-only **Team accounts** registration/management tab in Account Security, and 30 creative Philippine-time-based greetings on the Back Office Overview:
