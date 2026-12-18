@@ -426,9 +426,8 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   await page.locator('[data-edit-project="theme-project"]').click();
   const projectDetails = {
     system: 'Grid-tied solar',
-    projectCost: '₱240,000',
+    monthlySavings: '₱18,000',
     roi: '5.5 years simple payback',
-    annualMaintenance: '₱3,000 / year',
     roofType: 'Long-span metal roofing',
     engineeringChallenges: 'Designed mounting around existing roof penetrations.',
     clientFeedback: 'Clear communication throughout the project.',
@@ -812,12 +811,14 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   await page.waitForSelector('#account-security');
   await page.setViewportSize({ width: 1440, height: 1100 });
   const settings = page.getByRole('tablist', { name: 'Account security settings' });
-  assert.equal(await settings.getByRole('tab').count(), 4);
+  assert.equal(await settings.getByRole('tab').count(), 5);
   await settings.getByRole('tab', { name: 'Password', exact: true }).press('ArrowRight');
   await page.getByRole('tabpanel', { name: 'Authenticator' }).waitFor();
   await settings.getByRole('tab', { name: 'Email notifications' }).click();
   await page.getByRole('tabpanel', { name: 'Email notifications' }).waitFor();
   await settings.getByRole('tab', { name: 'Email notifications' }).press('End');
+  await page.getByRole('tabpanel', { name: 'Team accounts' }).waitFor();
+  await settings.getByRole('tab', { name: 'Quote verification' }).click();
   await page.getByRole('tabpanel', { name: 'Quote verification' }).waitFor();
   assert.equal(await page.getByRole('tabpanel').count(), 1);
   const verification = page.locator('#inquiry-verification-settings');
