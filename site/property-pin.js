@@ -102,6 +102,26 @@ window.TechousePropertyPin = (() => {
     return url;
   }
 
+  /**
+   * Satellite thumbnail from Esri World Imagery tiles (no static-image API needed): the tiles
+   * around the pin, laid out so the pin sits in the middle of whatever box holds them.
+   */
+  function esriThumb({ lat, lng }, zoom = 18) {
+    const apiKey = esriKey();
+    if (!apiKey) return '';
+    const size = 256 * 2 ** zoom;
+    const px = ((lng + 180) / 360) * size;
+    const sin = Math.sin((lat * Math.PI) / 180);
+    const py = (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * size;
+    const tiles = [];
+    for (let y = Math.floor((py - 256) / 256); y <= Math.floor((py + 256) / 256); y++)
+      for (let x = Math.floor((px - 512) / 256); x <= Math.floor((px + 512) / 256); x++)
+        tiles.push(
+          `<img src="${esc(ESRI_IMAGERY.replace('{z}', zoom).replace('{y}', y).replace('{x}', x) + encodeURIComponent(apiKey))}" alt="" width="256" height="256" loading="lazy" style="left:calc(50% + ${Math.round(x * 256 - px)}px);top:calc(50% + ${Math.round(y * 256 - py)}px)">`,
+        );
+    return `<span class="esri-thumb" role="img" aria-label="Satellite view of the pinned property">${tiles.join('')}<svg class="esri-thumb-pin" viewBox="-16 -44 32 48" aria-hidden="true"><path d="M0 0C-4-8-14-14-14-26a14 14 0 1 1 28 0C14-14 4-8 0 0Z"/><circle cx="0" cy="-26" r="5"/></svg><small>Imagery: Esri, Maxar, Earthstar Geographics</small></span>`;
+  }
+
   // GOOGLE MAPS: one script, loaded on first use with the Places and geometry libraries.
   function loadMaps(onAuthFailure) {
     window.gm_authFailure = onAuthFailure;
@@ -145,7 +165,9 @@ window.TechousePropertyPin = (() => {
       state.source === 'gps' && state.accuracy ? ` · ±${Math.round(state.accuracy)} m` : '';
     const preview = hasSatellite
       ? `<div class="pin-preview"><img src="${esc(staticMap(state))}" alt="Satellite view of the pinned property${state.roof?.length ? ' with the roof outline' : ''}" width="640" height="320" loading="lazy"></div>`
-      : `<a class="pin-preview pin-preview-link" href="${esc(mapsLink(state.lat, state.lng))}" target="_blank" rel="noopener">${icon('map')}<span>View the pin on Google Maps</span>${icon('arrow_outward')}</a>`;
+      : esriKey()
+        ? `<div class="pin-preview">${esriThumb(state)}</div>`
+        : `<a class="pin-preview pin-preview-link" href="${esc(mapsLink(state.lat, state.lng))}" target="_blank" rel="noopener">${icon('map')}<span>View the pin on Google Maps</span>${icon('arrow_outward')}</a>`;
     const roofRow = state.roof?.length
       ? `<div class="pin-status">${icon('check')}<span class="pin-status-text"><b>Roof outlined</b><span>≈ ${Math.round(state.roofArea)} m² · about ${panels(state.roofArea)} panels</span></span><button type="button" data-pin-outline>Edit</button></div>`
       : hasSatellite
@@ -597,5 +619,5 @@ window.TechousePropertyPin = (() => {
     };
   }
 
-  return { mount, value, staticMap, mapsLink, panels, area };
+  return { mount, value, staticMap, esriThumb, mapsLink, panels, area };
 })();

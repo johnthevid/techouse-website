@@ -329,7 +329,9 @@ window.TechouseInsights = (() => {
     const image =
       key && P
         ? `<a class="ix-site-map" href="${esc(P.mapsLink(pin.lat, pin.lng))}" target="_blank" rel="noopener"><img src="${esc(P.staticMap(pin, 640, 400))}" alt="Satellite view of the pinned property${roof ? ' with the roof outline' : ''}" width="640" height="400" loading="lazy"></a>`
-        : '';
+        : P?.esriThumb && window.TechouseContent?.snapshot().settings?.esriKey
+          ? `<a class="ix-site-map" href="${esc(P.mapsLink(pin.lat, pin.lng))}" target="_blank" rel="noopener">${P.esriThumb(pin)}</a>`
+          : '';
     return `<section class="ix-site"><h3>Property</h3><div class="ix-site-body">${image}<div><dl class="ix-facts"><div><dt>Pin</dt><dd>${esc(coords)} <small>${esc(from)}</small></dd></div>${roof ? `<div><dt>Roof outline</dt><dd>${esc(roof)}</dd></div>` : ''}</dl><div class="ix-site-actions"><a class="button small" href="${esc(P ? P.mapsLink(pin.lat, pin.lng) : `https://www.google.com/maps/search/?api=1&query=${coords}`)}" target="_blank" rel="noopener">Open in Google Maps ${icon('arrow_outward')}</a><button type="button" class="button outline small" data-copy-coordinates="${esc(coords)}">Copy coordinates</button></div></div></div></section>`;
   }
   function detail(q) {

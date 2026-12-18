@@ -403,6 +403,22 @@ test('property pin: pin on the map, outline the roof and send it with a solar in
   await page.waitForFunction(() => !document.querySelector('.pin-sheet [data-pin-confirm]').disabled);
   await page.locator('.pin-sheet.is-esri [data-pin-confirm]').click();
   await page.waitForSelector('.pin-sheet', { state: 'detached' });
+  // The confirmed pin shows a satellite thumbnail built from World Imagery tiles, pin centred.
+  const thumbTiles = await page
+    .locator('.pin-preview .esri-thumb img')
+    .evaluateAll((imgs) => imgs.map((img) => img.getAttribute('src')));
+  assert.ok(thumbTiles.length >= 6);
+  assert.ok(
+    thumbTiles.every((src) =>
+      src.startsWith(
+        'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/18/',
+      ),
+    ),
+  );
+  const thumb = await page.locator('.pin-preview .esri-thumb').boundingBox();
+  const thumbPin = await page.locator('.pin-preview .esri-thumb-pin').boundingBox();
+  assert.ok(thumb.height > 100);
+  assert.ok(Math.abs(thumbPin.x + thumbPin.width / 2 - (thumb.x + thumb.width / 2)) < 2);
   assert.equal(await page.locator('[data-pin-outline]').count(), 0);
   assert.equal(await page.locator('.is-soon').count(), 0);
 

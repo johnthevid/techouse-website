@@ -5,6 +5,7 @@ import { Buffer } from 'node:buffer';
 import { calendarView } from './calendar-view.mjs';
 import { isPageLike, isPublicPath, pageHtml, robotsTxt, sitemapXml } from './public-pages.mjs';
 import { insightsRoute, pruneInsights } from './insights.mjs';
+import { servePinTile } from './pin-tiles.mjs';
 import { encryptMailKey, mailConnection, mailProviders, mailSettings, sendMail, sendInquiryDigest, validMailAddress } from './mail.mjs';
 import {
   inquiryEmailReadiness,
@@ -123,6 +124,7 @@ async function route(request, env, context) {
     return Response.redirect(new URL('/admin', url), 302);
   if (request.method === 'OPTIONS') return new Response(null, { status: 405 });
   if (read && path.startsWith('/media/')) return serveMedia(env, path, request.method);
+  if (read && path.startsWith('/pin-tile/')) return servePinTile(env, request, path);
   if (path.startsWith('/api/') && !read)
     origin(request, staffApi ? env.OFFICE_ORIGIN || env.APP_ORIGIN : env.APP_ORIGIN);
   if (onOffice && path.startsWith('/api/') && !staffApi) fail(404, 'Not found.');
