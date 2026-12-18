@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fixture } from './helpers.mjs';
+import { credentials, fixture } from './helpers.mjs';
 import { channelOf, cleanPath, referrerHost } from '../insights.mjs';
 
 const browser = {
@@ -433,4 +433,60 @@ test('partner applications are stored with a phone, kept out of project inquiry 
   assert.deepEqual(list.map((q) => q.topic).sort(), ['partnership', 'project']);
   const { totals } = (await f.request('/api/admin/analytics?days=7')).value;
   assert.deepEqual([totals.inquiries, totals.partners], [1, 1]);
+});
+
+test('system admin can reset visitor analytics with password confirmation while keeping inquiries and content', async (t) => {
+  const f = await fixture(t);
+  assert.equal(
+    (await f.request('/api/collect', 'POST', { type: 'view', path: '/divisions/solar', entry: true }, { headers: browser })).status,
+    204,
+  );
+  assert.equal(
+    (await f.request('/api/collect', 'POST', { type: 'event', name: 'call', path: '/divisions/solar' }, { headers: browser })).status,
+    204,
+  );
+  assert.equal(
+    (await f.request('/api/inquiries', 'POST', inquiry, { headers: browser })).status,
+    201,
+  );
+
+  // Unauthenticated reset is rejected.
+  assert.equal((await f.request('/api/admin/analytics/reset', 'POST', { password: credentials.password })).status, 401);
+
+  await f.login();
+  const before = (await f.request('/api/admin/analytics?days=7')).value;
+  assert.equal(before.totals.views, 1);
+  assert.equal(before.events.find((e) => e.name === 'call')?.total, 1);
+
+  // Wrong password is rejected.
+  assert.equal(
+    (await f.request('/api/admin/analytics/reset', 'POST', { password: 'wrong-password-123456' })).status,
+    403,
+  );
+
+  // Staff role cannot reset analytics.
+  f.db.prepare('INSERT OR REPLACE INTO user_profiles(email,name,role) VALUES(?,?,?)').run(
+    credentials.email, 'Techouse', 'staff',
+  );
+  assert.equal(
+    (await f.request('/api/admin/analytics/reset', 'POST', { password: credentials.password })).status,
+    403,
+  );
+
+  // Promote back to system_admin and reset.
+  f.db.prepare("UPDATE user_profiles SET role='system_admin' WHERE email=?").run(credentials.email);
+  const reset = await f.request('/api/admin/analytics/reset', 'POST', { password: credentials.password });
+  assert.equal(reset.status, 200);
+  assert.equal(reset.value.ok, true);
+  assert.equal(reset.value.deletedViews, 1);
+  assert.equal(reset.value.deletedEvents, 1);
+
+  // Page views and events are cleared; inquiries and content remain intact.
+  const after = (await f.request('/api/admin/analytics?days=7')).value;
+  assert.equal(after.totals.views, 0);
+  assert.equal(after.totals.visitors, 0);
+  assert.equal(after.events.length, 0);
+  assert.equal(after.totals.inquiries, 1);
+  const storedContent = f.db.prepare('SELECT body FROM content WHERE id=1').get();
+  assert.ok(storedContent && storedContent.body.length > 0);
 });

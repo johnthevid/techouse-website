@@ -893,7 +893,37 @@ window.TechouseInsights = (() => {
               .map((c) => `${esc(regionName(c.name))} ${pct(c.visitors, t.visitors)}`)
               .join(' · ')}</p>`
           : ''),
-    )}</div>${pageStatus(pages, d)}</details>`;
+    )}</div>${pageStatus(pages, d)}</details>${resetAnalyticsSection()}`;
+  }
+  let resetStatusMessage = '';
+  let resetFormOpen = false;
+  function canResetAnalytics() {
+    if (!live()) return false;
+    const role = window.TechouseAdmin?.role;
+    return !role || role === 'system_admin';
+  }
+  function resetAnalyticsSection() {
+    if (!canResetAnalytics()) return '';
+    return `<section class="ix-panel ix-panel-wide ix-reset-panel">
+      <header>
+        <h2>Reset visitor analytics</h2>
+        <p>Clears all recorded page views and visitor events. Projects, inquiries, updates, solar products, settings and accounts are kept.</p>
+      </header>
+      <div class="ix-reset-controls">
+        ${
+          resetFormOpen
+            ? `<form class="ix-reset-form" data-analytics-reset-form>
+                <label class="ix-reset-field"><span>Confirm with your password</span><input type="password" name="password" autocomplete="current-password" required maxlength="256"></label>
+                <div class="ix-reset-actions">
+                  <button type="submit" class="button small ix-danger">Confirm reset</button>
+                  <button type="button" class="button outline small" data-analytics-reset-cancel>Cancel</button>
+                </div>
+              </form>`
+            : `<button type="button" class="ix-danger-link" data-analytics-reset-open>Reset visitor analytics</button>`
+        }
+        <p class="ix-reset-status" data-analytics-reset-status role="status" aria-live="polite">${esc(resetStatusMessage)}</p>
+      </div>
+    </section>`;
   }
   function regionName(code) {
     try {
@@ -1026,12 +1056,47 @@ window.TechouseInsights = (() => {
     root.onclick = (event) => {
       if (event.target.closest('[data-refresh-report]')) refresh(reportDays);
       if (event.target.closest('[data-check-files]')) checkFiles(root, ctx);
+      if (event.target.closest('[data-analytics-reset-open]')) {
+        resetFormOpen = true;
+        resetStatusMessage = '';
+        draw();
+        root.querySelector('[data-analytics-reset-form] input[name="password"]')?.focus();
+      }
+      if (event.target.closest('[data-analytics-reset-cancel]')) {
+        resetFormOpen = false;
+        resetStatusMessage = '';
+        draw();
+      }
     };
     root.oninput = root.onchange = (event) => {
       const form = event.target.closest('[data-link-builder]');
       if (form) form.elements.link.value = builtLink(form);
     };
     root.onsubmit = async (event) => {
+      const resetForm = event.target.closest('[data-analytics-reset-form]');
+      if (resetForm) {
+        event.preventDefault();
+        const submit = resetForm.querySelector('button[type="submit"]');
+        const statusEl = root.querySelector('[data-analytics-reset-status]');
+        const password = resetForm.elements.password.value;
+        if (submit.disabled) return;
+        submit.disabled = true;
+        if (statusEl) statusEl.textContent = 'Resetting visitor analytics…';
+        try {
+          await api('admin/analytics/reset', {
+            method: 'POST',
+            body: JSON.stringify({ password }),
+          });
+          resetFormOpen = false;
+          resetStatusMessage = 'Visitor analytics reset. Projects, inquiries and site content were kept.';
+          await refresh(reportDays);
+        } catch (error) {
+          resetForm.elements.password.value = '';
+          submit.disabled = false;
+          if (statusEl) statusEl.textContent = error.message;
+        }
+        return;
+      }
       const form = event.target.closest('[data-link-builder]');
       if (!form) return;
       event.preventDefault();

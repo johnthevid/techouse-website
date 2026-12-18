@@ -660,6 +660,32 @@ export async function insightsRoute(request, env, path, tools) {
     const days = [7, 30, 90, 365].includes(requested) ? requested : 30;
     return json(await analytics(env, query, days));
   }
+
+  if (path === '/api/admin/analytics/reset' && method === 'POST') {
+    const s = await session(request, env, 'admin');
+    csrf(request, s);
+    const profile = tools.getUserProfile ? await tools.getUserProfile(env, s.email) : { role: 'system_admin' };
+    if (profile.role !== 'system_admin')
+      fail(403, 'Only a system administrator can reset visitor analytics.');
+    await rate(env, 'analytics-reset:' + s.email, 5, 900);
+    const { password } = await body(request);
+    const user = await query(env, 'SELECT password FROM users WHERE email=?', s.email).first();
+    if (
+      typeof password !== 'string' ||
+      password.length > 256 ||
+      !user ||
+      !(await tools.verifyPassword(password, user.password))
+    )
+      fail(403, 'Current password is incorrect.');
+    const views = await query(env, 'DELETE FROM page_views').run();
+    const events = await query(env, 'DELETE FROM site_events').run();
+    await audit(env, s.email, 'analytics_reset');
+    return json({
+      ok: true,
+      deletedViews: views.meta?.changes ?? 0,
+      deletedEvents: events.meta?.changes ?? 0,
+    });
+  }
   return null;
 }
 

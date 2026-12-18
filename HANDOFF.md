@@ -1,5 +1,12 @@
 # Current handoff
 
+## Reset visitor analytics control in Traffic & leads (18 December 2026)
+
+- **Backend (`platform/insights.mjs`, `platform/worker.mjs`):** Added `POST /api/admin/analytics/reset`, protected by admin session, CSRF, `system_admin` role check, rate limit (5 per 15 min), and current-password confirmation. Deletes only `page_views` and `site_events` and writes an `analytics_reset` audit entry; projects, posts, solar products, inquiries, site visits, bug reports, settings, media, and accounts are untouched.
+- **Back Office UI (`site/office-insights.js`, `site/office-insights.css`):** Added a **Reset visitor analytics** section at the bottom of **Traffic & leads** (visible only to `system_admin`) with two-step password confirmation and immediate refresh.
+- **Checks:** 10 of 10 tests in `insights.test.mjs` and `asset-versions.test.mjs` pass (verifying 401/403 guards, staff-role block, deletion of views/events, and preservation of inquiries/content). Local Playwright browser tests could not run in this VM; GitHub Actions CI runs the full suite on push to `main`.
+- **Release:** Pushed to `main` and `deploy/techouse` (under standing release approval). Because this VM has no direct Cloudflare D1 credentials, Dex can trigger the reset from **Traffic & leads → Reset visitor analytics** once live (or run `DELETE FROM page_views; DELETE FROM site_events;` in Cloudflare D1 Console).
+
 ## Simple bug report tab and direct delivery to dex@dexite.dev (18 December 2026)
 
 - **Direct recipient:** `platform/worker.mjs` now defaults bug report delivery to `dex@dexite.dev` (overridable via `BUG_REPORT_TO`, which is also set to `dex@dexite.dev` in `deployments/techouse-1.0/wrangler.jsonc`). Both `GET` and `POST /api/admin/bug-report` return the resolved `recipient`.

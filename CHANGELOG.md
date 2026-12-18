@@ -2,6 +2,10 @@
 
 Recorded milestones for the Techouse website. Dates use the project's Asia/Manila calendar. These entries describe completed work; they are not retroactively created Git tags or GitHub Releases.
 
+## 18 Dec 2026 — Reset visitor analytics from Traffic & leads
+
+- Added a password-confirmed **Reset visitor analytics** section on **Traffic & leads** (system admin only) that clears recorded page views and visitor events while keeping projects, inquiries, updates, solar products, settings, and accounts intact.
+
 ## 18 Dec 2026 — Simpler bug report tab with direct delivery to dex@dexite.dev
 
 - Bug reports now default to `dex@dexite.dev` and display the destination email address right at the top of the form and in the sent confirmation.

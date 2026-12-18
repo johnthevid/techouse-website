@@ -903,6 +903,8 @@ async function route(request, env, context) {
     csrf,
     audit,
     equal,
+    verifyPassword,
+    getUserProfile,
   });
   if (insight) return insight;
   if (path.startsWith('/api/')) fail(404, 'Not found.');
