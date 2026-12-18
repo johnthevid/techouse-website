@@ -113,17 +113,17 @@ window.TechousePortfolio = (() => {
     )
       ? url
       : '';
-  // Planning comparison only: match the estimator's generation model, with 80% on-site use.
-  function monthlySavings(capacity) {
-    const match = String(capacity || '').match(/^\s*([\d,]+(?:\.\d+)?)\s*(kWp?|MWp?)\b/i);
-    if (!match) return null;
-    const kw = Number(match[1].replace(/,/g, '')) * (/^m/i.test(match[2]) ? 1000 : 1);
-    return Number.isFinite(kw) && kw > 0 ? Math.round(kw * 4 * 0.8 * 30 * 0.8 * 12) : null;
+  // The monthly savings figure is entered per project in the back office; nothing is estimated.
+  function monthlySavings(project) {
+    const raw = String(project?.monthlySavings || '').trim();
+    if (!raw) return null;
+    const amount = Number((raw.match(/[\d,]+(?:\.\d+)?/) || [''])[0].replace(/,/g, ''));
+    return Number.isFinite(amount) && amount > 0 ? Math.round(amount) : null;
   }
   function savingsDetail(project) {
-    const amount = monthlySavings(project.capacity);
+    const amount = monthlySavings(project);
     if (amount === null) return '';
-    return `<div class="project-savings"><span>Estimated monthly bill savings</span><strong>~₱${amount.toLocaleString('en-PH')}<small> / month</small></strong><details><summary>Estimate assumptions</summary><p>Illustration using 4 peak sun hours/day, 80% system efficiency, 30 days/month, ₱12/kWh, and 80% of generated energy used on site. No export credits included. Actual bill savings depend on tariff, usage, weather and site conditions; this is not a reported result for this project.</p></details></div>`;
+    return `<div class="project-savings"><span>Monthly savings</span><strong>₱${amount.toLocaleString('en-PH')}<small> / month</small></strong></div>`;
   }
   function gallery(project) {
     return project.gallery?.length
@@ -188,8 +188,8 @@ window.TechousePortfolio = (() => {
           .slice(start, start + pageSize)
           .map((p) => {
             const photos = gallery(p);
-            const savings = solar ? monthlySavings(p.capacity) : null;
-            return `<a class="portfolio-card portfolio-horizontal project-tile" data-project="${esc(p.id)}" href="${projectHref(p)}"><div class="project-gallery"><div class="project-photo-stage"><img class="project-slide-image" src="${imageURL(photos[0].src)}" alt="${esc(photos[0].caption || p.title)}" loading="lazy" width="1200" height="800"></div></div><div class="project-story"><span class="pill">${p.reference ? 'Online reference' : p.sample ? 'Illustrative sample' : 'Techouse project'}</span><h3>${esc(p.title)}</h3><p class="project-tile-facts">${esc(p.location)} <span aria-hidden="true">·</span> ${esc(p.capacity)}</p>${savings === null ? '' : `<div class="project-tile-savings"><span>Estimated monthly savings</span><strong>~₱${savings.toLocaleString('en-PH')}<small> / month</small></strong></div>`}<span class="project-tile-action">View project portfolio ${window.TechouseIcons.icon('arrow_outward')}</span></div></a>`;
+            const savings = solar ? monthlySavings(p) : null;
+            return `<a class="portfolio-card portfolio-horizontal project-tile" data-project="${esc(p.id)}" href="${projectHref(p)}"><div class="project-gallery"><div class="project-photo-stage"><img class="project-slide-image" src="${imageURL(photos[0].src)}" alt="${esc(photos[0].caption || p.title)}" loading="lazy" width="1200" height="800"></div></div><div class="project-story"><span class="pill">${p.reference ? 'Online reference' : p.sample ? 'Illustrative sample' : 'Techouse project'}</span><h3>${esc(p.title)}</h3><p class="project-tile-facts">${esc(p.location)} <span aria-hidden="true">·</span> ${esc(p.capacity)}</p>${savings === null ? '' : `<div class="project-tile-savings"><span>Monthly savings</span><strong>₱${savings.toLocaleString('en-PH')}<small> / month</small></strong></div>`}<span class="project-tile-action">View project portfolio ${window.TechouseIcons.icon('arrow_outward')}</span></div></a>`;
           })
           .join('') || '<p class="empty-state">No published projects in this sector yet.</p>'
       }</div>`;
@@ -280,22 +280,20 @@ window.TechousePortfolio = (() => {
       )
       .join(
         '',
-      )}</div><aside class="project-portfolio-summary"><h2>Project overview</h2><dl class="project-facts"><div><dt>Location</dt><dd>${esc(p.location)}</dd></div><div><dt>${solar ? 'Capacity' : esc(kind.fact)}</dt><dd>${esc(p.capacity)}</dd></div><div><dt>${solar ? 'Application' : 'Category'}</dt><dd>${esc(p.system || sectorLabel + (solar ? ' solar' : ''))}</dd></div></dl>${solar ? savingsDetail(p) : ''}<h3>About this project</h3><p>${esc(p.description)}</p>${p.sample ? `<p class="project-sample-note">Illustrative example, not completed Techouse work.${solar ? ' Savings are planning estimates, not measured customer results.' : ''}</p>` : ''}${safeSource(p.source) ? `<a class="text-link" href="${esc(safeSource(p.source))}" target="_blank" rel="noopener">Reference: ${esc(p.provider)} ${icon}</a>` : ''}</aside></div></article>`;
+      )}</div><aside class="project-portfolio-summary"><h2>Project overview</h2><dl class="project-facts"><div><dt>Location</dt><dd>${esc(p.location)}</dd></div><div><dt>${solar ? 'Capacity' : esc(kind.fact)}</dt><dd>${esc(p.capacity)}</dd></div><div><dt>${solar ? 'Application' : 'Category'}</dt><dd>${esc(p.system || sectorLabel + (solar ? ' solar' : ''))}</dd></div></dl>${solar ? savingsDetail(p) : ''}<h3>About this project</h3><p>${esc(p.description)}</p>${p.sample ? `<p class="project-sample-note">Illustrative example, not completed Techouse work.</p>` : ''}${safeSource(p.source) ? `<a class="text-link" href="${esc(safeSource(p.source))}" target="_blank" rel="noopener">Reference: ${esc(p.provider)} ${icon}</a>` : ''}</aside></div></article>`;
   }
   function projectDetails(project) {
     const story = `<h3>Engineering challenges & solutions</h3><p>${esc(project.engineeringChallenges || (project.sample ? 'This is a planning example. No completed engineering work is claimed.' : 'Project engineering notes have not been added yet.'))}</p><h3>Client feedback</h3><p>${esc(project.clientFeedback || (project.sample ? 'No client testimonial — this is an illustrative project.' : 'Client feedback has not been published.'))}</p>`;
     if (divisionOf(project) !== 'solar')
-      return `<section class="project-extra-details">${project.projectCost ? `<h3>Investment</h3><dl><div><dt>Project cost</dt><dd>${esc(project.projectCost)}</dd></div></dl>` : ''}${story}</section>`;
+      return `<section class="project-extra-details">${story}</section>`;
     const rows = [
-      ['Project cost', project.projectCost || 'To be confirmed after a site assessment'],
       [
-        'Return on investment / payback',
-        project.roi || 'To be calculated once project cost and annual costs are confirmed',
+        'Monthly savings',
+        monthlySavings(project) === null
+          ? 'To be confirmed after a site assessment'
+          : `₱${monthlySavings(project).toLocaleString('en-PH')} / month`,
       ],
-      [
-        'Estimated maintenance / year',
-        project.annualMaintenance || 'To be confirmed with the maintenance plan',
-      ],
+      ['Return on investment / payback', project.roi || 'To be confirmed after a site assessment'],
       ['Roofing type', project.roofType || 'To be confirmed during the roof survey'],
     ];
     return `<section class="project-extra-details"><h3>Investment & property</h3>${project.previewAssumptions ? `<p class="project-assumption-note">${esc(project.previewAssumptions)}</p>` : ''}<dl>${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl><h3>Engineering challenges & solutions</h3><p>${esc(project.engineeringChallenges || (project.sample ? 'This is a planning example. No completed engineering work is claimed; roof loading, mounting and cable routes would be reviewed during design.' : 'Project engineering notes have not been added yet.'))}</p><h3>Client feedback</h3><p>${esc(project.clientFeedback || (project.sample ? 'No client testimonial — this is an illustrative project.' : 'Client feedback has not been published.'))}</p></section>`;
