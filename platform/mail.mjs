@@ -112,7 +112,7 @@ function brandedEmail(content) {
   return `<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f4f6f2;color:#18372e;font:16px/1.55 Arial,sans-serif"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td style="padding:20px 12px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" align="center" style="max-width:600px;background:#fff"><tr><td style="padding:24px;border-top:4px solid #235840"><img src="https://techouseph.com/assets/techouse-logo-horizontal.png" width="180" height="60" alt="Techouse Construction" style="display:block;margin-bottom:24px"><div style="overflow-wrap:anywhere">${content}</div></td></tr></table></td></tr></table></body></html>`;
 }
 
-export function inquiryEmailLayout({ title, intro, fields, sections = [], action }) {
+export function inquiryEmailLayout({ title, intro, fields, sections = [], action, map = '' }) {
   const rows = fields.map(([label, value]) =>
     `<dt style="margin:0;color:#37574c;font-size:13px;font-weight:bold">${escapeEmail(label)}</dt><dd style="margin:0 0 12px">${emailText(value)}</dd>`,
   ).join('');
@@ -122,7 +122,7 @@ export function inquiryEmailLayout({ title, intro, fields, sections = [], action
   const button = action
     ? `<p style="margin:24px 0 0"><a href="${escapeEmail(action.url)}" style="display:inline-block;background:#235840;color:#fff;padding:10px 16px;text-decoration:none;font-weight:bold">${escapeEmail(action.label)}</a></p>`
     : '';
-  return brandedEmail(`<h1 style="margin:0 0 8px;font-size:26px;line-height:1.25">${escapeEmail(title)}</h1><p style="margin:0 0 20px">${emailText(intro)}</p><dl style="margin:0;padding:16px 16px 4px;background:#f1f5ee;border-left:3px solid #235840">${rows}</dl>${blocks}${button}`);
+  return brandedEmail(`<h1 style="margin:0 0 8px;font-size:26px;line-height:1.25">${escapeEmail(title)}</h1><p style="margin:0 0 20px">${emailText(intro)}</p>${map}<dl style="margin:0;padding:16px 16px 4px;background:#f1f5ee;border-left:3px solid #235840">${rows}</dl>${blocks}${button}`);
 }
 
 export async function sendMail(connection, to, subject, text, idempotencyKey, attachment, html) {

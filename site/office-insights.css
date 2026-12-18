@@ -1545,3 +1545,10 @@ html[data-office-theme='dark'] body.office-page .office-footer-bar strong {
     border-top: 1px solid var(--ix-line);
   }
 }
+#main .ix-site-map .esri-thumb img {
+  position: absolute;
+  width: 256px;
+  height: 256px;
+  max-width: none;
+  object-fit: fill;
+}
