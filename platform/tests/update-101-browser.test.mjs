@@ -195,8 +195,17 @@ test('1.0.1 inquiry actions, annual estimate and visit lifecycle', async (t) => 
         ),
       );
       if (count > 1) {
+        // The slideshow advances on its own; pause it so the timer cannot move it before the click.
+        await page.locator('[data-slide-pause]').click();
+        const position = async () =>
+          Number((await page.locator('[data-slide-position]').innerText()).split(' / ')[0]);
+        const before = await position();
         await page.locator('[data-slide="1"]').click();
-        assert.equal(await page.locator('[data-slide-position]').innerText(), '2 / ' + count);
+        assert.equal(
+          await page.locator('[data-slide-position]').innerText(),
+          `${(before % count) + 1} / ${count}`,
+        );
+        await page.locator('[data-slide-pause]').click();
       }
       await page.waitForTimeout(550);
       assert.equal(await page.locator('.saved-inquiry-cards').isVisible(), true);
