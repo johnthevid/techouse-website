@@ -371,21 +371,29 @@ test('property pin: pin on the map, outline the roof and send it with a solar in
     200,
   );
   const esriTiles = [];
-  await page.route('https://static-map-tiles-api.arcgis.com/**', (route) => {
+  const esriRoute = (route) => {
     const url = new URL(route.request().url());
     assert.equal(url.searchParams.get('token'), esriKey);
-    esriTiles.push(url.pathname);
+    esriTiles.push(url.host + url.pathname);
     return route.fulfill({
       contentType: 'image/svg+xml',
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>',
     });
-  });
+  };
+  await page.route('https://ibasemaps-api.arcgis.com/**', esriRoute);
+  await page.route('https://static-map-tiles-api.arcgis.com/**', esriRoute);
   await page.goto(f.env.APP_ORIGIN + '/#/inquiry?division=solar&new=1');
   await page.selectOption('#inquiry-division', 'solar');
   await page.locator('[data-pin-map]').click();
   await page.waitForSelector('.pin-sheet.is-esri[open]');
   await page.waitForFunction(() => !document.querySelector('.pin-sheet [data-pin-confirm]').disabled);
-  assert.ok(esriTiles.some((path) => path.includes('/arcgis/imagery/static/tile/')));
+  // Satellite photos from World Imagery; the static tiles service only has the labels on top.
+  assert.ok(
+    esriTiles.some((path) =>
+      path.startsWith('ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/'),
+    ),
+  );
+  assert.ok(!esriTiles.some((path) => path.includes('/arcgis/imagery/static/tile/')));
   assert.ok(esriTiles.some((path) => path.includes('/arcgis/imagery/labels/static/tile/')));
   assert.match(await page.locator('.pin-sheet').textContent(), /Powered by Esri/);
   await page.getByRole('button', { name: 'Street view' }).click();
