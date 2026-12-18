@@ -1552,3 +1552,46 @@ html[data-office-theme='dark'] body.office-page .office-footer-bar strong {
   max-width: none;
   object-fit: fill;
 }
+#main .ix-reset-panel {
+  margin-top: 20px;
+}
+#main .ix-reset-controls {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+#main .ix-reset-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+#main .ix-reset-field {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+#main .ix-reset-field input {
+  min-width: 220px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--ix-line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+}
+#main .ix-reset-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#main .ix-reset-status {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ix-muted);
+}
+#main .ix-reset-status:empty {
+  display: none;
+}
