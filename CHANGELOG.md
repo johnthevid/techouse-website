@@ -2,6 +2,11 @@
 
 Recorded milestones for the Techouse website. Dates use the project's Asia/Manila calendar. These entries describe completed work; they are not retroactively created Git tags or GitHub Releases.
 
+## 18 Dec 2026 — Simpler bug report tab with direct delivery to dex@dexite.dev
+
+- Bug reports now default to `dex@dexite.dev` and display the destination email address right at the top of the form and in the sent confirmation.
+- Simplified the form to just **Title**, **What happened?**, optional **Page or screen**, and optional screenshot/PDF attachment.
+
 ## 17 Dec 2026 — Project photos no longer fail as "too large"
 
 - Uploaded photos are stored one per database row and served from `/media/…`, instead of all inside the single website-content row (about 1.9 MB for every photo on the site together). Older inline photos move out on the next save; unused ones are removed after a day.

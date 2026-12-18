@@ -1,5 +1,13 @@
 # Current handoff
 
+## Simple bug report tab and direct delivery to dex@dexite.dev (18 December 2026)
+
+- **Direct recipient:** `platform/worker.mjs` now defaults bug report delivery to `dex@dexite.dev` (overridable via `BUG_REPORT_TO`, which is also set to `dex@dexite.dev` in `deployments/techouse-1.0/wrangler.jsonc`). Both `GET` and `POST /api/admin/bug-report` return the resolved `recipient`.
+- **Simpler submission:** Removed the collapsible guide and reduced required fields to **Title** (`title`) and **What happened?** (`actual`). **Page or screen** (`page`), `steps`, and `expected` are optional on the server (no database migration needed; `bug_reports` keeps empty strings for omitted fields and only populated fields are included in the email and Sent reports details). Optional screenshot/PDF attachment (up to 2 MB) is unchanged.
+- **Visible destination:** The Bug report form now displays a `Sending to dex@dexite.dev` banner at the top (updated dynamically from the server) and confirms the destination address in the submission status message.
+- **Checks:** Non-browser tests pass (including new default-recipient and simple-submission test in `platform/tests/mail.test.mjs` and `asset-versions.test.mjs`). Browser tests (`playwright`) could not run locally in this VM because Playwright is not installed; GitHub Actions CI runs the full browser suite on push to `main`.
+- **Release:** Pushed to `main` and `deploy/techouse` (under standing release approval). Live email delivery still requires an active mail provider configured in Back Office → Account security.
+
 ## Esri satellite pin map fix and roof pin thumbnails (18 December 2026)
 
 - **Fix (PR #33, released):** the Static Basemap Tiles service has no `arcgis/imagery` style, only `arcgis/imagery/labels`, so the pin map showed gray labels only. Satellite photos now come from `ibasemaps-api.arcgis.com/.../World_Imagery/MapServer/tile/{z}/{y}/{x}?token=`; labels stay on the static service as 512 px tiles (`zoomOffset: -1`). CSP `img-src` allows `ibasemaps-api.arcgis.com`.
