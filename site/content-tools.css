@@ -4970,6 +4970,20 @@ html[data-office-theme='dark'] body.office-page .photo-editor input[type='file']
   min-width: 0;
   padding: clamp(12px, 2vw, 22px);
 }
+.office-bug-destination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 8px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--brand);
+  font-size: 14px;
+}
+.office-bug-destination span {
+  color: var(--muted);
+}
 .office-bug-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4983,6 +4997,7 @@ html[data-office-theme='dark'] body.office-page .photo-editor input[type='file']
   gap: 5px;
   margin: 0;
 }
+.office-bug-details,
 .office-bug-steps,
 .office-bug-submit {
   grid-column: 1 / -1;

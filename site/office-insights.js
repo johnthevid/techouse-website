@@ -1251,6 +1251,7 @@ window.TechouseInsights = (() => {
     const form = document.querySelector('#office-bug-report');
     if (!form) return;
     const status = form.querySelector('[role="status"]');
+    const destination = form.querySelector('[data-bug-destination]');
     const fields = form.querySelector('fieldset');
     const send = form.querySelector('button[type="submit"]');
     send.disabled = true;
@@ -1266,25 +1267,36 @@ window.TechouseInsights = (() => {
     };
     let cursor = null;
     let loadVersion = 0;
+    let currentRecipient = 'dex@dexite.dev';
+    const setupMessage = 'Email delivery is not configured yet. Connect an email provider in Account security before sending.';
 
     async function loadHistory(append = false) {
       const version = ++loadVersion;
       more.disabled = true;
       historyStatus.textContent = 'Loading reports…';
       try {
-        const { reports, next, deliveryReady } = await api('admin/bug-report' + (append ? '?before=' + cursor : ''));
+        const { reports, next, deliveryReady, recipient } = await api('admin/bug-report' + (append ? '?before=' + cursor : ''));
         if (version !== loadVersion) return;
         if (!append) {
           list.replaceChildren();
+          if (recipient) currentRecipient = recipient;
+          if (destination) {
+            destination.innerHTML = recipient
+              ? `<span>Sending to</span> <strong>${esc(recipient)}</strong>`
+              : '<span>Sending to</span> <strong>Not configured</strong>';
+          }
           send.disabled = !deliveryReady;
-          if (!deliveryReady) status.textContent = 'Email delivery is awaiting administrator setup.';
-          else if (status.textContent === 'Email delivery is awaiting administrator setup.') status.textContent = '';
+          if (!deliveryReady) status.textContent = setupMessage;
+          else if (status.textContent === setupMessage) status.textContent = '';
         }
-        list.insertAdjacentHTML('beforeend', reports.map((report) => `
+        list.insertAdjacentHTML('beforeend', reports.map((report) => {
+          const meta = [report.page, dateTime.format(report.sent_at)].filter(Boolean).join(' · ');
+          return `
           <details class="office-bug-record" data-reference="${esc(report.reference)}">
-            <summary><strong>${esc(report.title)}</strong><span data-bug-state>${esc(states[report.status])}</span><small>${esc(report.page)} · ${esc(dateTime.format(report.sent_at))}</small></summary>
+            <summary><strong>${esc(report.title)}</strong><span data-bug-state>${esc(states[report.status])}</span><small>${esc(meta)}</small></summary>
             <div data-bug-detail></div>
-          </details>`).join(''));
+          </details>`;
+        }).join(''));
         cursor = next;
         more.hidden = !cursor;
         historyStatus.textContent = !append && !reports.length ? 'Sent bug reports will appear here.' : '';
@@ -1306,10 +1318,14 @@ window.TechouseInsights = (() => {
         const state = updates[0]?.status || 'submitted';
         record.querySelector('[data-bug-state]').textContent = states[state];
         const description = [
+          ['Page or screen', report.page],
+          ['What happened', report.actual],
           ['Steps to reproduce', report.steps],
           ['Expected result', report.expected],
-          ['Actual result', report.actual],
-        ].map(([label, text]) => `<dt>${label}</dt><dd>${esc(text)}</dd>`).join('');
+        ]
+          .filter(([, text]) => text)
+          .map(([label, text]) => `<dt>${label}</dt><dd>${esc(text)}</dd>`)
+          .join('');
         detail.innerHTML = `
           <p>Reference ${esc(report.reference)} · Reported by ${esc(report.reporter)}</p>
           ${report.attachment_name ? `<p>Attachment emailed with report: ${esc(report.attachment_name)}</p>` : ''}
@@ -1372,7 +1388,7 @@ window.TechouseInsights = (() => {
         return;
       }
       fields.disabled = true;
-      status.textContent = 'Sending report…';
+      status.textContent = `Sending report to ${currentRecipient}…`;
       try {
         if (file.name) {
           const reader = new FileReader();
@@ -1389,7 +1405,7 @@ window.TechouseInsights = (() => {
         });
         form.reset();
         id = crypto.randomUUID();
-        status.textContent = `Report accepted for email delivery. Reference ${result.reference}`;
+        status.textContent = `Bug report sent to ${result.recipient || currentRecipient}. Reference ${result.reference}`;
         void loadHistory();
       } catch (error) {
         status.textContent = error.message;

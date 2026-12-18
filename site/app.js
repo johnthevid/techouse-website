@@ -1098,24 +1098,17 @@ function adminContact() {
   </section>`;
 }
 function adminBugReport() {
-  return `<section class="container admin-shell">${adminTop('Bug report', 'Send a website issue directly to your site administrator.', '<button class="button outline small" type="button" data-bug-history-jump>Sent reports</button>')}${adminTabs('bug-report')}
+  return `<section class="container admin-shell">${adminTop('Bug report', 'Send a website issue directly to the developer.', '<button class="button outline small" type="button" data-bug-history-jump>Sent reports</button>')}${adminTabs('bug-report')}
     <div class="office-bug-layout">
-      <details class="office-bug-guide">
-        <summary>How to report a bug</summary>
-        <ol>
-          <li>Enter the page address or back-office screen name.</li>
-          <li>List the steps, what you expected, and what happened. Include any error message and your browser or device if relevant.</li>
-          <li>Add a screenshot or PDF if it helps. Remove passwords and customer details before attaching it.</li>
-        </ol>
-      </details>
-      <form id="office-bug-report" class="form-card"><fieldset class="office-bug-fields">
-        <div class="field"><label for="bug-title">Short title</label><input id="bug-title" name="title" required maxlength="120"></div>
-        <div class="field"><label for="bug-page">Page or screen</label><input id="bug-page" name="page" required maxlength="300"></div>
-        <div class="field office-bug-steps"><label for="bug-steps">Steps to reproduce</label><textarea id="bug-steps" name="steps" rows="3" required maxlength="2000"></textarea></div>
-        <div class="field"><label for="bug-expected">Expected result</label><textarea id="bug-expected" name="expected" rows="2" required maxlength="1200"></textarea></div>
-        <div class="field"><label for="bug-actual">Actual result</label><textarea id="bug-actual" name="actual" rows="2" required maxlength="2000"></textarea></div>
-        <div class="office-bug-submit"><div class="field"><label for="bug-attachment">Attachment <small>(optional)</small></label><input id="bug-attachment" name="attachment" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf" aria-describedby="bug-file-help"><small id="bug-file-help">One PNG, JPEG, WebP or PDF, up to 2 MB.</small></div>
-        <button class="button" type="submit">Send bug report ${arrow}</button></div></fieldset>
+      <form id="office-bug-report" class="form-card">
+        <div class="office-bug-destination" data-bug-destination><span>Sending to</span> <strong>dex@dexite.dev</strong></div>
+        <fieldset class="office-bug-fields">
+          <div class="field"><label for="bug-title">Title</label><input id="bug-title" name="title" required maxlength="120" placeholder="Short summary of the issue"></div>
+          <div class="field"><label for="bug-page">Page or screen <small>(optional)</small></label><input id="bug-page" name="page" maxlength="300" placeholder="e.g. Solar page, Inquiries, Projects"></div>
+          <div class="field office-bug-details"><label for="bug-actual">What happened?</label><textarea id="bug-actual" name="actual" rows="4" required maxlength="2000" placeholder="Describe what went wrong and what you were doing."></textarea></div>
+          <div class="office-bug-submit"><div class="field"><label for="bug-attachment">Screenshot or file <small>(optional)</small></label><input id="bug-attachment" name="attachment" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf" aria-describedby="bug-file-help"><small id="bug-file-help">One PNG, JPEG, WebP or PDF, up to 2 MB.</small></div>
+          <button class="button" type="submit">Send bug report ${arrow}</button></div>
+        </fieldset>
         <p class="office-bug-status" role="status"></p>
       </form>
     </div>

@@ -34,7 +34,8 @@
   "vars": {
     "APP_ORIGIN": "https://techouseph.com",
     "OFFICE_ORIGIN": "https://office.techouseph.com",
-    "COOKIE_SECURE": "true"
+    "COOKIE_SECURE": "true",
+    "BUG_REPORT_TO": "dex@dexite.dev"
   },
   "triggers": {
     "crons": [

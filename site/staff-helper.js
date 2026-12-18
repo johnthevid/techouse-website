@@ -190,7 +190,7 @@ window.TechouseStaffHelper = (() => {
       action: 'add',
       words: 'bug broken error problem issue report not working glitch',
       steps: [
-        ['Describe the issue', 'Tell us where you were, what you did, and what happened. A screenshot helps if the issue is hard to describe.', '#office-bug-report'],
+        ['Describe the issue', 'Give it a short title and describe what happened. Add the page name or a screenshot if it helps.', '#office-bug-report'],
         ['Check the report history', 'Once email delivery is accepted, open Sent reports to find the reference and see or add a status update.', '#office-bug-history'],
       ],
     },

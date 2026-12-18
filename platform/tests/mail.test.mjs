@@ -234,11 +234,60 @@ test('staff bug reports use the configured private inbox and include validated a
   assert.equal(detail.value.updates[0].note, 'Reproduced on a phone.');
   assert.equal((await f.request(endpoint)).value.reports[0].status, 'in_progress');
   assert.equal(history.value.deliveryReady, true);
+  assert.equal(history.value.recipient, 'developer@example.test');
   f.db.exec('DROP TABLE bug_report_updates');
   const unavailable = await f.request(endpoint);
   assert.equal(unavailable.status, 503);
   assert.match(unavailable.value.error, /database setup/);
   assert.equal((await f.request(endpoint, 'POST', report)).status, 503);
+});
 
+test('simple bug reports default to dex@dexite.dev and only require title and actual details', async (t) => {
+  const f = await fixture(t);
+  const endpoint = '/api/admin/bug-report';
+  await f.login();
+  Object.assign(f.env, {
+    MAIL_FROM: 'alerts@example.test',
+    RESEND_API_KEY: 'fixture-key',
+  });
+  const saved = await f.request('/api/admin/mail', 'PUT', {
+    provider: 'resend',
+    recipient: 'digest@example.test',
+    password: credentials.password,
+  });
+  assert.equal(saved.status, 200);
 
+  const before = await f.request(endpoint);
+  assert.equal(before.status, 200);
+  assert.equal(before.value.deliveryReady, true);
+  assert.equal(before.value.recipient, 'dex@dexite.dev');
+
+  const mail = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, 'https://api.resend.com/emails');
+    const payload = JSON.parse(options.body);
+    assert.deepEqual(payload.to, ['dex@dexite.dev']);
+    assert.match(payload.text, /What happened\nSave button did not respond\./);
+    assert.doesNotMatch(payload.text, /Steps to reproduce/);
+    return new Response('{}', { status: 200 });
+  });
+
+  const missingDetails = await f.request(endpoint, 'POST', {
+    id: '22345678-1234-4123-8123-123456789012',
+    title: 'Missing details',
+  });
+  assert.equal(missingDetails.status, 400);
+
+  const sent = await f.request(endpoint, 'POST', {
+    id: '22345678-1234-4123-8123-123456789012',
+    title: 'Save button stuck',
+    actual: 'Save button did not respond.',
+  });
+  assert.equal(sent.status, 201);
+  assert.equal(sent.value.recipient, 'dex@dexite.dev');
+  assert.equal(mail.mock.callCount(), 1);
+
+  const detail = await f.request(endpoint + '?reference=' + sent.value.reference);
+  assert.equal(detail.status, 200);
+  assert.equal(detail.value.report.page, '');
+  assert.equal(detail.value.report.actual, 'Save button did not respond.');
 });

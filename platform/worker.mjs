@@ -320,6 +320,7 @@ async function route(request, env, context) {
     ).first();
     if (count !== 2) fail(503, 'Bug reports are unavailable until the database setup is complete.');
   }
+  const bugReportRecipient = () => env.BUG_REPORT_TO?.trim() || 'dex@dexite.dev';
   if (path === '/api/admin/bug-report' && request.method === 'GET') {
     const reference = url.searchParams.get('reference');
     if (reference) {
@@ -348,10 +349,15 @@ async function route(request, env, context) {
       cursor,
     ).all();
     const reports = results.slice(0, 20);
-    const recipient = env.BUG_REPORT_TO?.trim();
-    const deliveryReady = validMailAddress(recipient) &&
-      Boolean((await mailSettings(env, query))?.connection.fingerprint);
-    return json({ reports, next: results.length > 20 ? reports.at(-1).id : null, deliveryReady });
+    const recipient = bugReportRecipient();
+    const validRecipient = validMailAddress(recipient) ? recipient : null;
+    const deliveryReady = Boolean(validRecipient && (await mailSettings(env, query))?.connection.fingerprint);
+    return json({
+      reports,
+      next: results.length > 20 ? reports.at(-1).id : null,
+      deliveryReady,
+      recipient: validRecipient,
+    });
   }
   if (path === '/api/admin/bug-report/update' && request.method === 'POST') {
     const active = bugReportActor;
@@ -377,17 +383,21 @@ async function route(request, env, context) {
     if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id))
       fail(400, 'The report reference is invalid.');
     const fields = [
-      ['title', 'Title', 120],
-      ['page', 'Page or screen', 300],
-      ['steps', 'Steps to reproduce', 2000],
-      ['expected', 'Expected result', 1200],
-      ['actual', 'Actual result', 2000],
+      ['title', 'Title', 120, true],
+      ['page', 'Page or screen', 300, false],
+      ['actual', 'What happened', 2000, true],
+      ['steps', 'Steps to reproduce', 2000, false],
+      ['expected', 'Expected result', 1200, false],
     ];
-    const details = fields.map(([key, label, max]) => {
+    const values = {};
+    const details = [];
+    for (const [key, label, max, required] of fields) {
       const value = typeof input[key] === 'string' ? input[key].trim() : '';
-      if (!value || value.length > max) fail(400, `Enter ${label.toLowerCase()} (up to ${max} characters).`);
-      return `${label}\n${value}`;
-    });
+      if ((required && !value) || value.length > max)
+        fail(400, `Enter ${label.toLowerCase()} (up to ${max} characters).`);
+      values[key] = value;
+      if (value) details.push(`${label}\n${value}`);
+    }
 
     let attachment;
     if (input.attachment) {
@@ -422,11 +432,11 @@ async function route(request, env, context) {
     ).first();
     if (prior && (prior.reporter !== active.email || prior.payload_hash !== payloadHash))
       fail(409, 'This report reference belongs to another submission.');
-    if (prior?.sent_at) return json({ reference }, 200);
-    const recipient = env.BUG_REPORT_TO?.trim();
+    const recipient = bugReportRecipient();
+    if (prior?.sent_at) return json({ reference, recipient: validMailAddress(recipient) ? recipient : null }, 200);
     const settings = await mailSettings(env, query);
     if (!validMailAddress(recipient) || !settings?.connection.fingerprint)
-      fail(503, 'Bug report email is not configured. Contact your site administrator.');
+      fail(503, 'Bug report email is not configured. Connect an email provider in Account security.');
 
     await rate(env, 'bug-report:' + active.email, 5, 3600);
     const attempt = Date.now();
@@ -438,8 +448,8 @@ async function route(request, env, context) {
        WHERE bug_reports.reporter=excluded.reporter AND bug_reports.payload_hash=excluded.payload_hash
          AND bug_reports.sent_at IS NULL AND (bug_reports.attempt_at IS NULL OR bug_reports.attempt_at<?)
        RETURNING id`,
-      reference, active.email, input.title.trim(), input.page.trim(), input.steps.trim(),
-      input.expected.trim(), input.actual.trim(), attachment?.filename ?? null, payloadHash, attempt,
+      reference, active.email, values.title, values.page, values.steps,
+      values.expected, values.actual, attachment?.filename ?? null, payloadHash, attempt,
       attempt - 30000,
     ).first();
     if (!claim) fail(409, 'This report is already being processed. Wait a moment and try again.');
@@ -447,7 +457,7 @@ async function route(request, env, context) {
       await sendMail(
         settings.connection,
         recipient,
-        `[${reference}] ${input.title.trim().replace(/[\r\n]+/g, ' ')}`,
+        `[${reference}] ${values.title.replace(/[\r\n]+/g, ' ')}`,
         [`Reference: ${reference}\nReported by: ${active.email}`, ...details].join('\n\n'),
         await hash(active.email + ':' + reference),
         attachment,
@@ -457,7 +467,7 @@ async function route(request, env, context) {
       fail(502, 'The email provider could not confirm delivery. Your report is still in the form. Try again.');
     }
     await query(env, 'UPDATE bug_reports SET sent_at=?, attempt_at=NULL WHERE id=? AND attempt_at=?', Date.now(), claim.id, attempt).run();
-    return json({ reference }, 201);
+    return json({ reference, recipient }, 201);
   }
   if (path === '/api/admin/mail' || path === '/api/admin/mail/test') {
     const active = await session(request, env, 'admin');
