@@ -1,5 +1,12 @@
 # Current handoff
 
+## Phone header Call and prefab tabs (19 December 2026)
+
+- **What:** Dex asked to move Call from the bottom left of the phone bar to the top right, leaving two actions at the bottom, and to make the prefab cards uniform in height and more formal.
+- **Header and bar:** on phones the header shows the logo and a Call button (`.page-header-call`, added by `mobile-bar.js`) where the header's Menu button was. The bottom bar has the page's main button and Menu. Pages without the bar (inquiry form, partner application) keep the header's Menu button.
+- **Prefab:** the "1 of 4, swipe" carousel is replaced by three tabs (Module, How it's made, Applications) over three full-width panels of one shared height; the model and the steps stretch to fill their panel. A tab, the arrow keys or a sideways swipe changes the panel. The fourth "Discuss your project" card is gone because the bottom bar carries that button.
+- **Checks:** `npm test` in `platform/`, screenshots at 320 and 390px.
+
 ## App-like behaviour and Material cards on phones (19 December 2026)
 
 - **What:** Dex asked for predictable, app-like behaviour on phones and for sections as cards following Material Web (github.com/material-components/material-web). That library is in maintenance mode and its card component never left "labs", so its Material 3 patterns are reproduced in `site/mobile-first.css` and `site/mobile-bar.js` instead of adding the dependency. Square corners are kept, as `site/DESIGN_SYSTEM.md` says.

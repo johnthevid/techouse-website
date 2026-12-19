@@ -578,13 +578,16 @@ test('division pages: own call to action in the header and section bar; menu on 
     await page.goto(f.env.APP_ORIGIN + '/#/divisions' + id);
     await page.locator(id ? `[data-division-page="${id.slice(1)}"]` : '.division-directory').waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
-    await page.getByRole('button', { name: 'Open menu' }).click();
-    const branches = page.locator('#site-nav .division-menu-branch');
-    assert.equal(await page.locator('#site-nav .nav-division-directory').isVisible(), false);
+    // Phones: Call sits at the top right of the header and Menu is in the bottom bar.
+    assert.equal(await page.locator('#header .menu-button').isVisible(), false);
+    assert.equal(await page.locator('#header .page-header-call').isVisible(), true);
+    await page.locator('.page-action-menu').click();
+    const branches = page.locator('.page-menu-sheet .page-menu-fold');
     await branches.locator('summary').click();
     assert.equal(await branches.getByRole('link').count(), 6);
     assert.equal(await branches.locator('[aria-current="page"]').getAttribute('href'), '/divisions' + id);
     await page.keyboard.press('Escape');
+    await page.locator('.page-menu-sheet').waitFor({ state: 'hidden' });
     if (!id) {
       const solarProjects = page.locator('.directory-projects');
       assert.equal(await solarProjects.getAttribute('href'), '/divisions/solar?section=projects');
@@ -626,31 +629,31 @@ test('prefab shows the supplier imagery and keeps the interactive module on desk
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   await page.locator('[data-m3d-stack]').click();
   assert.equal(await page.locator('[data-m3d-stack]').getAttribute('aria-pressed'), 'false');
+  // Phones: three equal-height panels under a row of tabs; a tab or a swipe changes the panel.
   const track = page.locator('#prefab-story');
-  const progress = page.locator('[data-prefab-progress]');
-  const next = page.getByRole('button', { name: 'Next chapter' });
-  const previous = page.getByRole('button', { name: 'Previous chapter' });
-  await progress.getByText('1 of 4 · Module').waitFor();
-  assert.equal(await previous.isDisabled(), true);
+  const tab = (name) => page.getByRole('tab', { name });
+  await tab('Module').waitFor();
+  assert.equal(await page.getByRole('tab').count(), 3);
+  assert.equal(await tab('Module').getAttribute('aria-selected'), 'true');
   assert.ok((await page.locator('#prefab-specs').boundingBox()).height < 700);
-  assert.ok(await track.evaluate((rail) => {
-    const peek = rail.getBoundingClientRect().right - rail.children[1].getBoundingClientRect().left;
-    return peek >= 16 && peek <= 24;
-  }));
+  const heights = await track.evaluate((rail) => [...rail.children].map((panel) => panel.offsetHeight));
+  assert.equal(heights.length, 3);
+  assert.ok(heights.every((h) => h === heights[0]), `panels share one height (${heights})`);
+  assert.equal(
+    await track.evaluate((rail) => rail.children[0].getBoundingClientRect().width === rail.clientWidth),
+    true,
+  );
   await track.evaluate((rail) => {
     rail.scrollLeft = rail.children[1].offsetLeft - rail.children[0].offsetLeft;
   });
-  await progress.getByText('2 of 4 · How it’s made').waitFor();
-  await next.click();
-  await progress.getByText('3 of 4 · Applications').waitFor();
-  await next.click();
-  await progress.getByText('4 of 4 · Your project').waitFor();
-  assert.equal(await next.isDisabled(), true);
-  await previous.click();
-  await progress.getByText('3 of 4 · Applications').waitFor();
-  await next.click();
-  await progress.getByText('4 of 4 · Your project').waitFor();
-  await page.getByRole('link', { name: 'Discuss your project' }).click();
+  await page.waitForFunction(() => document.querySelector('#prefab-made-tab').getAttribute('aria-selected') === 'true');
+  assert.equal(await page.locator('#prefab-specs').evaluate((panel) => panel.inert), true);
+  await tab('Applications').click();
+  await page.waitForFunction(() => document.querySelector('#prefab-uses-tab').getAttribute('aria-selected') === 'true');
+  assert.equal(await page.locator('#prefab-uses').evaluate((panel) => panel.inert), false);
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.querySelector('#prefab-specs-tab').getAttribute('aria-selected') === 'true');
+  await page.locator('.page-action-main').click();
   await page.waitForURL('**/inquiry?division=prefabrication');
   assert.deepEqual(errors, []);
 });

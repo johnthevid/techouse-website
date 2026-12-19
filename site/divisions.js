@@ -188,10 +188,8 @@ window.TechouseDivisions = (() => {
       ['projects', 'Projects'],
       ['prefab-delivery', 'Delivery'],
     ])}<div class="division-wrap construction-content prefab-content">
-    <div class="prefab-story-controls" aria-label="Prefab story navigation">
-      <div><p data-prefab-progress aria-live="polite">1 of 4 · Module</p><p>Swipe left or right</p></div>
-      <button type="button" data-prefab-previous aria-label="Previous chapter" aria-controls="prefab-story" disabled>${window.TechouseIcons.icon('arrow_back')}</button>
-      <button type="button" data-prefab-next aria-label="Next chapter" aria-controls="prefab-story">${window.TechouseIcons.icon('arrow_forward')}</button>
+    <div class="prefab-story-controls" role="tablist" aria-label="Prefab sections">
+      ${[['prefab-specs', 'Module'], ['prefab-made', 'How it’s made'], ['prefab-uses', 'Applications']].map(([id, label], i) => `<button type="button" role="tab" id="${id}-tab" data-prefab-tab="${i}" aria-controls="${id}" aria-selected="${i === 0}"${i ? ' tabindex="-1"' : ''}>${label}</button>`).join('')}
     </div>
     <div class="prefab-story-track" id="prefab-story">
     <section id="prefab-specs" class="division-section">
@@ -225,13 +223,6 @@ window.TechouseDivisions = (() => {
           <a class="button" href="/inquiry?division=prefabrication">Discuss your project ${arrowIcon()}</a>
         </div>
       </div>
-    </section>
-    <section id="prefab-discuss" class="division-section prefab-story-end">
-      <div class="section-heading">
-        <h2>Discuss your prefab project</h2>
-        <p>Tell us what you’re planning and where you’d like to build. We’ll help you explore what fits your site.</p>
-      </div>
-      <a class="button" href="/inquiry?division=prefabrication">Discuss your project ${arrowIcon()}</a>
     </section>
     </div>${projectsSection()}${faq('prefab-delivery', 'Getting modules<br>to your site.', [
       [
@@ -540,34 +531,50 @@ window.TechouseDivisions = (() => {
     return slide.offsetLeft - track.firstElementChild.offsetLeft;
   }
 
+  // Phones: the three prefab sections are equal-height panels under a row of tabs. Tapping a tab
+  // or swiping sideways changes the panel; on wide screens the sections simply follow each other.
   function mountPrefabStory() {
     const track = document.getElementById('prefab-story');
     if (!track) return;
     const slides = [...track.children];
-    const labels = ['Module', 'How it’s made', 'Applications', 'Your project'];
-    const previous = document.querySelector('[data-prefab-previous]');
-    const next = document.querySelector('[data-prefab-next]');
-    const progress = document.querySelector('[data-prefab-progress]');
+    const tabs = [...document.querySelectorAll('[data-prefab-tab]')];
     const mobile = matchMedia('(max-width: 600px)');
     const current = () => Math.round(track.scrollLeft / (prefabSlideOffset(track, slides[1]) || 1));
     function update() {
       const active = Math.max(0, Math.min(current(), slides.length - 1));
-      const message = `${active + 1} of ${slides.length} · ${labels[active]}`;
-      if (progress.textContent !== message) progress.textContent = message;
-      previous.disabled = active === 0;
-      next.disabled = active === slides.length - 1;
+      tabs.forEach((tab, index) => {
+        const selected = String(index === active);
+        if (tab.getAttribute('aria-selected') !== selected) tab.setAttribute('aria-selected', selected);
+        tab.tabIndex = index === active ? 0 : -1;
+      });
       slides.forEach((slide, index) => {
         slide.inert = mobile.matches && index !== active;
+        if (mobile.matches) {
+          slide.setAttribute('role', 'tabpanel');
+          slide.setAttribute('aria-labelledby', tabs[index].id);
+        } else {
+          slide.removeAttribute('role');
+          slide.removeAttribute('aria-labelledby');
+        }
       });
     }
-    function go(direction) {
+    function show(index) {
       track.scrollTo({
-        left: prefabSlideOffset(track, slides[current() + direction]),
+        left: prefabSlideOffset(track, slides[index]),
         behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
       });
     }
-    previous.addEventListener('click', () => go(-1));
-    next.addEventListener('click', () => go(1));
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => show(index));
+      tab.addEventListener('keydown', (event) => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        const to = (index + step + tabs.length) % tabs.length;
+        show(to);
+        tabs[to].focus();
+      });
+    });
     track.addEventListener('scroll', update, { passive: true });
     const observer = new ResizeObserver(() => {
       if (track.isConnected) update();
