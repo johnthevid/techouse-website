@@ -1,0 +1,146 @@
+/* Phones (600px and narrower): layouts built for a thumb, not shrunk from a desktop.
+ * - A bottom bar on every page with "Call us" and the page's main button (mobile-bar.js),
+ *   like the homepage already has, so the next step is always in reach.
+ * - Card groups swipe sideways, with the next card peeking in so it is clear there is more.
+ * - The header and section bar drop the buttons the bottom bar now carries.
+ * - Footer contact details sit on their own rows.
+ * Loads after division-hero.css. Desktop and tablet layouts are untouched. */
+
+.page-action-bar {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  :root {
+    --page-bar-h: calc(72px + env(safe-area-inset-bottom));
+  }
+
+  /* ---- Bottom action bar -------------------------------------------------------------------- */
+  html.has-page-action-bar .page-action-bar:not([hidden]) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+    position: fixed;
+    z-index: 40;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--page-bar-h);
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: #f7f6ef;
+    border-top: 1px solid #dfe2d8;
+    box-shadow: 0 -8px 24px #12221e14;
+    transition: transform 250ms ease;
+  }
+  html.is-typing .page-action-bar,
+  html:has(#site-nav.open) .page-action-bar {
+    transform: translateY(110%);
+  }
+  .page-action-bar a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 48px;
+    padding: 0 12px;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+  }
+  .page-action-bar a > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .page-action-bar svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+  }
+  .page-action-call {
+    padding-inline: 16px;
+    border: 1.5px solid #173b30;
+    color: #173b30;
+  }
+  .page-action-main {
+    background: #173b30;
+    color: #fff;
+  }
+  @media (max-width: 359px) {
+    .page-action-call > span {
+      display: none;
+    }
+  }
+  .page-action-bar a:focus-visible {
+    outline: 3px solid #bc6e3a;
+    outline-offset: 2px;
+  }
+  /* Room under the page for the bar, and keep "Back to top" above it. */
+  html.has-page-action-bar body:not(.landing) #footer {
+    padding-bottom: calc(var(--page-bar-h) + 24px);
+  }
+  /* The bar is always in reach, so floating buttons would only cover content (as on the homepage). */
+  html.has-page-action-bar body:not(.landing) .back-to-top,
+  html.has-page-action-bar .partner-float {
+    display: none;
+  }
+
+  /* The bar carries these now, so the header keeps the logo and Menu, and the section bar
+     keeps its section menu. */
+  html.has-page-action-bar body:not(.landing) #header .header-call,
+  html.has-page-action-bar body:not(.landing) #header .nav-actions > a.button {
+    display: none;
+  }
+  html.has-page-action-bar .division-subnav .division-subnav-cta {
+    display: none;
+  }
+
+  /* ---- Swipeable card rows ------------------------------------------------------------------ */
+  #main .construction-project-types,
+  #main .partner-roles-grid {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 84%;
+    grid-template-columns: none;
+    gap: 14px;
+    margin-inline: -20px;
+    padding: 4px 20px 18px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 20px;
+    scrollbar-width: thin;
+  }
+  #main .construction-project-types > *,
+  #main .partner-roles-grid > * {
+    scroll-snap-align: start;
+    min-width: 0;
+  }
+
+  /* ---- Partnership page: shorter cover and closing band on phones --------------------------- */
+  body.division-page #main .division-cover.partner-cover {
+    min-height: 0;
+    padding-block: 96px 40px;
+  }
+  #main .partner-close {
+    padding-block: 56px;
+  }
+
+  /* ---- Footer: one contact detail per row ---------------------------------------------------- */
+  #footer:not(.office-footer) .footer-contact {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  #footer:not(.office-footer) .footer-contact a:not(.footer-extra-link) {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-action-bar {
+    transition: none !important;
+  }
+}
