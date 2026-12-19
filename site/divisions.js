@@ -819,6 +819,10 @@ window.TechouseDivisions = (() => {
       const pick = row.querySelector('input:checked')?.closest('.solar-scenario');
       if (pick && row.scrollWidth > row.clientWidth)
         row.scrollLeft += pick.getBoundingClientRect().left - row.getBoundingClientRect().left - 16;
+      // PHONES: the result starts below the questions, so bring the first estimate into view.
+      const phone = matchMedia('(max-width: 600px)').matches;
+      if (first && phone && out.getBoundingClientRect().top > innerHeight * 0.55)
+        out.scrollIntoView({ behavior: reduced() ? 'instant' : 'smooth', block: 'start' });
       if (first && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         out.animate(
           [
