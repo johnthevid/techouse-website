@@ -1,8 +1,8 @@
 /**
  * Compact homepage, client-chosen "Cinematic chapters" in light mode:
- * a photo per division with its chapter (title, label, gold button) over it, a strip of
- * round division selectors on paper below, and Call us / Get a quote fixed to the bottom
- * of the screen for the whole homepage. The photo strip can be swiped between divisions.
+ * a photo per division with its chapter (title, label) over it, a strip of
+ * round division selectors on paper below, and Call us plus the selected division's button
+ * fixed to the bottom of the screen for the whole homepage. The photo strip can be swiped between divisions.
  * Built from the rendered division banners, so CMS banner text and images carry over.
  * The approved intro is untouched: chapter and selectors follow its reveal phases in CSS.
  */
@@ -49,7 +49,7 @@ window.TechouseMobileHome = (() => {
       <div class="mh-chapters" aria-live="polite">${items
         .map(
           (d, i) =>
-            `<div class="mh-chapter ${i ? 'is-after' : 'is-on'}" ${i ? 'aria-hidden="true" inert' : ''}><h2 class="mh-title">${d.title}</h2><p class="mh-label">${d.icon}<span>${esc(d.label)}</span></p><a class="mh-cta" href="${esc(d.href)}">${esc(d.cta)} ${arrow}</a></div>`,
+            `<div class="mh-chapter ${i ? 'is-after' : 'is-on'}" ${i ? 'aria-hidden="true" inert' : ''}><h2 class="mh-title">${d.title}</h2><p class="mh-label">${d.icon}<span>${esc(d.label)}</span></p></div>`,
         )
         .join('')}</div>
       <nav class="mh-pick" aria-label="Choose a division"><p class="mh-swipe-hint">${window.TechouseIcons.icon('arrow_back')} Swipe left or right ${window.TechouseIcons.icon('arrow_forward')}</p>${items
@@ -61,9 +61,10 @@ window.TechouseMobileHome = (() => {
     </div>`;
   }
 
-  // Call us and Get a quote stay at the bottom of the screen on the whole phone homepage.
-  function barMarkup(arrow) {
-    return `<div class="mh-bar" data-mobile-home-bar><a class="mh-bar-call" href="${window.TechouseContent.contact().tel}">${window.TechouseIcons.icon('call')}Call us</a><a class="mh-bar-quote" href="/inquiry">Get a quote ${arrow}</a></div>`;
+  // Call us and the selected division's button stay at the bottom of the screen on the whole
+  // phone homepage: one clear next step, which follows the division being shown.
+  function barMarkup(arrow, first) {
+    return `<div class="mh-bar" data-mobile-home-bar><a class="mh-bar-call" href="${window.TechouseContent.contact().tel}" aria-label="Call us">${window.TechouseIcons.icon('call')}<span>Call us</span></a><a class="mh-bar-quote mh-cta" href="${esc(first.href)}"><span>${esc(first.cta)}</span> ${arrow}</a></div>`;
   }
 
   function menuMarkup(arrow, items) {
@@ -84,8 +85,6 @@ window.TechouseMobileHome = (() => {
       if (panel?.matches('.tp-panel')) return Number(panel.dataset.index);
       if (panel && !element.closest('.banner-scroll-cue'))
         return [...host.querySelectorAll('.division-banner')].indexOf(panel);
-      if (element?.closest('.mh-cta'))
-        return [...host.querySelectorAll('.mh-chapter')].indexOf(element.closest('.mh-chapter'));
       return -1;
     };
     let focused = focusIndex(document.activeElement);
@@ -134,8 +133,9 @@ window.TechouseMobileHome = (() => {
     const picks = [...hero.querySelectorAll('.mh-pick button')];
     const last = items.length - 1;
     let on = 0;
-    document.body.insertAdjacentHTML('beforeend', barMarkup(arrow));
+    document.body.insertAdjacentHTML('beforeend', barMarkup(arrow, items[0]));
     const bar = document.querySelector('[data-mobile-home-bar]');
+    const action = bar.querySelector('.mh-cta');
     document.documentElement.classList.add('mh-has-bar');
 
     const place = (offset = 0, instant = false) => {
@@ -156,6 +156,8 @@ window.TechouseMobileHome = (() => {
         c.setAttribute('aria-hidden', String(k !== i));
       });
       picks.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+      action.setAttribute('href', items[i].href);
+      action.querySelector('span').textContent = items[i].cta;
     };
     hero.querySelector('.mh-pick').addEventListener(
       'click',

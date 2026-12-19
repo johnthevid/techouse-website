@@ -289,7 +289,7 @@
     outline-offset: 3px;
   }
 
-  /* Call us and Get a quote: fixed to the bottom for the whole phone homepage */
+  /* Call us and the selected division's button: fixed to the bottom for the whole phone homepage */
   .landing .mh-bar {
     display: grid;
     grid-template-columns: 0.72fr 1fr;
@@ -329,6 +329,40 @@
   .mh-bar-quote {
     background: var(--mh-green);
     color: #fff;
+  }
+  /* The main button is the selected division's own action, in the division gold. */
+  .landing .mh-bar {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .mh-bar .mh-bar-call {
+    padding: 0 16px;
+  }
+  .mh-bar .mh-cta {
+    margin-top: 0;
+    padding: 0 12px;
+    gap: 10px;
+    min-width: 0;
+    background: var(--mh-gold-sheen);
+    color: var(--mh-ink);
+    font-size: 16px;
+  }
+  /* A long label ("Let's start shaping possibilities") wraps onto two lines instead of being cut. */
+  .mh-bar .mh-cta span {
+    min-width: 0;
+    line-height: 1.15;
+    text-align: center;
+    text-wrap: balance;
+  }
+  @media (max-width: 359px) {
+    .mh-bar .mh-bar-call {
+      padding: 0 14px;
+    }
+    .mh-bar .mh-bar-call span {
+      display: none;
+    }
+    .mh-bar .mh-cta {
+      font-size: 15px;
+    }
   }
   .mh-bar a:focus-visible {
     outline: 2px solid var(--mh-gold-light);
