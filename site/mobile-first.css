@@ -164,11 +164,33 @@
     color: #12221e;
     box-shadow: 0 -16px 40px #0003;
   }
+  /* Material motion: the sheet enters with the emphasized-decelerate curve and always leaves by
+     sliding down with the emphasized-accelerate curve, however it was closed. */
   .page-menu-sheet[open] {
-    animation: page-menu-up 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation: page-menu-up 320ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
+  }
+  .page-menu-sheet.is-closing {
+    animation: page-menu-down 220ms cubic-bezier(0.3, 0, 0.8, 0.15) both;
   }
   .page-menu-sheet::backdrop {
     background: #0c1a1680;
+    animation: page-scrim-in 200ms linear both;
+  }
+  .page-menu-sheet.is-closing::backdrop {
+    animation: page-scrim-out 200ms linear both;
+  }
+  .page-menu-handle {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 32px;
+    height: 4px;
+    margin-left: -16px;
+    border-radius: 2px;
+    background: #9aa39e;
+  }
+  .page-menu-head {
+    touch-action: none;
   }
   .page-menu-head {
     display: flex;
@@ -176,7 +198,7 @@
     justify-content: space-between;
     position: sticky;
     top: 0;
-    padding: 10px 12px 10px 20px;
+    padding: 16px 12px 10px 20px;
     background: #f7f6ef;
     border-bottom: 1px solid #dfe2d8;
   }
@@ -297,12 +319,28 @@
   }
   @keyframes page-menu-up {
     from {
-      transform: translateY(40px);
-      opacity: 0;
+      transform: translateY(100%);
     }
     to {
       transform: none;
-      opacity: 1;
+    }
+  }
+  @keyframes page-menu-down {
+    from {
+      transform: translateY(var(--sheet-from, 0px));
+    }
+    to {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes page-scrim-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes page-scrim-out {
+    to {
+      opacity: 0;
     }
   }
 
@@ -345,6 +383,73 @@
   }
   #main #inquiry-form .form-actions {
     display: block;
+  }
+
+  /* ---- Sections as Material cards ------------------------------------------------------------
+     Each section of a division page is its own elevated card on a toned page, the way a phone
+     app groups content. Techouse keeps square corners (site/DESIGN_SYSTEM.md); elevation,
+     spacing and pressed states follow Material 3. */
+  :root {
+    --m3-elevation-1: 0 1px 2px #1222201f, 0 1px 3px 1px #12222014;
+    --m3-page: #eae8df;
+    --m3-card: #fbfaf5;
+  }
+  body.division-page:not(.office-page) #main .division-wrap {
+    /* The wrap keeps the page gutter so cards line up with the cover text and the footer;
+       the toned page colour bleeds to both screen edges. */
+    padding: 4px 0 16px;
+    background: var(--m3-page);
+    box-shadow: 0 0 0 100vmax var(--m3-page);
+    clip-path: inset(0 -100vmax);
+  }
+  body.division-page:not(.office-page) #main .division-wrap > .division-section:not([hidden]) {
+    margin: 12px 0 0;
+    padding: 24px 16px;
+    border: 0;
+    background: var(--m3-card);
+    box-shadow: var(--m3-elevation-1);
+  }
+  body.division-page:not(.office-page) #main .division-wrap > .division-section > .section-heading:first-child h2 {
+    margin-top: 0;
+  }
+  body.division-page:not(.office-page) #main .division-wrap > :is(.construction-brief, .partner-promo, .solar-optional-guide) {
+    margin: 12px 0 0;
+    box-shadow: var(--m3-elevation-1);
+  }
+  body.division-page:not(.office-page) #main .division-wrap > .solar-optional-guide {
+    border: 0;
+  }
+  body.division-page:not(.office-page) #main .prefab-story-track > section {
+    box-shadow: var(--m3-elevation-1);
+  }
+  /* About page: the same cards. */
+  body:has(#main > .about-chapters) {
+    background: var(--m3-page);
+  }
+  #main > :is(.about-prologue, .about-chapters, .about-beliefs, .about-meet) {
+    box-sizing: border-box;
+    width: calc(100% - 24px);
+    max-width: none;
+    margin: 12px auto 0;
+    padding: 24px 16px;
+    background: var(--m3-card);
+    box-shadow: var(--m3-elevation-1);
+  }
+  /* Pressed state: every tap answers at once, in place of the browser's grey flash. */
+  @media (hover: none) {
+    #main :is(a.button, button.button, .text-link, summary, .directory-card):active,
+    .page-action-bar > :active,
+    .page-menu-sheet :is(a, summary, button):active,
+    .mh-bar a:active {
+      opacity: 0.72;
+      transition: opacity 60ms linear;
+    }
+  }
+  /* Swipe rows run to the card's edges. */
+  body.division-page #main .division-wrap > .division-section :is(.construction-project-types, .partner-roles-grid) {
+    margin-inline: -16px;
+    padding-inline: 16px;
+    scroll-padding-inline: 16px;
   }
 
   /* ---- All divisions: the five divisions come first, the partner note after them ------------- */
@@ -477,7 +582,7 @@
     min-height: 44px;
     cursor: pointer;
   }
-  #main .construction-questions summary::after {
+  #main .construction-questions:not(.partner-questions) summary::after {
     content: '';
     flex: none;
     width: 9px;
@@ -487,7 +592,7 @@
     border-bottom: 2px solid #173b30;
     transform: rotate(45deg);
   }
-  #main .construction-questions details[open] > summary::after {
+  #main .construction-questions:not(.partner-questions) details[open] > summary::after {
     margin-top: 5px;
     transform: rotate(-135deg);
   }
@@ -538,7 +643,8 @@
   .page-action-bar {
     transition: none !important;
   }
-  .page-menu-sheet[open] {
+  .page-menu-sheet[open],
+  .page-menu-sheet::backdrop {
     animation: none !important;
   }
 }

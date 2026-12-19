@@ -114,11 +114,34 @@ test('phones: bottom action bar, short division banner and hidden bot trap', asy
     ),
   );
   await menuPage.keyboard.press('Escape');
-  assert.equal(await sheet.isVisible(), false);
+  await sheet.waitFor({ state: 'hidden' });
+  // App behaviour: a tap outside the sheet and the Back button both close it, staying on the page.
+  await menuPage.locator('.page-action-menu').click();
+  await sheet.waitFor();
+  await menuPage.mouse.click(195, 60);
+  await sheet.waitFor({ state: 'hidden' });
+  await menuPage.locator('.page-action-menu').click();
+  await sheet.waitFor();
+  await menuPage.goBack();
+  await sheet.waitFor({ state: 'hidden' });
+  assert.match(menuPage.url(), /\/divisions\/construction$/);
+  assert.equal(await menuPage.locator('[data-division-page="construction"]').count(), 1);
+  // Sections are cards: each sits on the toned page with its own surface and shadow.
+  assert.ok(
+    await menuPage.locator('#construction-start').evaluate((el) => {
+      const style = getComputedStyle(el);
+      return style.boxShadow !== 'none' && style.backgroundColor !== 'rgba(0, 0, 0, 0)';
+    }),
+  );
   await menuPage.locator('.page-action-menu').click();
   await sheet.getByRole('link', { name: 'About Techouse' }).click();
   await menuPage.waitForSelector('.about-chapter');
-  assert.equal(await sheet.isVisible(), false);
+  await sheet.waitFor({ state: 'hidden' });
+  // One Back from the next page returns to the page the menu was opened on.
+  await menuPage.goBack();
+  await menuPage.waitForSelector('[data-division-page="construction"]');
+  await menuPage.goForward();
+  await menuPage.waitForSelector('.about-chapter');
   assert.equal(await menuPage.locator('.page-action-main').getAttribute('href'), '/inquiry');
 
   // All divisions: the division list comes before the partner note.
