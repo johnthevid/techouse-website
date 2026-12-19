@@ -1,0 +1,109 @@
+/* Phones (600px and narrower): a polish pass over every public page, after the phone layouts in
+ * mobile-first.css. Loads last. Desktop and tablet layouts are untouched.
+ * - Division banners: the photo is shaded evenly, so the full-width text reads on any picture.
+ * - Elevators: service choices and slides use the card's width; no blank band under the photo.
+ * - Solar catalogue: small print is at least 12px, and the category tabs never wrap.
+ * - Form pages (no bottom bar): Back to top no longer sits on the Send button. */
+@media (max-width: 600px) {
+  /* Banner text runs the full width on a phone, so the left-to-right fade left its right half
+     on the bare photo. */
+  body:not(.office-page) .division-cover > .cover-shade {
+    background:
+      linear-gradient(180deg, rgba(11, 33, 27, 0.5), rgba(11, 33, 27, 0.6) 45%, rgba(11, 33, 27, 0.84));
+  }
+
+  /* Section bar: its button moved to the bottom bar, so even the narrowest phones have room for
+     the name of the section in view. */
+  html.has-page-action-bar .construction-subnav .division-subnav-toggle [data-subnav-current] {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Elevators: "What can we help with?" choices. */
+  [data-division-page='elevators'] .ev-step {
+    padding-inline: 12px;
+  }
+  [data-division-page='elevators'] .ev-service {
+    grid-template-columns: 24px minmax(0, 1fr);
+    column-gap: 12px;
+    padding: 14px 58px 14px 14px;
+  }
+  [data-division-page='elevators'] .ev-service strong {
+    font-size: 19px;
+  }
+  [data-division-page='elevators'] .ev-service-go {
+    width: 46px;
+  }
+  @media (max-width: 359px) {
+    /* Very narrow phones: the words get the icon's column. */
+    [data-division-page='elevators'] .ev-service {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    [data-division-page='elevators'] .ev-service-icon {
+      display: none;
+    }
+  }
+  [data-division-page='elevators'] .ev-summary .button {
+    padding-inline: 14px;
+  }
+
+  /* Elevators: the photo keeps its height and any spare room falls below the text, not between
+     the photo and the slide number. */
+  [data-division-page='elevators'] #elevator-range .ev-slides {
+    grid-template-rows: auto 1fr;
+  }
+  [data-division-page='elevators'] #elevator-range .ev-slide-copy {
+    gap: 12px;
+    padding: 18px 16px 20px;
+  }
+  [data-division-page='elevators'] #elevator-range .ev-count strong {
+    font-size: 40px;
+  }
+  [data-division-page='elevators'] #elevator-range .ev-dots button {
+    height: 32px;
+  }
+
+  /* Dark "Bring what you have" card: the button label stays on one line where it fits. */
+  .construction-brief .button {
+    gap: 10px;
+    padding-inline: 14px;
+  }
+
+  /* Solar catalogue: readable small print, tabs on one line (they scroll sideways if needed). */
+  .catalogue-refined .catalogue-tabs {
+    gap: 18px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .catalogue-refined .catalogue-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .catalogue-refined .catalogue-tabs a {
+    flex: none;
+    font-size: 13px;
+  }
+  .catalogue-refined .catalogue-tabs .catalogue-tab-count {
+    font-size: 12px;
+  }
+  .catalogue-refined .catalogue-product-kicker {
+    font-size: 12px;
+  }
+  .catalogue-refined .catalogue-image-reference,
+  .catalogue-refined .catalogue-footnote p,
+  .catalogue-partner-identity > span,
+  .partner-identity > span {
+    font-size: 12px;
+  }
+
+  /* Inquiry and partner application: these pages have no bottom bar, and the floating Back to
+     top button covered part of the Send button. The form is short enough to scroll. */
+  body.inquiry-page > .back-to-top,
+  body.partner-apply-page > .back-to-top {
+    display: none;
+  }
+}
