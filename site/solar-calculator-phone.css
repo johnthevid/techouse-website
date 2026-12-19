@@ -1,0 +1,233 @@
+/*
+ * SOLAR SAVINGS CALCULATOR ON PHONES (600px and narrower). Loaded last; desktop and tablet are
+ * untouched. One column that reads top to bottom like an app screen: the planner sits flat inside
+ * its section card instead of a box within a box, choices are full-width rows, answered questions
+ * fold into two-line rows, setups stack as a list instead of a sideways swipe, and every control
+ * is at least 48px tall.
+ */
+@media (max-width: 600px) {
+  /* ---- Planner frame: no second border inside the section card, full content width. ---- */
+  #solar-start .solar-planning-pages {
+    border: 0;
+    background: transparent;
+  }
+  #solar-start .discovery-progress {
+    padding: 4px 0 12px;
+    background: transparent;
+  }
+  #solar-start .discovery-stage {
+    background: transparent;
+  }
+  #solar-start #solar-discovery {
+    padding: 16px 0 4px;
+  }
+
+  /* ---- Step 1: property type as full-width rows, like the step 2 questions. ---- */
+  #solar-start .solar-planning-pages[data-step] .solar-choices {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  #solar-start .solar-planning-pages[data-step] .solar-choices label > span {
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 14px;
+    min-height: 56px;
+    padding: 0 16px;
+    text-align: left;
+    font-size: 16px;
+  }
+  #solar-start .solar-planning-pages[data-step] .solar-choices label > span .solar-choice-icon {
+    margin: 0;
+  }
+  /* Province and city each get the full width, so "Select an area" is never cut off. */
+  #solar-start .solar-address-selects {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  #solar-start .solar-address-selects select {
+    width: 100%;
+    min-height: 48px;
+    font-size: 16px;
+  }
+  /* One clear button across the width; the steps header already shows "1 of 2". */
+  #solar-start .discovery-controls {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  #solar-start .discovery-controls .discovery-count {
+    display: none;
+  }
+  #solar-start .discovery-controls [data-next] {
+    flex: 1 1 100%;
+    justify-content: center;
+    min-height: 52px;
+    margin: 0;
+  }
+  #solar-start .discovery-controls [data-back]:not([hidden]) {
+    min-height: 48px;
+  }
+
+  /* ---- Step 2 inputs: on the card itself, lined up with the heading. ---- */
+  #solar-start #solar-estimator {
+    background: transparent;
+  }
+  .solar-planning-pages #solar-estimator .estimate-inputs {
+    padding: 16px 0 20px;
+    background: transparent;
+  }
+  /* An answered question: label over answer, "Change" on the right, never squeezed. */
+  #solar-estimator .solar-answer {
+    display: grid;
+    grid-template-columns: 18px 1fr auto;
+    grid-template-areas:
+      'icon label change'
+      'icon answer change';
+    column-gap: 12px;
+    align-items: center;
+    min-height: 60px;
+    padding: 8px 4px 8px 14px;
+  }
+  #solar-estimator .solar-answer[hidden] {
+    display: none;
+  }
+  #solar-estimator .solar-answer .material-icon {
+    grid-area: icon;
+  }
+  #solar-estimator .solar-answer > span {
+    grid-area: label;
+    align-self: end;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  #solar-estimator .solar-answer b {
+    grid-area: answer;
+    align-self: start;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  #solar-estimator .solar-answer button {
+    grid-area: change;
+    min-height: 48px;
+    padding: 0 12px;
+    font-size: 15px;
+  }
+  /* Rate summary: one readable line that wraps as words, with a full-height tap area. */
+  #solar-estimator .solar-fine-tune summary {
+    display: block;
+    min-height: 48px;
+    padding: 12px 0;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  #solar-estimator .solar-fine-tune summary b {
+    margin: 0 0.25em;
+  }
+  #solar-estimator .solar-fine-tune input,
+  #solar-estimator .solar-fine-tune select {
+    min-height: 48px;
+    font-size: 16px;
+  }
+
+  /* ---- Result card ---- */
+  #solar-start #estimate-result:has(.estimate-budget-highlight) {
+    padding: 20px 18px;
+    /* Room for the sticky section bar when the result scrolls into view. */
+    scroll-margin-top: 72px;
+  }
+  /* "Estimated monthly savings" over the setup name, without a stray dot when it wraps. */
+  #estimate-result .estimate-setup {
+    display: block;
+  }
+  #estimate-result .estimate-setup > span {
+    display: block;
+    font-size: 14px;
+  }
+  #estimate-result .estimate-setup b {
+    display: block;
+    margin-top: 2px;
+    font-size: 17px;
+  }
+  #estimate-result .estimate-setup b::before {
+    content: none;
+  }
+  #estimate-result .estimate-budget-highlight h3.animated-price {
+    margin: 6px 0 18px;
+  }
+  #estimate-result .estimate-budget-highlight .button {
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 56px;
+    padding: 14px 18px;
+    text-align: left;
+  }
+  #estimate-result .estimate-more > summary {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+  }
+
+  /* ---- Compare setups: a stacked list, all three visible without swiping. ---- */
+  #solar-estimator .solar-scenarios {
+    padding: 20px 0 8px;
+    background: transparent;
+  }
+  #solar-estimator .solar-scenarios > legend {
+    padding: 0;
+  }
+  #solar-estimator .solar-swipe-hint {
+    display: none;
+  }
+  #solar-estimator .solar-scenarios > div {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr;
+    grid-auto-columns: auto;
+    gap: 10px;
+    padding: 12px 0 0;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+  #solar-estimator .solar-scenario {
+    padding: 14px 16px 4px;
+  }
+  #solar-estimator .solar-scenario input {
+    top: 16px;
+    right: 16px;
+  }
+  #solar-estimator .solar-scenario-pick {
+    padding-right: 36px;
+  }
+  #solar-estimator .solar-scenario-price {
+    margin-top: 4px;
+  }
+  #solar-estimator .solar-scenario-more > summary {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+  }
+
+  /* ---- Assumptions note: sentence first, then its own tappable "See assumptions" line. ---- */
+  #main #solar-start .estimate-notes {
+    margin: 16px 0 0;
+    padding: 4px 0 0;
+  }
+  #main #solar-start .estimate-notes > summary {
+    display: block;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  #main #solar-start .estimate-notes > summary span {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    margin: 0;
+    color: #1c352a;
+    font-size: 15px;
+  }
+  #main #solar-start .estimate-notes > div {
+    margin-top: 4px;
+    padding: 14px 16px;
+  }
+}
