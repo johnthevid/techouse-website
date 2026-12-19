@@ -130,12 +130,10 @@ body:not(.division-page, .landing) #header .nav-links a.active:not(.button) {
     display: none;
   }
 }
-/* Phone homepage: the swipe hint and division names under the round buttons. */
+/* Phone homepage swipe hint. The division names under the round buttons stay 12px: any larger
+   and "Construction" spills out of its button at 375px (mobile-audit test). */
 .landing .mh-swipe-hint {
   font-size: 14px;
-}
-.landing .mh-pick-name {
-  font-size: 13px;
 }
 
 /* ---- Wayfinding: breadcrumbs, back links and section bars ------------------------------------ */
