@@ -113,7 +113,7 @@ test('Solar equipment navigation, official imagery and responsive catalogue', as
       'Three compact products must share the desktop row',
     );
     for (const image of await page.locator('.catalogue-product img').all()) {
-      assert.match(await image.getAttribute('src'), /^assets\/skyworth-products\/.*\.png$/);
+      assert.match(await image.getAttribute('src'), /^assets\/(solar-models|skyworth-products)\/.*\.(png|jpg|webp)$/);
       await image.evaluate((el) => {
         el.loading = 'eager';
         return el.decode();

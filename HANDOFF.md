@@ -9,6 +9,15 @@
 - **Checks:** `npm test` in `platform/` passes (105 tests, including the new `tests/security-round4.test.mjs`).
 - **Release:** not released. Waiting for Dex's approval, then cherry-pick onto `deploy/techouse`.
 
+## Launch clean-up: placeholder content and solar product photos (19 December 2026)
+
+- **Public pages carry no build details:** the "Branch · Version · Updated" stamp no longer shows in the public footer (`site/app.js`); the back office footer keeps it.
+- **No illustration-only projects:** the built-in "Illustrative sample" projects for Construction, Prefabrication, Real estate development and Elevators are removed (`site/portfolio-data.js`). A non-solar division with no published projects hides its Projects section and its "Projects" menu link until staff publish one (`site/portfolio.js`). Solar projects and their disclaimer are unchanged.
+- **Labels:** "Illustrative" alt text and photo captions removed from division photos, update covers, the partner journey slideshow and the solar discovery photo.
+- **Solar product photos:** six catalogue products now show the render from their own datasheet (see `site/assets/solar-models/SOURCES.md`); saved catalogue records that still hold the old website render are upgraded on display (`withDatasheetImage` in `site/catalogue.js`), images staff chose are kept. The "Website images illustrate related product families" notes are gone; a product whose photo shows a related model says "Pictured: …" in Technical details.
+- **Checks:** `npm test` in `platform/`: 101 of 101 pass.
+- **Release:** not released; waiting for Dex's approval of the PR.
+
 ## Reset visitor analytics control in Traffic & leads (18 December 2026)
 
 - **Backend (`platform/insights.mjs`, `platform/worker.mjs`):** Added `POST /api/admin/analytics/reset`, protected by admin session, CSRF, `system_admin` role check, rate limit (5 per 15 min), and current-password confirmation. Deletes only `page_views` and `site_events` and writes an `analytics_reset` audit entry; projects, posts, solar products, inquiries, site visits, bug reports, settings, media, and accounts are untouched.
