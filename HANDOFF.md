@@ -1,5 +1,12 @@
 # Current handoff
 
+## Phone header Call and prefab tabs (19 December 2026)
+
+- **What:** Dex asked to move Call from the bottom left of the phone bar to the top right, leaving two actions at the bottom, and to make the prefab cards uniform in height and more formal.
+- **Header and bar:** on phones the header shows the logo and a Call button (`.page-header-call`, added by `mobile-bar.js`) where the header's Menu button was. The bottom bar has the page's main button and Menu. Pages without the bar (inquiry form, partner application) keep the header's Menu button.
+- **Prefab:** the "1 of 4, swipe" carousel is replaced by three tabs (Module, How it's made, Applications) over three full-width panels of one shared height; the model and the steps stretch to fill their panel. A tab, the arrow keys or a sideways swipe changes the panel. The fourth "Discuss your project" card is gone because the bottom bar carries that button.
+- **Checks:** `npm test` in `platform/`, screenshots at 320 and 390px.
+
 ## Solar savings calculator on phones (19 December 2026)
 
 - **What:** Dex asked to improve the calculator layout and make it work best on phones while keeping the desktop version. `site/solar-calculator-phone.css` (loaded last, 600px and narrower only) puts the planner flat on its section card instead of a box within a box, shows property types as full-width rows, stacks province and city, makes "See my estimate" one full-width button, shows answered questions as label over answer with a roomy "Change", lets the rate line wrap as words, drops the stray dot in the result header, makes "Let's talk" full width, stacks the three setups as a list instead of a sideways swipe, and puts "See assumptions" on its own tappable line. `site/divisions.js` scrolls the first estimate into view on phones when it would start low on the screen. Desktop is unchanged apart from a space fix ("Using ₱16/kWh", was "Using₱16/kWh").
@@ -48,6 +55,15 @@
 - **Changes:** header links 13px→14–16px and the current page underlined; homepage "Request a quote" is now a filled button instead of a faint outline; the menu button says "Menu"/"Close" next to its icon (`site/app.js`, `site/mobile-home.js`); breadcrumbs, back links, section bars, text links, FAQ rows, news filters and footer links are at least 44px tall; small print raised to 13–15px (form notes were 11px); grey text darkened to about 6:1; inquiry phone/email larger. Fixed a pre-existing bug where the header's main button was cut off at 900–1000px wide.
 - **Checks:** before/after audit script (text under 15px, tap targets under 44px, contrast under 4.5:1), a check that no element changed visibility except the intended ones at five widths, a header fit check from 320px to 1280px, and `npm test` in `platform/`.
 - **Release:** Dex approved releasing it together with PRs 35 and 36.
+
+## Launch clean-up: placeholder content and solar product photos (19 December 2026)
+
+- **Public pages carry no build details:** the "Branch · Version · Updated" stamp no longer shows in the public footer (`site/app.js`); the back office footer keeps it.
+- **No illustration-only projects:** the built-in "Illustrative sample" projects for Construction, Prefabrication, Real estate development and Elevators are removed (`site/portfolio-data.js`). A non-solar division with no published projects hides its Projects section and its "Projects" menu link until staff publish one (`site/portfolio.js`). Solar projects and their disclaimer are unchanged.
+- **Labels:** "Illustrative" alt text and photo captions removed from division photos, update covers, the partner journey slideshow and the solar discovery photo.
+- **Solar product photos:** six catalogue products now show the render from their own datasheet (see `site/assets/solar-models/SOURCES.md`); saved catalogue records that still hold the old website render are upgraded on display (`withDatasheetImage` in `site/catalogue.js`), images staff chose are kept. The "Website images illustrate related product families" notes are gone; a product whose photo shows a related model says "Pictured: …" in Technical details.
+- **Checks:** `npm test` in `platform/`: 101 of 101 pass.
+- **Release:** not released; waiting for Dex's approval of the PR.
 
 ## Security hardening round 4 (19 December 2026)
 

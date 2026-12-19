@@ -1,7 +1,8 @@
 /**
- * Phones: a bar fixed to the bottom of every public page with what people come for: "Call",
- * the page's main button (for example "Let's start building" on Construction) and "Menu", which
- * opens the site menu as a sheet from the bottom so it is in reach wherever the page is scrolled.
+ * Phones: a bar fixed to the bottom of every public page with two actions: the page's main
+ * button (for example "Let's start building" on Construction) and "Menu", which opens the site
+ * menu as a sheet from the bottom so it is in reach wherever the page is scrolled. "Call" sits
+ * at the top right of the header in place of the header's own Menu button.
  * The homepage has its own bar (mobile-home.js); the inquiry form and partner application are
  * the action themselves, so they get none. mobile-first.css decides when the bar shows.
  * It copies the header's main button, so each division keeps its own wording and link.
@@ -37,13 +38,22 @@
     const icons = window.TechouseIcons;
     const key = [contact.tel, href, label].join('|');
     bar.hidden = false;
+    // Call sits at the top right of the header, where the header's own Menu button was; the
+    // header is redrawn on every page change, so put it back whenever it is missing.
+    const actions = document.querySelector('#header .nav-actions');
+    let call = actions?.querySelector('.page-header-call');
+    if (actions && !call) {
+      call = document.createElement('a');
+      call.className = 'page-header-call';
+      actions.append(call);
+    }
+    if (call && call.getAttribute('href') !== (contact.tel || 'tel:')) {
+      call.href = contact.tel || 'tel:';
+      if (contact.phone) call.setAttribute('aria-label', `Call Techouse at ${contact.phone}`);
+      call.innerHTML = `${icons?.icon('call') || ''}<span>Call</span>`;
+    }
     if (key === last) return;
     last = key;
-    const call = document.createElement('a');
-    call.className = 'page-action-call';
-    call.href = contact.tel || 'tel:';
-    if (contact.phone) call.setAttribute('aria-label', `Call Techouse at ${contact.phone}`);
-    call.innerHTML = `${icons?.icon('call') || ''}<span>Call</span>`;
     const quote = document.createElement('a');
     quote.className = 'page-action-main';
     quote.href = href;
@@ -55,7 +65,7 @@
     menu.setAttribute('aria-haspopup', 'dialog');
     menu.innerHTML = `${icons?.icon('menu') || ''}<span>Menu</span>`;
     menu.addEventListener('click', openSheet);
-    bar.replaceChildren(call, quote, menu);
+    bar.replaceChildren(quote, menu);
   }
 
   // The menu sheet copies the header's links when it opens, so it always matches the header.

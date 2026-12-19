@@ -1,11 +1,12 @@
 /* Phones (600px and narrower): layouts built for a thumb, not shrunk from a desktop.
- * - A bottom bar on every page with "Call us" and the page's main button (mobile-bar.js),
- *   like the homepage already has, so the next step is always in reach.
+ * - A bottom bar on every page with the page's main button and Menu (mobile-bar.js), and Call
+ *   at the top right of the header, so the next step is always in reach.
  * - Card groups swipe sideways, with the next card peeking in so it is clear there is more.
  * - The header and section bar drop the buttons the bottom bar now carries.
  * - Footer contact details sit on their own rows.
  * Loads after division-hero.css. Desktop and tablet layouts are untouched. */
 
+.page-header-call,
 .page-action-bar,
 .page-menu-sheet:not([open]) {
   display: none;
@@ -68,7 +69,7 @@
   /* ---- Bottom action bar -------------------------------------------------------------------- */
   html.has-page-action-bar .page-action-bar:not([hidden]) {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: 1fr auto;
     gap: 8px;
     position: fixed;
     z-index: 40;
@@ -357,8 +358,32 @@
   /* The bar carries these now, so the header keeps the logo and Menu, and the section bar
      keeps its section menu. */
   html.has-page-action-bar body:not(.landing) #header .header-call,
+  html.has-page-action-bar body:not(.landing) #header .menu-button,
   html.has-page-action-bar body:not(.landing) #header .nav-actions > a.button {
     display: none;
+  }
+  /* Call takes the header's top right corner; Menu lives in the bottom bar. */
+  html.has-page-action-bar body:not(.landing) #header .page-header-call {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid currentColor;
+    color: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  html.has-page-action-bar #header .page-header-call svg {
+    width: 20px;
+    height: 20px;
+  }
+  html.has-page-action-bar #header .page-header-call:focus-visible {
+    outline: 3px solid #bc6e3a;
+    outline-offset: 2px;
   }
   html.has-page-action-bar .division-subnav .division-subnav-cta,
   html.has-page-action-bar body.division-page .division-subnav .solar-subnav-call {
@@ -503,6 +528,30 @@
   #main .prefab-module-specs > summary:focus-visible {
     outline: 3px solid #bc6e3a;
     outline-offset: 2px;
+  }
+
+  /* The three prefab panels share one height: the model and the steps stretch to fill theirs. */
+  #main .prefab-story-track :is(.prefab-module-layout, .module-3d) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  #main .prefab-story-track .module-3d .m3d-stage {
+    flex: 1 1 auto;
+  }
+  #main .prefab-story-track .division-steps,
+  #main .prefab-story-track .division-steps ol {
+    flex: 1 1 auto;
+  }
+  #main .prefab-story-track .division-steps ol {
+    display: grid;
+    grid-auto-rows: 1fr;
+    height: 100%;
+  }
+  #main .prefab-story-track .division-steps li {
+    align-content: center;
+    align-items: center;
   }
 
   /* ---- Prefab "What you can build": the photos fill the card, one short line per use --------- */
