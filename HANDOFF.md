@@ -1,5 +1,11 @@
 # Current handoff
 
+## Phone menu in the bottom bar (19 December 2026)
+
+- **What:** Dex asked to carry the phone treatment across the whole site. The bottom bar now holds "Call", the page's main button and "Menu". Menu opens the site menu as a sheet from the bottom (`site/mobile-bar.js` builds it from the header's links, so they always match), so navigation is in reach wherever the page is scrolled; on division pages the header scrolls away. The All divisions page lists the five divisions before the partner note on phones. The homepage keeps its own bar and full-screen menu; the header's Menu button still works.
+- **Not changed:** the back office, and the section bar (it already opens full width).
+- **Checks:** `npm test` in `platform/`, screenshots at 390px and 320px.
+
 ## Phone layouts built for the phone (19 December 2026)
 
 - **What:** Dex said the pages did not feel made for mobile. On phones (600px and narrower) `site/mobile-first.css` and `site/mobile-bar.js` now give every public page except the homepage (which has its own), the inquiry form and the partner application a bottom bar with "Call us" and the page's main button. The header and section bar drop the buttons the bar carries, main buttons span the screen, the construction building types and partner roles swipe sideways with the next card peeking in, the "three steps" lists put the number beside the text, question rows show an arrow, footer contact details sit on their own rows, and the partnership cover is shorter. Desktop and tablet layouts are unchanged.

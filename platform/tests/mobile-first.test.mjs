@@ -5,8 +5,8 @@ import { fixture } from './helpers.mjs';
 import worker from '../worker.mjs';
 const { chromium } = createRequire(process.env.PLAYWRIGHT_MODULE || import.meta.url)('playwright');
 
-// December 2026 mobile-first pass: a bottom action bar on every phone page, a short division
-// banner, and no bot-trap field showing on the inquiry form.
+// December 2026 mobile-first pass: a bottom action bar (Call, main button, Menu) on every phone
+// page, a short division banner, and no bot-trap field showing on the inquiry form.
 test('phones: bottom action bar, short division banner and hidden bot trap', async (t) => {
   const f = await fixture(t);
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -77,6 +77,54 @@ test('phones: bottom action bar, short division banner and hidden bot trap', asy
     assert.ok(state.cover <= 0.75 * height + 140, `banner leaves room for content (${state.cover}px)`);
     assert.equal(state.sideways, false);
   }
+
+  // Menu in the bar opens the site menu as a sheet from the bottom, wherever the page is scrolled.
+  const menuPage = await open(390, 844, '/divisions/construction');
+  await menuPage.evaluate(() => scrollTo(0, 1500));
+  await menuPage.locator('.page-action-menu').click();
+  const sheet = menuPage.locator('.page-menu-sheet');
+  assert.equal(await sheet.isVisible(), true);
+  assert.deepEqual(
+    await sheet.locator('a').evaluateAll((links) => links.map((a) => a.textContent.trim())),
+    [
+      'Solar energy',
+      'Construction',
+      'Prefabrication',
+      'Real estate development',
+      'Elevator engineering',
+      'View all divisions',
+      'About Techouse',
+      'News',
+      'Be a partner',
+      'Home',
+    ],
+  );
+  assert.equal(
+    await sheet.locator('[aria-current="page"]').getAttribute('href'),
+    '/divisions/construction',
+  );
+  assert.ok(
+    await sheet.locator('a').evaluateAll((links) =>
+      links.every((a) => a.getBoundingClientRect().height >= 44),
+    ),
+  );
+  await menuPage.keyboard.press('Escape');
+  assert.equal(await sheet.isVisible(), false);
+  await menuPage.locator('.page-action-menu').click();
+  await sheet.getByRole('link', { name: 'About Techouse' }).click();
+  await menuPage.waitForSelector('.about-chapter');
+  assert.equal(await sheet.isVisible(), false);
+  assert.equal(await menuPage.locator('.page-action-main').getAttribute('href'), '/inquiry');
+
+  // All divisions: the division list comes before the partner note.
+  const directory = await open(390, 844, '/divisions');
+  assert.ok(
+    await directory.evaluate(
+      () =>
+        document.querySelector('.division-directory').getBoundingClientRect().top <
+        document.querySelector('.partner-strip-directory').getBoundingClientRect().top,
+    ),
+  );
 
   // The inquiry form is the action itself: no bar, and the bot trap never shows.
   const inquiry = await open(390, 844, '/inquiry');
