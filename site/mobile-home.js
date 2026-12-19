@@ -258,7 +258,7 @@ window.TechouseMobileHome = (() => {
       menuButton.setAttribute('aria-expanded', 'false');
       menuButton.setAttribute('aria-controls', 'mh-menu');
       menuButton.innerHTML =
-        '<span class="mh-bars" aria-hidden="true"><i></i><i></i><i></i></span>';
+        '<span class="mh-bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="menu-word" aria-hidden="true"></span>';
       actions.append(menuButton);
       document.body.insertAdjacentHTML('beforeend', menuMarkup(arrow, items));
       menu = document.querySelector('#mh-menu');
