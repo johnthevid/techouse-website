@@ -1,5 +1,12 @@
 # Current handoff
 
+## Easier reading and navigation for all ages (19 December 2026)
+
+- **What:** UI/UX audit of the public site (home, divisions, solar, construction, about, news, partnership, inquiry) at phone, tablet and desktop widths, aimed at older visitors. Fixes live in a new last-loaded stylesheet `site/easy-reading.css`, so they only raise sizes and contrast and are easy to revert as one file.
+- **Changes:** header links 13px→14–16px and the current page underlined; homepage "Request a quote" is now a filled button instead of a faint outline; the menu button says "Menu"/"Close" next to its icon (`site/app.js`, `site/mobile-home.js`); breadcrumbs, back links, section bars, text links, FAQ rows, news filters and footer links are at least 44px tall; small print raised to 13–15px (form notes were 11px); grey text darkened to about 6:1; inquiry phone/email larger. Fixed a pre-existing bug where the header's main button was cut off at 900–1000px wide.
+- **Checks:** before/after audit script (text under 15px, tap targets under 44px, contrast under 4.5:1), a check that no element changed visibility except the intended ones at five widths, a header fit check from 320px to 1280px, and `npm test` in `platform/`.
+- **Release:** Dex approved releasing it together with PRs 35 and 36.
+
 ## Launch clean-up: placeholder content and solar product photos (19 December 2026)
 
 - **Public pages carry no build details:** the "Branch · Version · Updated" stamp no longer shows in the public footer (`site/app.js`); the back office footer keeps it.
