@@ -972,6 +972,13 @@ export default {
     headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
     const pathname = new URL(request.url).pathname;
     const publicPage = isPublicPath(pathname);
+    // Unknown extensionless addresses (/foo/bar) get the app shell with a 404; its <base href="/">
+    // must be allowed too, or a nested address loads every script and style from the wrong folder.
+    const appShell =
+      publicPage ||
+      (env.OFFICE_ORIGIN !== new URL(request.url).origin &&
+        isPageLike(pathname) &&
+        String(response.headers.get('Content-Type')).startsWith('text/html'));
     const scriptSources = publicPage
       ? "'self' https://maps.googleapis.com https://maps.gstatic.com"
       : "'self'";
@@ -979,7 +986,7 @@ export default {
       'Content-Security-Policy',
       // Google Maps (solar inquiry property pin) needs its documented script, image, data and
       // worker sources; everything else stays on this origin.
-      `default-src 'self'; script-src ${scriptSources}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://maps.geoapify.com https://static-map-tiles-api.arcgis.com https://ibasemaps-api.arcgis.com https://*.googleapis.com https://*.gstatic.com *.google.com *.googleusercontent.com; connect-src 'self' https://*.googleapis.com *.google.com https://*.gstatic.com data: blob:; worker-src blob:; frame-src 'self' *.google.com https://cal.com https://app.cal.com; object-src 'none'; base-uri ${publicPage ? "'self'" : "'none'"}; form-action 'self'; frame-ancestors 'self'`,
+      `default-src 'self'; script-src ${scriptSources}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://maps.geoapify.com https://static-map-tiles-api.arcgis.com https://ibasemaps-api.arcgis.com https://*.googleapis.com https://*.gstatic.com *.google.com *.googleusercontent.com; connect-src 'self' https://*.googleapis.com *.google.com https://*.gstatic.com data: blob:; worker-src blob:; frame-src 'self' *.google.com https://cal.com https://app.cal.com; object-src 'none'; base-uri ${appShell ? "'self'" : "'none'"}; form-action 'self'; frame-ancestors 'self'`,
     );
     if (env.COOKIE_SECURE !== 'false') headers.set('Strict-Transport-Security', 'max-age=31536000');
     if (
