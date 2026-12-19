@@ -1,0 +1,573 @@
+/*
+ * Phone savings calculator (solar-app.js): full screen, one question per screen, a fixed bottom
+ * button in thumb reach. Techouse colours and square corners; Material 3 list rows and top app bar.
+ * Only phones (600px and narrower) see it; larger screens keep the inline planner.
+ */
+.solar-app-launch {
+  display: none;
+}
+@media (max-width: 600px) {
+  #solar-start.has-solar-app .solar-planning-pages {
+    display: none;
+  }
+  #solar-start.has-solar-app .solar-app-launch {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 8px;
+  }
+}
+.solar-app-launch ol {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.solar-app-launch li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  font-size: 16px;
+  color: #1c352a;
+  border-bottom: 1px solid #e3e6dc;
+}
+.solar-app-launch li .material-icon {
+  width: 22px;
+  height: 22px;
+  fill: #596752;
+}
+.solar-app-launch-time,
+.solar-app-launch-saved {
+  margin: 0;
+  font-size: 15px;
+  color: #596752;
+}
+.solar-app-launch-saved b {
+  color: #1c352a;
+  font-size: 18px;
+}
+.solar-app-restart {
+  min-height: 48px;
+  border: 0;
+  background: none;
+  color: #1c352a;
+  font: inherit;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.solar-app-restart[hidden],
+.solar-app-launch [hidden] {
+  display: none;
+}
+
+/* ---- The full-screen calculator ---- */
+html.solar-app-open,
+html.solar-app-open body {
+  overflow: hidden;
+}
+.solar-app {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #fbfaf5;
+  color: #1c352a;
+  font-family: inherit;
+  overscroll-behavior: contain;
+}
+.solar-app[open] {
+  display: flex;
+  flex-direction: column;
+}
+.solar-app::backdrop {
+  background: #fbfaf5;
+}
+:where(.solar-app) :is(button, input, select) {
+  font: inherit;
+  color: inherit;
+}
+.solar-app [hidden] {
+  display: none !important;
+}
+.solar-app .material-icon {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+  flex: none;
+}
+
+/* Top app bar: back, title, step count, close. */
+.solar-app-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: env(safe-area-inset-top) 4px 0;
+  border-bottom: 1px solid #e3e6dc;
+}
+.solar-app-bar button {
+  min-width: 48px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.solar-app-title {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0 0 0 12px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+[data-app-back]:not([hidden]) + .solar-app-title {
+  margin-left: 0;
+}
+[data-app-step] {
+  font-size: 15px;
+  color: #596752;
+  padding-right: 4px;
+}
+[data-app-edit] {
+  white-space: nowrap;
+  padding: 0 10px;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.solar-app-progress {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 0 20px;
+}
+.solar-app-progress i {
+  height: 4px;
+  background: #dfe3d8;
+  transition: background 0.25s;
+}
+.solar-app-progress i.is-on {
+  background: #1c352a;
+}
+
+/* Body scrolls on its own; the footer stays under the thumb. */
+.solar-app-body {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.solar-app-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 28px 20px 28px;
+}
+.solar-app-screen > h2 {
+  margin: 0;
+  font-size: clamp(26px, 7.6vw, 30px);
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  outline: none;
+}
+.solar-app-lead,
+.solar-app-note {
+  margin: -6px 0 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #596752;
+}
+.solar-app-note {
+  margin: 0;
+  font-size: 15px;
+}
+
+/* Answer rows: big, one tap answers and moves on. */
+.solar-app-choices {
+  display: grid;
+  gap: 12px;
+}
+.solar-app-choices button {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 80px;
+  padding: 12px 18px;
+  border: 1px solid #c6cfbe;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.solar-app-choices button > span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.solar-app-choices strong {
+  font-size: 19px;
+  font-weight: 600;
+}
+.solar-app-choices small {
+  font-size: 15px;
+  color: #596752;
+}
+.solar-app-choices em {
+  align-self: flex-start;
+  margin-top: 6px;
+  font-style: normal;
+  font-size: 13px;
+  padding: 4px 8px;
+  background: #e3d7bd;
+  color: #1c352a;
+  white-space: nowrap;
+}
+.solar-app-choices button[aria-checked='true'],
+.solar-app-choices button:active {
+  background: #1c352a;
+  border-color: #1c352a;
+  color: #fff;
+}
+.solar-app-choices button[aria-checked='true'] small,
+.solar-app-choices button:active small {
+  color: #d6dfd2;
+}
+.solar-app button:focus-visible,
+.solar-app a:focus-visible,
+.solar-app input:focus-visible,
+.solar-app select:focus-visible,
+.solar-app summary:focus-visible {
+  outline: 3px solid #a85d2c;
+  outline-offset: 2px;
+}
+
+/* Bill: one big field and quick amounts. */
+.solar-app-bill {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 15px;
+  color: #596752;
+}
+.solar-app-bill > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 72px;
+  padding: 0 18px;
+  border: 2px solid #1c352a;
+  background: #fff;
+  /* Site-wide inputs are max(16px, 1em) !important, so the big amount size comes from here. */
+  font-size: 34px;
+}
+.solar-app-bill > span > span {
+  font-size: 30px;
+  color: #596752;
+}
+.solar-app .solar-app-bill input {
+  flex: 1;
+  height: auto;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 34px;
+  font-weight: 600;
+  color: #1c352a;
+}
+.solar-app-bill > span:focus-within {
+  outline: 3px solid #a85d2c;
+  outline-offset: 2px;
+}
+.solar-app .solar-app-bill input:focus-visible {
+  outline: none;
+}
+.solar-app-bill input::placeholder {
+  font-weight: 400;
+  color: #8a9486;
+}
+.solar-app-bill input[aria-invalid='true'] {
+  color: #9b2c1f;
+}
+.solar-app-error {
+  margin: -8px 0 0;
+  font-size: 15px;
+  color: #9b2c1f;
+}
+.solar-app-quick {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.solar-app-quick > span {
+  font-size: 15px;
+  color: #596752;
+}
+.solar-app-quick > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.solar-app-quick button {
+  min-height: 52px;
+  padding: 0 4px;
+  border: 1px solid #c6cfbe;
+  background: #fff;
+  font-size: 16px;
+  cursor: pointer;
+}
+.solar-app-quick button[aria-pressed='true'] {
+  background: #1c352a;
+  border-color: #1c352a;
+  color: #fff;
+  font-weight: 600;
+}
+
+/* Results */
+.solar-app-total {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 22px 20px;
+  background: #1c352a;
+  color: #eee9dc;
+}
+.solar-app-total > span {
+  font-size: 15px;
+  color: #c9d4c6;
+}
+.solar-app-screen .solar-app-total h2 {
+  margin: 0;
+  font-size: 46px;
+  line-height: 1.05;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #e7cd99;
+  outline: none;
+}
+.solar-app-total h2 small {
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #eee9dc;
+}
+.solar-app .solar-app-total p {
+  margin: 0;
+  font-size: 16px;
+  color: #eee9dc;
+}
+.solar-app-setups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.solar-app-setups > span {
+  font-size: 15px;
+  color: #596752;
+}
+.solar-app-setups > div {
+  display: grid;
+  gap: 8px;
+}
+.solar-app-setups button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 16px;
+  border: 1px solid #c6cfbe;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+.solar-app-setups button > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 16px;
+}
+.solar-app-setups button em {
+  font-style: normal;
+  font-size: 12px;
+  padding: 2px 6px;
+  background: #e3d7bd;
+  color: #1c352a;
+}
+.solar-app-setups button b {
+  font-size: 17px;
+  white-space: nowrap;
+}
+.solar-app-setups button[aria-checked='true'] {
+  border: 2px solid #1c352a;
+  padding: 9px 15px;
+}
+.solar-app-setups button[aria-checked='true'] strong {
+  font-weight: 700;
+}
+.solar-app-setups button strong {
+  font-weight: 500;
+}
+.solar-app-setups > p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #596752;
+}
+.solar-app-more {
+  border-top: 1px solid #e3e6dc;
+}
+.solar-app-more details {
+  border-bottom: 1px solid #e3e6dc;
+}
+.solar-app-more summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  font-size: 17px;
+  cursor: pointer;
+  list-style: none;
+}
+.solar-app-more summary::-webkit-details-marker {
+  display: none;
+}
+.solar-app-more details[open] summary .material-icon {
+  transform: rotate(180deg);
+}
+.solar-app-more ul {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.solar-app-more li {
+  padding: 4px 0;
+}
+.solar-app-more li span {
+  color: #596752;
+}
+.solar-app-more dl {
+  margin: 0 0 12px;
+}
+.solar-app-more dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 16px;
+}
+.solar-app-more dt {
+  color: #596752;
+}
+.solar-app-more dd {
+  margin: 0;
+  text-align: right;
+}
+.solar-app-more label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+  font-size: 15px;
+  color: #596752;
+}
+.solar-app-more input,
+.solar-app-more select {
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid #c6cfbe;
+  border-radius: 0;
+  background: #fff;
+  font-size: 16px;
+}
+.solar-app-more p {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #33463b;
+}
+
+/* Footer: the main action, always in reach. */
+.solar-app-footer {
+  padding: 14px 20px calc(18px + env(safe-area-inset-bottom));
+  border-top: 1px solid #e3e6dc;
+  background: #fbfaf5;
+}
+.solar-app-footer:has(> [hidden] + [hidden]) {
+  display: none;
+}
+.solar-app-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 18px;
+  border: 0;
+  background: #1c352a;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.solar-app .solar-app-primary {
+  color: #fff;
+}
+.solar-app-primary .material-icon {
+  width: 22px;
+  height: 22px;
+}
+.solar-app-actions {
+  display: flex;
+  gap: 10px;
+}
+.solar-app-call {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #1c352a;
+  color: #1c352a;
+}
+@media (max-width: 359px) {
+  .solar-app-title {
+    font-size: 16px;
+  }
+  [data-app-edit] {
+    padding: 0 6px;
+    font-size: 14px;
+  }
+  .solar-app-actions .solar-app-primary .material-icon {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .solar-app-progress i,
+  .solar-app-choices button {
+    transition: none;
+  }
+}

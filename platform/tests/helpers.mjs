@@ -107,3 +107,19 @@ export const content = (title = 'Sample') => ({
     { id: 'post-draft', title: 'Secret post', body: 'Hidden', status: 'draft' },
   ],
 });
+// Phones (600px and narrower) answer the solar calculator in its full-screen steps (solar-app.js).
+export async function solarAppEstimate(
+  page,
+  { sector = 'Residential', bill = '6000', usage = '50', coverage = '80' } = {},
+) {
+  await page.locator('[data-app-open]').click();
+  await page.locator('dialog.solar-app[open]').waitFor();
+  if ((await page.locator('dialog.solar-app').getAttribute('data-step')) !== '1')
+    await page.locator('[data-app-edit]').click();
+  await page.locator(`[data-choice="sector"][value="${sector}"]`).click();
+  await page.locator('[name="solar-app-bill"]').fill(bill);
+  await page.locator('[data-app-next]').click();
+  await page.locator(`[data-choice="nightShare"][value="${usage}"]`).click();
+  await page.locator(`[data-choice="offset"][value="${coverage}"]`).click();
+  await page.locator('[data-app-talk]').waitFor();
+}
