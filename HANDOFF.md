@@ -1,5 +1,17 @@
 # Current handoff
 
+## Phone layouts built for the phone (19 December 2026)
+
+- **What:** Dex said the pages did not feel made for mobile. On phones (600px and narrower) `site/mobile-first.css` and `site/mobile-bar.js` now give every public page except the homepage (which has its own), the inquiry form and the partner application a bottom bar with "Call us" and the page's main button. The header and section bar drop the buttons the bar carries, main buttons span the screen, the construction building types and partner roles swipe sideways with the next card peeking in, the "three steps" lists put the number beside the text, question rows show an arrow, footer contact details sit on their own rows, and the partnership cover is shorter. Desktop and tablet layouts are unchanged.
+- **Fix:** the inquiry form's bot-trap field ("Leave this field empty") was showing to visitors because its hiding rule lived only in the back office stylesheet. It is hidden on the public site now.
+- **Tests:** new `platform/tests/mobile-first.test.mjs`; `solar-catalogue-navigation.test.mjs` now expects "Call us" in the bottom bar on phones instead of the solar section bar.
+- **Checks:** `npm test` in `platform/`, plus screenshots of every public page at 390px and 320px wide.
+
+## Shorter hero banners on division pages (19 December 2026)
+
+- **What:** Dex asked to reduce the hero banner footprint on division pages. `site/division-hero.css` (loads after `easy-reading.css`) lets the cover size to its content with a modest minimum: about 590px at 1366×800 (was 717), 517px on an upright tablet (was 1003) and 490px on a 390px phone (was 693–733). Headlines are a little smaller below 1600px; wide screens keep the approved 84px headline (a test checks it). The partnership page keeps its cover.
+- **Checks:** `npm test` in `platform/`.
+
 ## Easier reading and navigation for all ages (19 December 2026)
 
 - **What:** UI/UX audit of the public site (home, divisions, solar, construction, about, news, partnership, inquiry) at phone, tablet and desktop widths, aimed at older visitors. Fixes live in a new last-loaded stylesheet `site/easy-reading.css`, so they only raise sizes and contrast and are easy to revert as one file.
