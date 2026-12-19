@@ -5,6 +5,11 @@ import { fixture, solarAppEstimate } from './helpers.mjs';
 import worker from '../worker.mjs';
 const require = createRequire(process.env.PLAYWRIGHT_MODULE || import.meta.url);
 const { chromium } = require('playwright');
+// Phones show the inquiry form in steps (site/inquiry-steps.js); wider screens have no Continue.
+const nextInquiryStep = async (page) => {
+  const next = page.locator('[data-inquiry-next]');
+  if (await next.isVisible()) await next.click();
+};
 
 test('1.0.1 inquiry actions, annual estimate and visit lifecycle', async (t) => {
   const f = await fixture(t);
@@ -254,10 +259,12 @@ test('1.0.1 inquiry actions, annual estimate and visit lifecycle', async (t) => 
       await page.locator('#saved-inquiry-history > a').click();
       await page.locator('#repeat-inquiry-dialog [data-existing-action="continue"]').click();
       await page.waitForSelector('#inquiry-form');
-      await page.locator('#inquiry-division').selectOption('construction');
       await page.locator('#inquiry-name').fill('Demo visitor');
       await page.locator('#inquiry-email').fill(`demo-${width}@example.com`);
+      await nextInquiryStep(page);
+      await page.locator('#inquiry-division').selectOption('construction');
       await page.locator('#inquiry-location').fill('Demo city');
+      await nextInquiryStep(page);
       await page.locator('#inquiry-requirements').fill('A separate construction project.');
       await page.locator('#inquiry-form [type=submit]').click();
       await page.waitForSelector('.success');

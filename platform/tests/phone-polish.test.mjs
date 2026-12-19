@@ -180,3 +180,66 @@ test('phones: inquiry forms are compact and still easy to tap', async (t) => {
   assert.ok((await measure(desktop)).input >= 50);
 });
 
+// Phones: the inquiry form is three steps like the partner application (site/inquiry-steps.js).
+test('phones: inquiry form is split into steps and desktop keeps one page', async (t) => {
+  const f = await fixture(t);
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  t.after(() => browser.close());
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  });
+  t.after(() => context.close());
+  const page = await context.newPage();
+  await page.route('**/*', async (r) => {
+    const req = r.request();
+    if (!req.url().startsWith(f.env.APP_ORIGIN)) return r.abort();
+    const res = await worker.fetch(new Request(req.url(), { headers: await req.allHeaders() }), f.env);
+    await r.fulfill({
+      status: res.status,
+      headers: Object.fromEntries(res.headers),
+      body: Buffer.from(await res.arrayBuffer()),
+    });
+  });
+  await page.goto(f.env.APP_ORIGIN + '/inquiry?division=solar');
+  await page.waitForSelector('.inquiry-steps');
+  const step = () =>
+    page.evaluate(() => document.querySelector('.inquiry-step-title').textContent);
+  const visible = (selector) => page.locator(selector).isVisible();
+
+  assert.equal(await step(), 'About you');
+  assert.equal(await visible('#inquiry-name'), true);
+  assert.equal(await visible('#inquiry-division'), false);
+  assert.equal(await visible('#inquiry-form button[type="submit"]'), false);
+  // A step does not let you past its own required fields.
+  await page.locator('[data-inquiry-next]').click();
+  assert.equal(await step(), 'About you');
+  await page.fill('#inquiry-name', 'Juan Dela Cruz');
+  await page.fill('#inquiry-email', 'juan@example.com');
+  await page.locator('[data-inquiry-next]').click();
+  assert.equal(await step(), 'Your project');
+  assert.equal(await visible('#inquiry-name'), false);
+  assert.equal(await visible('#inquiry-division'), true);
+  assert.equal(await visible('.property-pin'), true, 'solar questions sit on the project step');
+  await page.fill('#inquiry-location', 'Lipa, Batangas');
+  await page.locator('[data-inquiry-next]').click();
+  assert.equal(await step(), 'Project details');
+  assert.equal(await visible('#inquiry-requirements'), true);
+  assert.equal(await visible('#inquiry-form button[type="submit"]'), true);
+  assert.equal(await visible('[data-inquiry-next]'), false);
+  await page.locator('.inquiry-step-actions .partner-apply-back').click();
+  assert.equal(await step(), 'Your project');
+  assert.equal(await page.inputValue('#inquiry-location'), 'Lipa, Batangas');
+
+  // Wider screens show the whole form on one page, with what was typed kept.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('.inquiry-steps').count(), 0);
+  for (const selector of ['#inquiry-name', '#inquiry-division', '#inquiry-requirements'])
+    assert.equal(await visible(selector), true, selector + ' shows on desktop');
+  assert.equal(await visible('#inquiry-form .form-actions button[type="submit"]'), true);
+  assert.equal(await page.inputValue('#inquiry-name'), 'Juan Dela Cruz');
+});
+

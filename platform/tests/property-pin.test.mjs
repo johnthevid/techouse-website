@@ -5,6 +5,11 @@ import { fixture } from './helpers.mjs';
 import worker from '../worker.mjs';
 import { parseSite, roofArea } from '../insights.mjs';
 const { chromium } = createRequire(process.env.PLAYWRIGHT_MODULE || import.meta.url)('playwright');
+// Phones show the inquiry form in steps (site/inquiry-steps.js); wider screens have no Continue.
+const nextInquiryStep = async (page) => {
+  const next = page.locator('[data-inquiry-next]');
+  if (await next.isVisible()) await next.click();
+};
 
 const KEY = 'AIza' + 'T'.repeat(35);
 // About a 12 m × 9 m roof in Nasugbu, Batangas.
@@ -273,6 +278,11 @@ test('property pin: pin on the map, outline the roof and send it with a solar in
     });
   });
   await page.goto(f.env.APP_ORIGIN + '/#/inquiry?division=solar');
+  await page.waitForSelector('.property-pin .pin-card', { state: 'attached' });
+  // The pin sits on the form's second step on a phone.
+  await page.fill('#inquiry-name', 'Juan dela Cruz');
+  await page.fill('#inquiry-email', 'juan@example.com');
+  await nextInquiryStep(page);
   await page.waitForSelector('.property-pin .pin-card');
   // Only solar inquiries offer the pin.
   await page.selectOption('#inquiry-division', 'construction');
@@ -329,8 +339,7 @@ test('property pin: pin on the map, outline the roof and send it with a solar in
   assert.match(preview.searchParams.get('path'), /14\.07206,120\.63292\|.*\|14\.07206,120\.63292$/);
 
   // Send the inquiry: the pin and outline reach the inbox.
-  await page.fill('#inquiry-name', 'Juan dela Cruz');
-  await page.fill('#inquiry-email', 'juan@example.com');
+  await nextInquiryStep(page);
   await page.fill('#inquiry-requirements', 'Rooftop solar for our home in Nasugbu.');
   const answer = page.waitForResponse((r) => r.url().endsWith('/api/inquiries'));
   await page.locator('#inquiry-form [type="submit"]').click();
@@ -383,6 +392,10 @@ test('property pin: pin on the map, outline the roof and send it with a solar in
   await page.route('https://ibasemaps-api.arcgis.com/**', esriRoute);
   await page.route('https://static-map-tiles-api.arcgis.com/**', esriRoute);
   await page.goto(f.env.APP_ORIGIN + '/#/inquiry?division=solar&new=1');
+  await page.waitForSelector('.property-pin .pin-card', { state: 'attached' });
+  await page.fill('#inquiry-name', 'Juan dela Cruz');
+  await page.fill('#inquiry-email', 'juan@example.com');
+  await nextInquiryStep(page);
   await page.selectOption('#inquiry-division', 'solar');
   await page.locator('[data-pin-map]').click();
   await page.waitForSelector('.pin-sheet.is-esri[open]');
@@ -445,6 +458,10 @@ test('property pin: pin on the map, outline the roof and send it with a solar in
     });
   });
   await page.goto(f.env.APP_ORIGIN + '/#/inquiry?division=solar&new=1');
+  await page.waitForSelector('.property-pin .pin-card', { state: 'attached' });
+  await page.fill('#inquiry-name', 'Juan dela Cruz');
+  await page.fill('#inquiry-email', 'juan@example.com');
+  await nextInquiryStep(page);
   await page.selectOption('#inquiry-division', 'solar');
   await page.locator('[data-pin-map]').click();
   await page.locator('.pin-sheet.is-street [data-pin-confirm]').click();

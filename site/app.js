@@ -1320,6 +1320,8 @@ function render() {
   // Roof type (Solar) and elevator questions (Elevators) on the inquiry form; the Elevators page planner.
   if (path === '/inquiry')
     window.TechouseInquiryDetails?.mount(document.querySelector('#inquiry-form'));
+  // Phones: the inquiry form in three short steps, like the partner application.
+  if (path === '/inquiry') window.TechouseInquirySteps?.mount(document.querySelector('#inquiry-form'));
   window.TechouseElevators?.mount();
   if (path === '/inquiry') mountInquiryHistory();
   window.TechouseReadability?.mount();
