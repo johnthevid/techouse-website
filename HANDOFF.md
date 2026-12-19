@@ -1,5 +1,11 @@
 # Current handoff
 
+## Inquiry form in steps on phones (19 December 2026)
+
+- **What:** Dex asked to section the phone inquiry form like the partner application. `site/inquiry-steps.js` (mounted from `app.js` after the pin and division questions) shows the form in three steps on phones (600px and narrower): About you (name, company, email, mobile), Your project (division, location, the solar pin and roof type or the elevator summary, size), Project details (requirements, privacy note, Send). It reuses the partner application's progress strip and Back/Continue buttons.
+- **How it works:** no field is moved or renamed; fields outside the current step get `.inquiry-step-off`. Each step checks its own required fields, Enter moves to the next step, and a field that fails the final check brings its step back. Wider screens keep the one-page form, and turning the phone or resizing switches between the two without losing what was typed. Styles are the last block of `site/phone-polish.css`.
+- **Checks:** `npm test` in `platform/` (`phone-polish.test.mjs`), screenshots at 390px.
+
 ## Phone savings calculator: full screen, one question at a time (19 December 2026)
 
 - **What:** Dex picked design option A (mockups: claude.ai artifact "Solar calculator on phones: design options"). On phones (600px and narrower) `site/solar-app.js` and `site/solar-app.css` replace the inline planner with a short launch card; the calculator opens full screen like an app: top bar with back, step count and close, a progress bar, one question per screen (property, bill with quick amounts, when electricity is used, how much solar covers; tapping an answer moves on), then the estimate with the three setups, What's included, system size and rate, How we estimate, and a fixed Call + "Talk to us about this" footer. The phone's Back button goes back one question. The cover button opens it directly. Closing keeps the answers and the launch card shows the last estimate.

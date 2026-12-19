@@ -301,3 +301,40 @@
     padding: 18px 16px;
   }
 }
+
+/* Inquiry form in steps on phones (inquiry-steps.js): the partner application's progress strip
+ * and buttons, one group of fields at a time. */
+.inquiry-step-off {
+  display: none !important;
+}
+@media (max-width: 600px) {
+  body.inquiry-page #main .is-stepped > h2 {
+    display: none;
+  }
+  body.inquiry-page #main .is-stepped > .inquiry-steps {
+    margin-bottom: 18px;
+  }
+  body.inquiry-page #main .is-stepped > .inquiry-step-title {
+    margin: 0 0 2px;
+    font-family: var(--display);
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.04em;
+    line-height: 1.2;
+    outline: 0;
+  }
+  body.inquiry-page #main .inquiry-step-actions {
+    margin-top: 18px;
+  }
+  body.inquiry-page #main .inquiry-step-actions .button {
+    flex: 1;
+    min-height: 50px;
+  }
+  body.inquiry-page #main .inquiry-step-actions .partner-apply-back {
+    min-height: 50px;
+  }
+  body.inquiry-page #main .is-stepped .form-actions:not(:has(small)) {
+    display: none;
+  }
+}
+

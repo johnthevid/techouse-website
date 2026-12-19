@@ -6,6 +6,11 @@ import worker from '../worker.mjs';
 
 const require = createRequire(process.env.PLAYWRIGHT_MODULE || import.meta.url);
 const { chromium } = require('playwright');
+// Phones show the inquiry form in steps (site/inquiry-steps.js); wider screens have no Continue.
+const nextInquiryStep = async (page) => {
+  const next = page.locator('[data-inquiry-next]');
+  if (await next.isVisible()) await next.click();
+};
 
 test('Send inquiry opens verification and submits with the corrected email', async (t) => {
   const { db, env } = await fixture(t);
@@ -50,7 +55,9 @@ test('Send inquiry opens verification and submits with the corrected email', asy
   const form = page.locator('#inquiry-form');
   await form.locator('[name="name"]').fill('Sample Customer');
   await form.locator('[name="email"]').fill('typo@example.test');
+  await nextInquiryStep(page);
   await form.locator('[name="location"]').fill('Quezon City');
+  await nextInquiryStep(page);
   await form.locator('[name="requirements"]').fill('Please quote a small office renovation.');
   assert.equal(await page.getByRole('dialog', { name: 'Check your inbox' }).count(), 0);
   assert.equal(emails.length, 0);
