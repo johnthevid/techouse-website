@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { fixture } from './helpers.mjs';
+import { fixture, solarAppEstimate } from './helpers.mjs';
 import worker from '../worker.mjs';
 const require = createRequire(process.env.PLAYWRIGHT_MODULE || import.meta.url);
 const { chromium } = require('playwright');
@@ -282,84 +282,101 @@ test('1.0.1 inquiry actions, annual estimate and visit lifecycle', async (t) => 
       });
       if (sector === 'residential') {
         await page.goto(f.env.APP_ORIGIN + '/#/divisions/solar');
-        await page.locator('.discovery-progress [data-step="1"]').click();
-        await page.waitForSelector('#solar-estimator');
-        await page.locator('#solar-estimator input[name="bill"]').fill('6000');
-        await page.locator('.solar-usage-choices label:has(input[value="50"])').click();
-        await page.locator('.solar-coverage-choices label:has(input[value="80"])').click();
-        const inquiry = page.locator('#solar-estimate-inquiry');
-        await inquiry.scrollIntoViewIfNeeded();
-        await page.evaluate(
-          () =>
-            new Promise((resolve) => {
-              let previous = scrollY,
-                stable = 0;
-              const check = () => {
-                stable = Math.abs(scrollY - previous) < 0.1 ? stable + 1 : 0;
-                previous = scrollY;
-                if (stable >= 8) resolve();
-                else requestAnimationFrame(check);
-              };
-              requestAnimationFrame(check);
-            }),
-        );
-        // Let the estimate entrance and savings count-up settle so Playwright does not re-scroll a moving target.
-        await page.waitForFunction(() => {
-          const result = document.querySelector('#estimate-result');
-          const price = result.querySelector('h3');
-          return (
-            !result.getAnimations({ subtree: true }).some((a) => a.playState === 'running') &&
-            price.querySelector('[data-savings]').textContent ===
-              price.getAttribute('aria-label').split(' a month')[0]
+        if (width <= 600) {
+          // Phones: the full-screen calculator's "Talk to us" goes through the same hand-off.
+          await page.waitForSelector('.solar-app-launch');
+          await solarAppEstimate(page);
+          await page.locator('[data-app-talk]').click();
+          await page.waitForSelector('#repeat-inquiry-dialog[open]');
+          assert.match(await page.locator('#repeat-inquiry-title').innerText(), /2 inquiries/);
+          await page.locator('[data-existing-action="continue"]').click();
+          await page.waitForSelector('#inquiry-form');
+          assert.equal(
+            await page.locator('#inquiry-form').getAttribute('data-solar-savings'),
+            '4285',
           );
-        });
-        const before = await page.evaluate(() => ({
-          hash: location.hash,
-          scroll: scrollY,
-          height: document.documentElement.scrollHeight,
-          ctaTop: document.querySelector('#solar-estimate-inquiry').getBoundingClientRect().top,
-        }));
-        await inquiry.click();
-        await page.waitForSelector('#repeat-inquiry-dialog[open]');
-        assert.match(await page.locator('#repeat-inquiry-title').innerText(), /2 inquiries/);
-        assert.equal(
-          await page.evaluate(() => getComputedStyle(document.documentElement).overflowY),
-          'hidden',
-        );
-        await page.waitForTimeout(280);
-        await page.screenshot({ path: `/tmp/techouse-repeat-prompt-${width}.png` });
-        await page.locator('[data-existing-action="cancel"]').click();
-        await page.waitForSelector('#repeat-inquiry-dialog', {
-          state: 'detached',
-        });
-        assert.equal(await page.evaluate(() => location.hash), before.hash);
-        const after = await page.evaluate(() => ({
-          scroll: scrollY,
-          height: document.documentElement.scrollHeight,
-          ctaTop: document.querySelector('#solar-estimate-inquiry').getBoundingClientRect().top,
-        }));
-        assert.ok(
-          Math.abs(after.scroll - before.scroll) < 2,
-          `Cancel scroll changed at ${width}px: before ${JSON.stringify(before)}, after ${JSON.stringify(after)}`,
-        );
-        await inquiry.click();
-        await page.keyboard.press('Escape');
-        await page.waitForSelector('#repeat-inquiry-dialog', {
-          state: 'detached',
-        });
-        await inquiry.click();
-        await page.locator('[data-existing-action="view"]').click();
-        await page.waitForSelector('#saved-inquiry-history');
-        assert.equal(await page.locator('.contact-grid').isVisible(), false);
-        await page.locator('#saved-inquiry-history > a').click();
-        await page.locator('[data-existing-action="continue"]').click();
-        await page.waitForSelector('#inquiry-form');
-        assert.equal(
-          await page.locator('#inquiry-form').getAttribute('data-solar-savings'),
-          '4285',
-        );
-        assert.equal(await page.locator('#inquiry-division').inputValue(), 'solar');
-        assert.equal(await page.locator('#repeat-inquiry-dialog').count(), 0);
+          assert.equal(await page.locator('#inquiry-division').inputValue(), 'solar');
+          assert.equal(await page.locator('#repeat-inquiry-dialog').count(), 0);
+        } else {
+          await page.locator('.discovery-progress [data-step="1"]').click();
+          await page.waitForSelector('#solar-estimator');
+          await page.locator('#solar-estimator input[name="bill"]').fill('6000');
+          await page.locator('.solar-usage-choices label:has(input[value="50"])').click();
+          await page.locator('.solar-coverage-choices label:has(input[value="80"])').click();
+          const inquiry = page.locator('#solar-estimate-inquiry');
+          await inquiry.scrollIntoViewIfNeeded();
+          await page.evaluate(
+            () =>
+              new Promise((resolve) => {
+                let previous = scrollY,
+                  stable = 0;
+                const check = () => {
+                  stable = Math.abs(scrollY - previous) < 0.1 ? stable + 1 : 0;
+                  previous = scrollY;
+                  if (stable >= 8) resolve();
+                  else requestAnimationFrame(check);
+                };
+                requestAnimationFrame(check);
+              }),
+          );
+          // Let the estimate entrance and savings count-up settle so Playwright does not re-scroll a moving target.
+          await page.waitForFunction(() => {
+            const result = document.querySelector('#estimate-result');
+            const price = result.querySelector('h3');
+            return (
+              !result.getAnimations({ subtree: true }).some((a) => a.playState === 'running') &&
+              price.querySelector('[data-savings]').textContent ===
+                price.getAttribute('aria-label').split(' a month')[0]
+            );
+          });
+          const before = await page.evaluate(() => ({
+            hash: location.hash,
+            scroll: scrollY,
+            height: document.documentElement.scrollHeight,
+            ctaTop: document.querySelector('#solar-estimate-inquiry').getBoundingClientRect().top,
+          }));
+          await inquiry.click();
+          await page.waitForSelector('#repeat-inquiry-dialog[open]');
+          assert.match(await page.locator('#repeat-inquiry-title').innerText(), /2 inquiries/);
+          assert.equal(
+            await page.evaluate(() => getComputedStyle(document.documentElement).overflowY),
+            'hidden',
+          );
+          await page.waitForTimeout(280);
+          await page.screenshot({ path: `/tmp/techouse-repeat-prompt-${width}.png` });
+          await page.locator('[data-existing-action="cancel"]').click();
+          await page.waitForSelector('#repeat-inquiry-dialog', {
+            state: 'detached',
+          });
+          assert.equal(await page.evaluate(() => location.hash), before.hash);
+          const after = await page.evaluate(() => ({
+            scroll: scrollY,
+            height: document.documentElement.scrollHeight,
+            ctaTop: document.querySelector('#solar-estimate-inquiry').getBoundingClientRect().top,
+          }));
+          assert.ok(
+            Math.abs(after.scroll - before.scroll) < 2,
+            `Cancel scroll changed at ${width}px: before ${JSON.stringify(before)}, after ${JSON.stringify(after)}`,
+          );
+          await inquiry.click();
+          await page.keyboard.press('Escape');
+          await page.waitForSelector('#repeat-inquiry-dialog', {
+            state: 'detached',
+          });
+          await inquiry.click();
+          await page.locator('[data-existing-action="view"]').click();
+          await page.waitForSelector('#saved-inquiry-history');
+          assert.equal(await page.locator('.contact-grid').isVisible(), false);
+          await page.locator('#saved-inquiry-history > a').click();
+          await page.locator('[data-existing-action="continue"]').click();
+          await page.waitForSelector('#inquiry-form');
+          assert.equal(
+            await page.locator('#inquiry-form').getAttribute('data-solar-savings'),
+            '4285',
+          );
+          assert.equal(await page.locator('#inquiry-division').inputValue(), 'solar');
+          assert.equal(await page.locator('#repeat-inquiry-dialog').count(), 0);
+        }
       }
     }
     await page.goto(f.env.APP_ORIGIN + '/#/divisions/solar/products/inverters');
