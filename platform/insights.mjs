@@ -301,9 +301,10 @@ export async function insightsRoute(request, env, path, tools) {
 
   if (path === '/api/collect' && method === 'POST') {
     const agent = request.headers.get('user-agent') || '';
-    const input = await body(request);
     if (!agent || bots.test(agent)) return new Response(null, { status: 204 });
+    // Rate-limit before reading the body, and keep the body small: anyone can call this route.
     await rate(env, 'collect:' + address, 300);
+    const input = await body(request, 16_000);
     const now = Date.now();
     const visitor = await visitorOf(request, env, hash, now);
     const route = cleanPath(input.path);
@@ -341,7 +342,7 @@ export async function insightsRoute(request, env, path, tools) {
 
   if (path === '/api/inquiries' && method === 'POST') {
     await rate(env, 'inquiry-ip:' + address, 6, 3600);
-    const input = await body(request);
+    const input = await body(request, 128_000);
     const field = (name, max, required = false, min = 1) => {
       const value = clean(input[name], max + 1);
       if (value.length > max) fail(400, 'Please shorten your answers and try again.');
@@ -467,6 +468,7 @@ export async function insightsRoute(request, env, path, tools) {
   }
 
   if (path === '/api/inquiries/visit' && method === 'GET') {
+    await rate(env, 'visit-slots-ip:' + address, 120);
     const date = new URL(request.url).searchParams.get('date') || '';
     if (!validVisitDate(date, Date.now())) fail(400, 'Choose a future weekday.');
     const { results } = await query(
@@ -480,7 +482,7 @@ export async function insightsRoute(request, env, path, tools) {
 
   if (path === '/api/inquiries/visit' && method === 'POST') {
     await rate(env, 'visit-ip:' + address, 20, 3600);
-    const input = await body(request);
+    const input = await body(request, 16_000);
     const { date, time } = input;
     const now = Date.now();
     if (!validVisitDate(date || '', now) || !visitTimes.includes(time))
@@ -642,14 +644,16 @@ export async function insightsRoute(request, env, path, tools) {
     const s = await session(request, env, 'admin');
     csrf(request, s);
     const input = await body(request);
-    const result = await query(env, 'DELETE FROM inquiries WHERE id=?', clean(input.id, 40)).run();
+    const id = clean(input.id, 40);
+    const result = await query(env, 'DELETE FROM inquiries WHERE id=?', id).run();
     if (!result.meta.changes) fail(404, 'This inquiry no longer exists. Reload the list.');
-    await query(env, 'DELETE FROM inquiry_sites WHERE inquiry_id=?', clean(input.id, 40))
-      .run()
-      .catch(() => {});
-    await query(env, 'DELETE FROM inquiry_details WHERE inquiry_id=?', clean(input.id, 40))
-      .run()
-      .catch(() => {});
+    // Remove the pin and answers too, so no customer data is left behind without its inquiry.
+    for (const table of ['inquiry_sites', 'inquiry_details'])
+      await query(env, `DELETE FROM ${table} WHERE inquiry_id=?`, id)
+        .run()
+        .catch((error) => {
+          if (!/no such table/i.test(String(error?.message))) throw error;
+        });
     await audit(env, s.email, 'inquiry_deleted');
     return json({ ok: true });
   }

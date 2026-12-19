@@ -3,6 +3,7 @@
 // the pin drawn on its tile. Tiles are fetched through this worker (/pin-tile/…), signed so the
 // route only serves tiles the worker itself put in an email, and the ArcGIS key never leaves it.
 import { getContent } from './cms-store.mjs';
+import { equal } from './auth.mjs';
 
 const ZOOM = 18;
 const TILE = 256;
@@ -73,7 +74,7 @@ export async function servePinTile(env, request, path) {
   const sig = new URL(request.url).searchParams.get('s') || '';
   if (!match || !env.AUTH_KEY) return new Response('Not found', { status: 404 });
   const [, z, y, x] = match;
-  if (sig !== (await sign(env, Number(z), Number(y), Number(x))))
+  if (!equal(sig, await sign(env, Number(z), Number(y), Number(x))))
     return new Response('Not found', { status: 404 });
   const cache = globalThis.caches?.default;
   const cacheKey = new Request(new URL(path, request.url).toString());
