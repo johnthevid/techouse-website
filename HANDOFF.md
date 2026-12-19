@@ -9,6 +9,15 @@
 - **Checks:** `npm test` in `platform/`: 101 of 101 pass.
 - **Release:** not released; waiting for Dex's approval of the PR.
 
+## Security hardening round 4 (19 December 2026)
+
+- **Public request size:** sign-in, setup, password reset, inquiry email codes and `/api/auth/verify` now accept at most 64 KB (`PUBLIC_BODY_LIMIT` in `platform/auth.mjs`); `/api/inquiries` 128 KB; `/api/collect` and site-visit requests 16 KB. Signed-in routes keep their limits (bug report attachments, content saves).
+- **Rate limits first:** `/api/collect` and `/api/auth/login` now count the request against the per-address limit before reading the body. `GET /api/inquiries/visit` (free time slots) is limited to 120 per 15 minutes per address. Renaming accounts and revoking invitations are rate-limited too.
+- **System admin promotion:** `getUserProfile` promotes an account without a profile to `system_admin` only if no system admin exists and it is the first account created, matching the Team accounts list. Before, whichever account signed in first won.
+- **Other fixes:** pin tile signatures are compared in constant time; `/api/auth/verify` returns 401 instead of a server error when the account was removed mid sign-in; removing an account also deletes its pending invitation; deleting an inquiry no longer hides real database errors when removing its pin and answers.
+- **Checks:** `npm test` in `platform/` passes (105 tests, including the new `tests/security-round4.test.mjs`).
+- **Release:** not released. Waiting for Dex's approval, then cherry-pick onto `deploy/techouse`.
+
 ## Reset visitor analytics control in Traffic & leads (18 December 2026)
 
 - **Backend (`platform/insights.mjs`, `platform/worker.mjs`):** Added `POST /api/admin/analytics/reset`, protected by admin session, CSRF, `system_admin` role check, rate limit (5 per 15 min), and current-password confirmation. Deletes only `page_views` and `site_events` and writes an `analytics_reset` audit entry; projects, posts, solar products, inquiries, site visits, bug reports, settings, media, and accounts are untouched.
