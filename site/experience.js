@@ -596,7 +596,7 @@ window.TechouseExperience = (() => {
       const [image, alt, title, description] = photos[sector] || photos.Residential;
       visual.classList.add('discovery-photo-visual');
       visual.dataset.story = sector;
-      visual.innerHTML = `<img class="discovery-story-photo" src="${image}" alt="${alt}"><div class="discovery-photo-shade"></div><div class="discovery-photo-copy"><h3>${title}</h3><p>${description}</p><small>Photo · Unsplash · illustrative</small></div>`;
+      visual.innerHTML = `<img class="discovery-story-photo" src="${image}" alt="${alt}"><div class="discovery-photo-shade"></div><div class="discovery-photo-copy"><h3>${title}</h3><p>${description}</p><small>Photo · Unsplash</small></div>`;
     }
     const estimator = document.querySelector('#estimator');
     const planning = document.createElement('div');
