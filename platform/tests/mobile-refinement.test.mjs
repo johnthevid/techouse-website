@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { fixture } from './helpers.mjs';
+import { fixture, solarAppEstimate } from './helpers.mjs';
 import worker from '../worker.mjs';
 const { chromium } = createRequire(process.env.PLAYWRIGHT_MODULE || import.meta.url)('playwright');
 
@@ -169,15 +169,26 @@ test('Compact touch homepage keeps one focused story and landscape calculator re
       await page.locator('.tp-panel.is-open .tp-cta').click();
       await page.waitForURL('**/divisions/solar');
     }
-    await page.locator('.discovery-progress [data-step="1"]').click();
-    await page.locator('#solar-estimator [name="bill"]').fill('6000');
-    await page.locator('.solar-usage-choices label:has(input[value="50"])').click();
-    await page.locator('.solar-coverage-choices label:has(input[value="80"])').click();
-    assert.equal(await page.locator('#solar-estimate-inquiry').isVisible(), true);
-    assert.equal(
-      await page.locator('#estimate-result').evaluate((el) => el.innerText.includes('null')),
-      false,
-    );
+    if (width <= 600) {
+      // Phones: the calculator opens full screen, one question at a time.
+      await solarAppEstimate(page);
+      assert.equal(await page.locator('[data-app-talk]').isVisible(), true);
+      assert.equal(
+        await page.locator('.solar-app-total').evaluate((el) => el.innerText.includes('null')),
+        false,
+      );
+      await page.locator('[data-app-close]').click();
+    } else {
+      await page.locator('.discovery-progress [data-step="1"]').click();
+      await page.locator('#solar-estimator [name="bill"]').fill('6000');
+      await page.locator('.solar-usage-choices label:has(input[value="50"])').click();
+      await page.locator('.solar-coverage-choices label:has(input[value="80"])').click();
+      assert.equal(await page.locator('#solar-estimate-inquiry').isVisible(), true);
+      assert.equal(
+        await page.locator('#estimate-result').evaluate((el) => el.innerText.includes('null')),
+        false,
+      );
+    }
     if (width > height) {
       const tops = await page
         .locator('#solar-estimator')

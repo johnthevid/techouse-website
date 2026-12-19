@@ -1325,6 +1325,8 @@ function render() {
   window.TechouseReadability?.mount();
   window.TechouseExperience?.mount();
   window.TechouseSolarExtras?.mount();
+  // Phones: the full-screen, one-question-at-a-time savings calculator.
+  window.TechouseSolarApp?.mount();
   window.TechouseOfficeUI?.mount();
   window.TechouseStaffHelper?.mount();
   window.TechousePartner.mount(path);

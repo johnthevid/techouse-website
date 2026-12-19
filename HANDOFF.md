@@ -1,5 +1,11 @@
 # Current handoff
 
+## Phone savings calculator: full screen, one question at a time (19 December 2026)
+
+- **What:** Dex picked design option A (mockups: claude.ai artifact "Solar calculator on phones: design options"). On phones (600px and narrower) `site/solar-app.js` and `site/solar-app.css` replace the inline planner with a short launch card; the calculator opens full screen like an app: top bar with back, step count and close, a progress bar, one question per screen (property, bill with quick amounts, when electricity is used, how much solar covers; tapping an answer moves on), then the estimate with the three setups, What's included, system size and rate, How we estimate, and a fixed Call + "Talk to us about this" footer. The phone's Back button goes back one question. The cover button opens it directly. Closing keeps the answers and the launch card shows the last estimate.
+- **Hand-off:** "Talk to us" copies the answers into the hidden inline planner and presses its "Let's talk" button, so the inquiry prefill, repeat-inquiry prompt and analytics are unchanged. Desktop and tablet keep the inline planner.
+- **Checks:** `npm test` in `platform/` (new `solar-app.test.mjs`; phone paths of `mobile-refinement`, `update-101-browser` use the app; `solar-planning-layout` now checks 1440 and 768), screenshots at 320 and 390px.
+
 ## Compact inquiry forms on phones (19 December 2026)
 
 - **What:** Dex asked to make all inquiry forms compact on phones. Rules are in the second block of `site/phone-polish.css` (600px and narrower only): the general inquiry form with the solar pin and elevator summary, the partner application, and the elevator request on the Elevators page.

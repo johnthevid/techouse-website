@@ -10,7 +10,8 @@ test('Three-step solar planner preserves selections, calculation and responsive 
   const f = await fixture(t);
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   t.after(() => browser.close());
-  for (const width of [1440, 390]) {
+  // Phones get the full-screen calculator instead (solar-app.test.mjs); 768 is a portrait tablet.
+  for (const width of [1440, 768]) {
     const page = await browser.newPage({
       viewport: { width, height: 900 },
       reducedMotion: 'reduce',
