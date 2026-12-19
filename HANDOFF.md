@@ -1,5 +1,10 @@
 # Current handoff
 
+## Shorter hero banners on division pages (19 December 2026)
+
+- **What:** Dex asked to reduce the hero banner footprint on division pages. `site/division-hero.css` (loads after `easy-reading.css`) lets the cover size to its content with a modest minimum: about 590px at 1366×800 (was 717), 517px on an upright tablet (was 1003) and 490px on a 390px phone (was 693–733). Headlines are a little smaller below 1600px; wide screens keep the approved 84px headline (a test checks it). The partnership page keeps its cover.
+- **Checks:** `npm test` in `platform/`.
+
 ## Easier reading and navigation for all ages (19 December 2026)
 
 - **What:** UI/UX audit of the public site (home, divisions, solar, construction, about, news, partnership, inquiry) at phone, tablet and desktop widths, aimed at older visitors. Fixes live in a new last-loaded stylesheet `site/easy-reading.css`, so they only raise sizes and contrast and are easy to revert as one file.

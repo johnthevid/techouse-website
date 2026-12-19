@@ -1,0 +1,44 @@
+/* Division pages: a shorter hero banner, so the page's own content starts sooner.
+ * The cover used to fill 85–90% of the screen (700–1000px). It now sizes to its content
+ * (back link, headline, one line of copy, button) with a modest minimum, on every screen size.
+ * Loads after easy-reading.css. Scoped to division pages; the partnership page keeps its cover. */
+body.division-page:not(.office-page) #main .division-cover:not(.partner-cover) {
+  height: auto;
+  min-height: clamp(420px, 56svh, 580px);
+  padding-block: 112px 56px;
+}
+body.division-page:not(.office-page) #main .division-cover:not(.partner-cover) .cover-copy {
+  padding-block: 0;
+}
+body.division-page:not(.office-page) #main .division-cover:not(.partner-cover) .cover-copy h1 {
+  margin: 14px 0 16px;
+}
+/* Wide screens (1600px+) keep their approved 84px headline. */
+@media (max-width: 1599px) {
+  body.division-page:not(.office-page) #main .division-cover:not(.partner-cover) .cover-copy h1 {
+    font-size: clamp(42px, 4.6vw, 76px);
+  }
+}
+body.division-page:not(.office-page) #main .division-cover:not(.partner-cover) .back-divisions {
+  margin-bottom: 8px;
+}
+body.division-page:not(.office-page) #main .division-cover:not(.partner-cover) .cover-copy > .button {
+  margin-top: 22px;
+}
+/* Tablets held upright: no tall minimum, the content sets the height. */
+@media (max-width: 1024px) and (orientation: portrait) {
+  body.division-page:not(.office-page) #main .division-cover:not(.partner-cover) {
+    min-height: 0;
+    padding-block: 120px 56px;
+  }
+}
+/* Phones: headline and button still in the first screen, with the section bar right under. */
+@media (max-width: 600px) {
+  body.division-page:not(.office-page) #main .division-cover:not(.partner-cover) {
+    min-height: 0;
+    padding-block: 92px 36px;
+  }
+  body.division-page:not(.office-page) #main .division-cover:not(.partner-cover) .cover-copy h1 {
+    font-size: 40px;
+  }
+}
