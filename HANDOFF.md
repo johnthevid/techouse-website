@@ -5,7 +5,16 @@
 - **What:** UI/UX audit of the public site (home, divisions, solar, construction, about, news, partnership, inquiry) at phone, tablet and desktop widths, aimed at older visitors. Fixes live in a new last-loaded stylesheet `site/easy-reading.css`, so they only raise sizes and contrast and are easy to revert as one file.
 - **Changes:** header links 13px→14–16px and the current page underlined; homepage "Request a quote" is now a filled button instead of a faint outline; the menu button says "Menu"/"Close" next to its icon (`site/app.js`, `site/mobile-home.js`); breadcrumbs, back links, section bars, text links, FAQ rows, news filters and footer links are at least 44px tall; small print raised to 13–15px (form notes were 11px); grey text darkened to about 6:1; inquiry phone/email larger. Fixed a pre-existing bug where the header's main button was cut off at 900–1000px wide.
 - **Checks:** before/after audit script (text under 15px, tap targets under 44px, contrast under 4.5:1), a check that no element changed visibility except the intended ones at five widths, a header fit check from 320px to 1280px, and `npm test` in `platform/`.
-- **Release:** not released; waiting for Dex's review of the PR.
+- **Release:** Dex approved; released together with PRs 35 and 36.
+
+## Security hardening round 4 (19 December 2026)
+
+- **Public request size:** sign-in, setup, password reset, inquiry email codes and `/api/auth/verify` now accept at most 64 KB (`PUBLIC_BODY_LIMIT` in `platform/auth.mjs`); `/api/inquiries` 128 KB; `/api/collect` and site-visit requests 16 KB. Signed-in routes keep their limits (bug report attachments, content saves).
+- **Rate limits first:** `/api/collect` and `/api/auth/login` now count the request against the per-address limit before reading the body. `GET /api/inquiries/visit` (free time slots) is limited to 120 per 15 minutes per address. Renaming accounts and revoking invitations are rate-limited too.
+- **System admin promotion:** `getUserProfile` promotes an account without a profile to `system_admin` only if no system admin exists and it is the first account created, matching the Team accounts list. Before, whichever account signed in first won.
+- **Other fixes:** pin tile signatures are compared in constant time; `/api/auth/verify` returns 401 instead of a server error when the account was removed mid sign-in; removing an account also deletes its pending invitation; deleting an inquiry no longer hides real database errors when removing its pin and answers.
+- **Checks:** `npm test` in `platform/` passes (105 tests, including the new `tests/security-round4.test.mjs`).
+- **Release:** not released. Waiting for Dex's approval, then cherry-pick onto `deploy/techouse`.
 
 ## Reset visitor analytics control in Traffic & leads (18 December 2026)
 

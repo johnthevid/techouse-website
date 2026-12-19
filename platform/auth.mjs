@@ -128,6 +128,10 @@ export async function rate(env, id, max, seconds = 900) {
   if (record.count > max) fail(429, 'Too many attempts. Please try again later.');
 }
 
+/** Body limit for routes anyone can call without signing in: small, so an anonymous caller
+ * cannot make the worker buffer and parse megabytes before any rate limit or validation. */
+export const PUBLIC_BODY_LIMIT = 64_000;
+
 export async function body(request, limit = 5_000_000) {
   const mediaType = request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
   if (mediaType !== 'application/json') fail(415, 'Send JSON.');
