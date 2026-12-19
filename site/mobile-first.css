@@ -10,6 +10,47 @@
 .page-menu-sheet:not([open]) {
   display: none;
 }
+/* Touch screens (phones and tablets), public pages only: the page behaves like an app.
+ * - Text is not highlighted by a stray long press or double tap. Form fields stay editable, and
+ *   the phone number and email can still be selected to copy.
+ * - No grey flash on tap, and a double tap no longer zooms the page. Pinch zoom still works for
+ *   people who need larger text.
+ * - iOS does not enlarge text on its own when the phone is turned sideways. */
+@media (hover: none) and (pointer: coarse) {
+  html:has(body:not(.office-page)) {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    touch-action: manipulation;
+  }
+  body:not(.office-page) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body:not(.office-page) :is(a, button, summary, label) {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body:not(.office-page) img {
+    -webkit-touch-callout: none;
+  }
+  body:not(.office-page) :is(input, textarea, select, [contenteditable='true'], a[href^='tel:'], a[href^='mailto:']) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+/* Prefab module specifications: a plain heading on larger screens, a fold-away row on phones. */
+.prefab-module-specs > summary {
+  display: block;
+  list-style: none;
+}
+.prefab-module-specs > summary::-webkit-details-marker {
+  display: none;
+}
+@media (min-width: 601px) {
+  .prefab-module-specs > summary {
+    pointer-events: none;
+  }
+}
 /* The inquiry form's bot trap must never show to people (its rule lived only in the back office styles). */
 .form-trap {
   position: absolute;
@@ -182,6 +223,54 @@
     font-weight: 500;
     text-decoration: none;
   }
+  .page-menu-fold {
+    border-bottom: 1px solid #e3e5dc;
+  }
+  .page-menu-fold > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 54px;
+    list-style: none;
+    color: #12221e;
+    font-size: 18px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .page-menu-fold > summary::-webkit-details-marker {
+    display: none;
+  }
+  .page-menu-fold > summary::after {
+    content: '';
+    flex: none;
+    width: 9px;
+    height: 9px;
+    margin: -5px 5px 0 0;
+    border-right: 2px solid #173b30;
+    border-bottom: 2px solid #173b30;
+    transform: rotate(45deg);
+  }
+  .page-menu-fold[open] > summary::after {
+    margin-top: 5px;
+    transform: rotate(-135deg);
+  }
+  .page-menu-fold > a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding-left: 16px;
+    border-top: 1px solid #e3e5dc;
+    color: #12221e;
+    font-size: 17px;
+    text-decoration: none;
+  }
+  .page-menu-fold > a[aria-current='page'] {
+    color: #8a4f22;
+    font-weight: 700;
+  }
+  .page-menu-fold > a[aria-disabled='true'] {
+    color: #6b7571;
+  }
   .page-menu-group > a:last-child {
     border-bottom: 0;
   }
@@ -270,6 +359,68 @@
     order: 2;
   }
 
+  /* ---- Prefab module: the 3D model is the main thing, its details fold away ------------------ */
+  #main .prefab-story-track .m3d-stage {
+    height: clamp(250px, 42svh, 360px);
+  }
+  #main .prefab-module-specs > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+    padding: 0 14px;
+    border: 1px solid #c9cfc3;
+    background: #fff;
+    cursor: pointer;
+  }
+  #main .prefab-module-specs > summary h3 {
+    margin: 0;
+    font-size: 17px;
+  }
+  #main .prefab-module-specs > summary::after {
+    content: '';
+    flex: none;
+    width: 9px;
+    height: 9px;
+    margin: -4px 4px 0 0;
+    border-right: 2px solid #173b30;
+    border-bottom: 2px solid #173b30;
+    transform: rotate(45deg);
+  }
+  #main .prefab-module-specs[open] > summary::after {
+    margin-top: 5px;
+    transform: rotate(-135deg);
+  }
+  #main .prefab-module-specs[open] > summary {
+    margin-bottom: 10px;
+  }
+  #main .prefab-module-specs > summary:focus-visible {
+    outline: 3px solid #bc6e3a;
+    outline-offset: 2px;
+  }
+
+  /* ---- Prefab "What you can build": the photos fill the card, one short line per use --------- */
+  #main .prefab-story-track .prefab-supplier-figure img {
+    width: 100%;
+    max-height: none;
+    object-fit: cover;
+  }
+  #main .prefab-story-track .prefab-application-list {
+    display: grid;
+    gap: 0;
+  }
+  #main .prefab-story-track .prefab-application-list section {
+    padding: 8px 0;
+  }
+  #main .prefab-story-track .prefab-application-list h3 {
+    font-size: 16px;
+  }
+  #main .prefab-story-track .prefab-application-list p {
+    margin-top: 2px;
+    font-size: 15px;
+  }
+
   /* ---- Steps: number beside the text, so three steps fit one screen --------------------------- */
   #main .construction-process ol {
     gap: 0;
@@ -301,9 +452,26 @@
   }
 
   /* ---- Questions: an arrow shows each row opens --------------------------------------------- */
+  #main .construction-questions .section-heading {
+    margin-bottom: 8px;
+  }
+  #main .construction-questions details {
+    padding: 4px 0;
+  }
+  #main .construction-questions details[open] {
+    padding-bottom: 14px;
+  }
+  #main .construction-questions details p {
+    margin-top: 4px;
+  }
+  #main .construction-questions summary {
+    align-items: center;
+    padding-block: 10px;
+    font-size: 17px;
+    line-height: 1.35;
+  }
   #main .construction-questions summary {
     display: flex;
-    align-items: flex-start;
     justify-content: space-between;
     gap: 16px;
     min-height: 44px;
@@ -314,13 +482,13 @@
     flex: none;
     width: 9px;
     height: 9px;
-    margin: 7px 6px 0 0;
+    margin: -4px 6px 0 0;
     border-right: 2px solid #173b30;
     border-bottom: 2px solid #173b30;
     transform: rotate(45deg);
   }
   #main .construction-questions details[open] > summary::after {
-    margin-top: 12px;
+    margin-top: 5px;
     transform: rotate(-135deg);
   }
 

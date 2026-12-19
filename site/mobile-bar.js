@@ -102,7 +102,13 @@
       section.append(...links);
       return section;
     };
-    sheet.replaceChildren(head, group('Our divisions', divisions), group('', [...pages, home]));
+    // Divisions fold behind one row, so the whole menu fits a phone screen without scrolling.
+    const fold = document.createElement('details');
+    fold.className = 'page-menu-fold';
+    const summary = document.createElement('summary');
+    summary.textContent = 'Our divisions';
+    fold.append(summary, ...divisions);
+    sheet.replaceChildren(head, group('', [fold, ...pages, home]));
     if (!sheet.open) sheet.showModal();
   }
   window.addEventListener('hashchange', () => sheet?.open && sheet.close());

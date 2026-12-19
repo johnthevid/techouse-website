@@ -1,5 +1,12 @@
 # Current handoff
 
+## Prefabrication page on phones (19 December 2026)
+
+- **What:** Dex's phone feedback on the prefab page. The 3D module is now the main thing in its card (about 42% of the screen height, was about 160px) and "Module specifications" folds away behind one row on phones; larger screens always show the specifications (`site/divisions.js`, `site/mobile-first.css`). "What you can build with modules" shows its photos at full card width with one short line per use (copy shortened on all screens). Question rows on division pages are much tighter on phones.
+- **Phone menu:** the Menu sheet folds the divisions behind one "Our divisions" row, so the whole menu fits one screen.
+- **Touch behaviour (phones and tablets, public pages only):** text is no longer highlighted by a long press or double tap (form fields, the phone number and the email stay selectable), there is no tap flash, and a double tap does not zoom. Pinch zoom is kept on purpose for people who need larger text; form fields were already 16px, so iOS does not zoom on focus.
+- **Checks:** `npm test` in `platform/`, screenshots at 320 and 390px.
+
 ## Phone homepage: one main button (19 December 2026)
 
 - **What:** Dex found two competing buttons on the phone homepage (the gold division button over the photo and "Get a quote" in the bottom bar). The gold button is removed from the photo; the bottom bar now shows "Call us" plus the selected division's own button ("Let's start saving", "Let's start building"…), which follows the division as you swipe or tap (`site/mobile-home.js`, `site/mobile-home.css`). "Start a project" stays in the menu. Tablet and desktop homepages are unchanged.
