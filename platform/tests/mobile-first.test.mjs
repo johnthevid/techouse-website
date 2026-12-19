@@ -5,7 +5,7 @@ import { fixture } from './helpers.mjs';
 import worker from '../worker.mjs';
 const { chromium } = createRequire(process.env.PLAYWRIGHT_MODULE || import.meta.url)('playwright');
 
-// December 2026 mobile-first pass: a bottom action bar (Call, main button, Menu) on every phone
+// December 2026 mobile-first pass: a bottom action bar (main button, Menu), Call at the top right on every phone
 // page, a short division banner, and no bot-trap field showing on the inquiry form.
 test('phones: bottom action bar, short division banner and hidden bot trap', async (t) => {
   const f = await fixture(t);
@@ -49,7 +49,8 @@ test('phones: bottom action bar, short division banner and hidden bot trap', asy
       const bar = document.querySelector('.page-action-bar').getBoundingClientRect();
       const main = document.querySelector('.page-action-main');
       const label = main.querySelector('span');
-      const call = document.querySelector('.page-action-call');
+      const call = document.querySelector('#header .page-header-call');
+      const callBox = call.getBoundingClientRect();
       return {
         barBottom: Math.round(bar.bottom),
         barLeft: bar.left,
@@ -59,9 +60,12 @@ test('phones: bottom action bar, short division banner and hidden bot trap', asy
         mainHref: main.getAttribute('href'),
         mainHeight: main.getBoundingClientRect().height,
         labelFits: label.scrollWidth <= label.clientWidth,
-        headerButtons: [...document.querySelectorAll('#header .nav-actions > a')].filter(
-          (el) => el.getClientRects().length,
-        ).length,
+        headerButtons: [...document.querySelectorAll('#header .nav-actions > :is(a, button)')]
+          .filter((el) => el.getClientRects().length)
+          .map((el) => el.className),
+        callRight: innerWidth - callBox.right,
+        callTop: callBox.top,
+        barItems: [...document.querySelector('.page-action-bar').children].map((el) => el.className),
         cover: document.querySelector('.division-cover').getBoundingClientRect().height,
         sideways: document.documentElement.scrollWidth > innerWidth,
       };
@@ -73,7 +77,9 @@ test('phones: bottom action bar, short division banner and hidden bot trap', asy
     assert.match(state.mainHref, /^\/inquiry\?division=construction/);
     assert.ok(state.callHeight >= 44 && state.mainHeight >= 44, 'bar buttons are thumb-sized');
     assert.equal(state.labelFits, true, `bar button wording fits at ${width}px`);
-    assert.equal(state.headerButtons, 0, 'the header does not repeat the bar');
+    assert.deepEqual(state.headerButtons, ['page-header-call'], 'the header shows only Call');
+    assert.ok(state.callRight >= 0 && state.callRight <= 24 && state.callTop < 40, 'Call is top right');
+    assert.deepEqual(state.barItems, ['page-action-main', 'page-action-menu'], 'two actions in the bar');
     assert.ok(state.cover <= 0.75 * height + 140, `banner leaves room for content (${state.cover}px)`);
     assert.equal(state.sideways, false);
   }

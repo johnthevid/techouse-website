@@ -1,5 +1,12 @@
 # Current handoff
 
+## Phone header Call and prefab tabs (19 December 2026)
+
+- **What:** Dex asked to move Call from the bottom left of the phone bar to the top right, leaving two actions at the bottom, and to make the prefab cards uniform in height and more formal.
+- **Header and bar:** on phones the header shows the logo and a Call button (`.page-header-call`, added by `mobile-bar.js`) where the header's Menu button was. The bottom bar has the page's main button and Menu. Pages without the bar (inquiry form, partner application) keep the header's Menu button.
+- **Prefab:** the "1 of 4, swipe" carousel is replaced by three tabs (Module, How it's made, Applications) over three full-width panels of one shared height; the model and the steps stretch to fill their panel. A tab, the arrow keys or a sideways swipe changes the panel. The fourth "Discuss your project" card is gone because the bottom bar carries that button.
+- **Checks:** `npm test` in `platform/`, screenshots at 320 and 390px.
+
 ## Solar savings calculator on phones (19 December 2026)
 
 - **What:** Dex asked to improve the calculator layout and make it work best on phones while keeping the desktop version. `site/solar-calculator-phone.css` (loaded last, 600px and narrower only) puts the planner flat on its section card instead of a box within a box, shows property types as full-width rows, stacks province and city, makes "See my estimate" one full-width button, shows answered questions as label over answer with a roomy "Change", lets the rate line wrap as words, drops the stray dot in the result header, makes "Let's talk" full width, stacks the three setups as a list instead of a sideways swipe, and puts "See assumptions" on its own tappable line. `site/divisions.js` scrolls the first estimate into view on phones when it would start low on the screen. Desktop is unchanged apart from a space fix ("Using ₱16/kWh", was "Using₱16/kWh").

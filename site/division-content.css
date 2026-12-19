@@ -755,54 +755,55 @@ article.construction-type:hover {
 .prefab-story-track {
   display: contents;
 }
-.prefab-story-controls,
-.prefab-story-end {
+.prefab-story-controls {
   display: none;
 }
 
 @media (max-width: 600px) {
+  /* Three equal tabs (Material 3 primary tabs): the selected one carries the indicator line. */
   .prefab-story-controls {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    align-items: center;
-    gap: 8px;
-    padding-block: 12px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     border-bottom: 1px solid #d1d8cb;
     scroll-margin-top: 82px;
   }
-  .prefab-story-controls p {
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.5;
-  }
-  .prefab-story-controls [data-prefab-progress] {
-    color: #173b30;
-    font-size: 15px;
-    font-weight: 700;
-  }
   .prefab-story-controls button {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: 1px solid #173b30;
-    background: #173b30;
-    color: #fff;
+    position: relative;
+    min-height: 48px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: #44554f;
     font: inherit;
-    font-size: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
   }
-  .prefab-story-controls button:disabled {
-    background: transparent;
-    color: #536760;
-    border-color: #d1d8cb;
+  .prefab-story-controls button[aria-selected='true'] {
+    color: #173b30;
+  }
+  .prefab-story-controls button[aria-selected='true']::after {
+    content: '';
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: -1px;
+    height: 3px;
+    background: #173b30;
+  }
+  .prefab-story-controls button:focus-visible {
+    outline: 3px solid #bc6e3a;
+    outline-offset: -3px;
   }
   .prefab-story-track {
     display: grid;
     grid-auto-flow: column;
-    grid-template-columns: repeat(3, calc(100% - 28px)) 100%;
-    gap: 8px;
-    margin-top: 8px;
-    align-items: start;
+    grid-auto-columns: 100%;
+    gap: 12px;
+    margin-top: 12px;
+    align-items: stretch;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
@@ -813,6 +814,8 @@ article.construction-type:hover {
   }
   .prefab-story-track > .division-section,
   .prefab-story-track > .division-section:first-child {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     padding: 12px 10px 14px;
     border: 1px solid #d1d8cb;
@@ -906,15 +909,5 @@ article.construction-type:hover {
   }
   .prefab-story-track .prefab-application-list > a {
     display: none;
-  }
-  .prefab-story-end {
-    display: block;
-    align-self: stretch;
-    background: #e9ede2;
-  }
-  .prefab-story-track > .prefab-story-end {
-    background: #e9ede2;
-    padding-inline: 18px;
-    align-content: center;
   }
 }
