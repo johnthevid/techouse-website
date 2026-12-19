@@ -69,9 +69,22 @@
       sheet.setAttribute('aria-label', 'Menu');
       document.body.append(sheet);
       sheet.addEventListener('click', (event) => {
-        // A tap on the dimmed page (the dialog itself), a link or Close shuts the sheet.
-        if (event.target === sheet || event.target.closest('a, [data-close-sheet]')) sheet.close();
+        const link = event.target.closest('a');
+        if (link) {
+          // Leave the sheet's history step first, then go, so Back from the next page is one step.
+          if (history.state?.techouseSheet && window.TechouseRouter) {
+            event.preventDefault();
+            pendingLink = link.getAttribute('href');
+          }
+          closeSheet();
+        } else if (event.target.closest('[data-close-sheet]') || outside(sheet, event)) closeSheet();
       });
+      // Escape and the Android back gesture close it with the same slide down.
+      sheet.addEventListener('cancel', (event) => {
+        event.preventDefault();
+        closeSheet();
+      });
+      dragToDismiss(sheet);
     }
     const icons = window.TechouseIcons;
     const row = (link) => {
@@ -90,7 +103,7 @@
     home.textContent = 'Home';
     const head = document.createElement('div');
     head.className = 'page-menu-head';
-    head.innerHTML = `<strong>Menu</strong><button type="button" data-close-sheet>${icons?.icon('close') || ''}<span>Close</span></button>`;
+    head.innerHTML = `<span class="page-menu-handle" aria-hidden="true"></span><strong>Menu</strong><button type="button" data-close-sheet>${icons?.icon('close') || ''}<span>Close</span></button>`;
     const group = (title, links) => {
       const section = document.createElement('div');
       section.className = 'page-menu-group';
@@ -109,9 +122,99 @@
     summary.textContent = 'Our divisions';
     fold.append(summary, ...divisions);
     sheet.replaceChildren(head, group('', [fold, ...pages, home]));
-    if (!sheet.open) sheet.showModal();
+    if (!sheet.open) {
+      sheet.classList.remove('is-closing');
+      sheet.style.transform = '';
+      sheet.showModal();
+      // One history step, so the phone's Back button closes the sheet instead of leaving the page.
+      history.pushState({ ...(history.state || {}), techouseSheet: true }, '');
+    }
   }
-  window.addEventListener('hashchange', () => sheet?.open && sheet.close());
+
+  let pendingLink = '';
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // A tap counts as outside when it lands on the dimmed page around a dialog.
+  function outside(dialog, event) {
+    if (event.target !== dialog) return false;
+    const box = dialog.getBoundingClientRect();
+    return (
+      event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom
+    );
+  }
+  // The sheet always leaves the same way: it slides down, whatever closed it.
+  function closeSheet(fromHistory = false) {
+    if (!sheet?.open || sheet.classList.contains('is-closing')) return;
+    const finish = () => {
+      if (!sheet.classList.contains('is-closing')) return;
+      sheet.classList.remove('is-closing');
+      sheet.style.transform = '';
+      sheet.close();
+    };
+    sheet.classList.add('is-closing');
+    if (calm()) finish();
+    else {
+      sheet.addEventListener('animationend', finish, { once: true });
+      setTimeout(finish, 320);
+    }
+    if (!fromHistory && history.state?.techouseSheet) history.back();
+    else if (fromHistory) followPending();
+  }
+  function followPending() {
+    const href = pendingLink;
+    pendingLink = '';
+    if (href) window.TechouseRouter.go(href);
+  }
+  window.addEventListener('popstate', () => {
+    if (sheet?.open && !sheet.classList.contains('is-closing')) closeSheet(true);
+    else followPending();
+  });
+  window.addEventListener('hashchange', () => {
+    if (!sheet?.open) return;
+    sheet.classList.remove('is-closing');
+    sheet.close();
+  });
+
+  // Dragging the sheet's top edge down follows the finger; past a third of the way it closes.
+  function dragToDismiss(dialog) {
+    let start = null;
+    dialog.addEventListener('pointerdown', (event) => {
+      if (!event.target.closest('.page-menu-head') || event.target.closest('button')) return;
+      start = { y: event.clientY, t: performance.now(), id: event.pointerId };
+      dialog.setPointerCapture?.(event.pointerId);
+    });
+    dialog.addEventListener('pointermove', (event) => {
+      if (!start || event.pointerId !== start.id) return;
+      const dy = Math.max(0, event.clientY - start.y);
+      dialog.style.transform = `translateY(${dy}px)`;
+    });
+    const end = (event) => {
+      if (!start || event.pointerId !== start.id) return;
+      const dy = Math.max(0, event.clientY - start.y);
+      const speed = dy / Math.max(1, performance.now() - start.t);
+      start = null;
+      if (dy > dialog.offsetHeight / 3 || (dy > 24 && speed > 0.5)) {
+        dialog.style.setProperty('--sheet-from', `${dy}px`);
+        closeSheet();
+      } else dialog.style.transform = '';
+    };
+    dialog.addEventListener('pointerup', end);
+    dialog.addEventListener('pointercancel', end);
+  }
+
+  // Every other pop-up behaves the same way on a touch screen: a tap outside closes it.
+  document.addEventListener('click', (event) => {
+    if (!matchMedia('(hover: none) and (pointer: coarse), (max-width: 600px)').matches) return;
+    const dialog = event.target;
+    if (dialog instanceof HTMLDialogElement && dialog.open && dialog !== sheet && outside(dialog, event)) {
+      if (dialog.requestClose) dialog.requestClose();
+      else dialog.close();
+      return;
+    }
+    // The header's drop-down menu too.
+    const opened = document.querySelector('#header .menu-button[aria-expanded="true"]');
+    if (opened && !event.target.closest('#site-nav, .menu-button') && matchMedia('(max-width: 900px)').matches)
+      opened.click();
+  });
 
   // Hide the bar while someone types, so it never sits on top of the field or the keyboard.
   document.addEventListener('focusin', (event) => {
