@@ -86,19 +86,13 @@ window.TechousePortfolio = (() => {
     const keys = Object.keys(kindOf(project).sectors);
     return keys.includes(project.sector) ? project.sector : keys[0];
   };
-  // Published projects first; built-in samples only stand in while a division has none.
-  const divisionSamples = (division) =>
-    (window.TechouseDivisionSamples || []).filter((p) => p.division === division);
+  // Only published projects show; a division without any keeps its projects section hidden.
   function findProject(id) {
-    const published = window.TechouseContent.snapshot().projects.filter(
-      (p) => p.status !== 'draft',
+    return (
+      window.TechouseContent.snapshot().projects.find(
+        (p) => p.id === id && p.status !== 'draft',
+      ) || null
     );
-    const record = published.find((p) => p.id === id);
-    if (record) return record;
-    const fallback = (window.TechouseDivisionSamples || []).find((p) => p.id === id);
-    return fallback && !published.some((p) => divisionOf(p) === fallback.division)
-      ? fallback
-      : null;
   }
   const projectHref = (project) =>
     `/divisions/${divisionOf(project)}/projects/${encodeURIComponent(project.id)}`;
@@ -137,9 +131,19 @@ window.TechousePortfolio = (() => {
     const sectors = kind.sectors;
     const solar = kind === divisions.solar;
     projects = projects.filter((p) => divisionOf(p) === division);
-    const usingSamples = !projects.length && division !== 'solar';
-    if (usingSamples) projects = divisionSamples(division);
     projects = projects.map(presentationProject);
+    // Other divisions show their projects section, and its link in the page menu, only once
+    // staff publish a project for them.
+    const hideSection = !projects.length && division !== 'solar';
+    section.hidden = hideSection;
+    document
+      .querySelectorAll('a[data-scroll="projects"]')
+      .forEach((link) => (link.hidden = hideSection));
+    if (hideSection) {
+      section.innerHTML = '';
+      cleanup = () => {};
+      return;
+    }
     const requestedSector = new URLSearchParams(TechouseRouter.current().split('?')[1]).get('sector');
     const firstWithProjects =
       Object.keys(sectors).find((id) => projects.some((p) => sectorOf(p) === id)) ||
@@ -147,9 +151,7 @@ window.TechousePortfolio = (() => {
     let sector = sectors[requestedSector] ? requestedSector : firstWithProjects;
     const pages = Object.fromEntries(Object.keys(sectors).map((id) => [id, 0]));
     const controller = new AbortController();
-    const note = usingSamples
-      ? 'These are illustrative samples with placeholder photos; our own project stories will replace them.'
-      : solar
+    const note = solar
         ? clientPreview
           ? ''
           : 'Projects include illustrative samples and credited references; savings are estimates, not verified customer results. Images do not represent completed Techouse installations.'
