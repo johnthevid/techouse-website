@@ -300,3 +300,11 @@ body:not(.division-page, .landing) #header .nav-links a.active:not(.button) {
   min-height: 44px;
   font-size: 14px;
 }
+
+/* Never show an element the page has hidden: several rules above set display to make links
+   44px tall, which would otherwise override the hidden attribute (for example the "Projects"
+   section link while a division has no projects to show). */
+#main :is(.breadcrumb a, .back-divisions, .division-subnav a, .text-link, details > summary, .contact-item a)[hidden],
+#footer .footer-col :is(a, summary)[hidden] {
+  display: none;
+}
