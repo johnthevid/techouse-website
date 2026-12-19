@@ -99,6 +99,11 @@ test('phones: bottom action bar, short division banner and hidden bot trap', asy
       'Home',
     ],
   );
+  // Divisions sit behind one "Our divisions" row, closed until tapped.
+  assert.equal(await sheet.getByRole('link', { name: 'Solar energy' }).isVisible(), false);
+  assert.equal(await sheet.getByRole('link', { name: 'About Techouse' }).isVisible(), true);
+  await sheet.locator('.page-menu-fold summary').click();
+  assert.equal(await sheet.getByRole('link', { name: 'Solar energy' }).isVisible(), true);
   assert.equal(
     await sheet.locator('[aria-current="page"]').getAttribute('href'),
     '/divisions/construction',
@@ -126,9 +131,36 @@ test('phones: bottom action bar, short division banner and hidden bot trap', asy
     ),
   );
 
+  // Prefab module: the 3D model leads and its specifications fold away on phones only.
+  const prefab = await open(390, 844, '/divisions/prefabrication');
+  await prefab.waitForSelector('[data-module-3d] canvas');
+  const specs = prefab.locator('details.prefab-module-specs');
+  assert.equal(await specs.evaluate((d) => d.open), false);
+  assert.ok((await prefab.locator('.m3d-stage').boundingBox()).height >= 250);
+  await specs.locator('summary').click();
+  assert.equal(await specs.locator('dt').first().isVisible(), true);
+  const prefabWide = await open(1366, 800, '/divisions/prefabrication');
+  await prefabWide.waitForSelector('[data-module-3d] canvas');
+  assert.equal(await prefabWide.locator('details.prefab-module-specs').evaluate((d) => d.open), true);
+  assert.equal(await prefabWide.locator('.prefab-module-specs dt').first().isVisible(), true);
+
+  // Touch screens: no accidental text highlight or double-tap zoom; fields stay editable.
+  assert.deepEqual(
+    await prefab.evaluate(() => ({
+      body: getComputedStyle(document.body).userSelect,
+      touch: getComputedStyle(document.documentElement).touchAction,
+    })),
+    { body: 'none', touch: 'manipulation' },
+  );
+  assert.equal(await prefabWide.evaluate(() => getComputedStyle(document.body).userSelect), 'auto');
+
   // The inquiry form is the action itself: no bar, and the bot trap never shows.
   const inquiry = await open(390, 844, '/inquiry');
   assert.equal(await inquiry.locator('.page-action-bar').isVisible(), false);
+  assert.equal(
+    await inquiry.locator('#inquiry-name').evaluate((el) => getComputedStyle(el).userSelect),
+    'text',
+  );
   assert.equal(
     await inquiry.locator('.form-trap').evaluate((el) => el.getBoundingClientRect().right <= 0),
     true,

@@ -167,9 +167,9 @@ window.TechouseDivisions = (() => {
 
   function prefabricationContent(d) {
     const uses = [
-      ['Homes', 'Combine modules for different room layouts and add storeys where the site and design allow.'],
-      ['Schools and dormitories', 'Repeat a room layout across classrooms or dormitory blocks.'],
-      ['Rentals and housing developments', 'Group modules into repeatable units with shared access and circulation.'],
+      ['Homes', 'Combine modules into the layout you need.'],
+      ['Schools and dormitories', 'One room layout, repeated.'],
+      ['Rentals and housing', 'Repeatable units with shared access.'],
     ];
     const specs = [
       ['Module size', '7.2 × 3.6 × 3 m'],
@@ -198,11 +198,11 @@ window.TechouseDivisions = (() => {
       <div class="section-heading"><h2>Explore the standard module</h2><p>See how one concrete room is sized and how modules can stack.</p></div>
       <div class="prefab-module-layout">
         <figure class="module-3d" data-module-3d><figcaption><span>Drag to rotate the model.</span><button type="button" data-m3d-stack aria-pressed="false"><span>Stack to 3 storeys</span></button></figcaption></figure>
-        <div class="prefab-module-specs">
-          <h3>Module specifications</h3>
+        <details class="prefab-module-specs"${matchMedia('(max-width: 600px)').matches ? '' : ' open'}>
+          <summary><h3>Module specifications</h3></summary>
           <dl class="division-specs">${specs.map(([term, value], i) => `<div${i < 4 ? ' class="is-key"' : ''}><dt>${term}</dt><dd>${value}</dd></div>`).join('')}</dl>
           <p class="division-note">Single-storey modules can use thinner walls. Module lengths can be adjusted to suit lot setbacks.</p>
-        </div>
+        </details>
       </div>
     </section>${steps(
       'prefab-made',
@@ -1208,5 +1208,9 @@ window.TechouseDivisions = (() => {
     }).join('');
     return `<details class="division-menu-branch"><summary>Our divisions ${window.TechouseIcons.icon('expand_more')}</summary><ul>${links}<li><a href="/divisions"${currentPath === '/divisions' ? ' aria-current="page"' : ''}>View all divisions ${arrowIcon()}</a></li></ul></details>`;
   }
+  // Module specifications fold away on phones only; larger screens always show them.
+  matchMedia('(min-width: 601px)').addEventListener('change', (event) => {
+    document.querySelectorAll('details.prefab-module-specs').forEach((d) => (d.open = event.matches));
+  });
   return { CTA, page, enter, mount, preservePreviousPage, clearPreviousPage, navigationDisclosure };
 })();
