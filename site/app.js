@@ -24,7 +24,7 @@ const divisions = [
     short: 'Solar energy',
     name: 'Solar energy solutions',
     image: 'solar.c391b72bc407.jpg',
-    alt: 'Illustrative residential rooftop solar panels surrounded by trees',
+    alt: 'Residential rooftop solar panels surrounded by trees',
     tagline: 'A clearer path to your solar project.',
     description:
       'Explore the solar energy division and share your site, energy needs, and project requirements.',
@@ -44,7 +44,7 @@ const divisions = [
     short: 'Construction',
     name: 'Construction',
     image: 'construction.5154dbc7c67d.jpg',
-    alt: 'Illustrative building site with workers and concrete structural work',
+    alt: 'Building site with workers and concrete structural work',
     tagline: 'Start with the vision. Define the details.',
     description:
       'Tell us about the building you have in mind, your site, and the stage of your project.',
@@ -84,7 +84,7 @@ const divisions = [
     short: 'Real estate development',
     name: 'Real estate development',
     image: 'development.c87084358595.jpg',
-    alt: 'Illustrative contemporary building facade viewed from below',
+    alt: 'Contemporary building facade viewed from below',
     tagline: 'A place to begin the bigger conversation.',
     description:
       'Share your property concept, location, and development goals with the relevant team.',
@@ -252,7 +252,7 @@ function routeInfo() {
   return { path: path.replace(/\/$/, '') || '/', params: new URLSearchParams(query) };
 }
 // Build stamp (site/build-info.js): branch, version and last update, so previews are never guessed.
-// The branch is left out on main, which is what the live site runs.
+// The branch is left out on main. Shown in the back office only; public pages carry no build details.
 function buildStamp(own = false) {
   const b = window.TechouseBuild;
   if (!b) return '';
@@ -412,7 +412,6 @@ function renderFooter(path) {
         </details>` : ''}
     </div>
     <p class="footer-studio">Website developed and managed by <a href="https://dexite.dev/">Dexite.dev</a></p>
-    ${buildStamp()}
   </div>`;
 }
 const breadcrumb = (title) =>
@@ -447,7 +446,7 @@ function divisionDirectory() {
     )}<a class="directory-card directory-projects" href="/divisions/solar?section=projects"><div class="directory-projects-intro">${window.TechouseIcons.icon('solar_power')}</div><div class="directory-copy"><h2>See solar in action.</h2><p>Explore the solar portfolio for project details, images and estimated savings. Approved project stories appear as they’re published.</p><span class="directory-link">Explore project stories ${arrow}</span></div></a></section>`;
 }
 function postCard(p) {
-  return `<a class="post-card" href="/updates/${encodeURIComponent(p.id)}"><img src="${coverURL(p.cover)}" alt="Illustrative ${esc(category(p.division).toLowerCase())} cover image" loading="lazy" width="400" height="400"><div class="post-card-content"><div class="post-meta"><span>${esc(category(p.division))}</span>${p.sample ? '<span class="pill">Example post</span>' : ''}</div><h3>${esc(p.title)}</h3><p>${esc(p.summary)}</p><span class="text-link">Read update ${arrow}</span></div></a>`;
+  return `<a class="post-card" href="/updates/${encodeURIComponent(p.id)}"><img src="${coverURL(p.cover)}" alt="${esc(category(p.division))} cover image" loading="lazy" width="400" height="400"><div class="post-card-content"><div class="post-meta"><span>${esc(category(p.division))}</span>${p.sample ? '<span class="pill">Example post</span>' : ''}</div><h3>${esc(p.title)}</h3><p>${esc(p.summary)}</p><span class="text-link">Read update ${arrow}</span></div></a>`;
 }
 function divisionPage(id) {
   const d = getDivision(id);
@@ -909,7 +908,7 @@ function updatesPage() {
 function postPage(id) {
   const p = posts.find((x) => x.id === id && x.status === 'published');
   if (!p) return notFound();
-  return `${breadcrumb('Updates')}<article class="container article"><a class="back-link" href="/updates">← Back to all updates</a><h1>${esc(p.title)}</h1><div class="post-meta"><span>${esc(category(p.division))}</span><span>${dateText(postDate(p))}</span>${p.sample ? '<span class="pill">Example content · not a company announcement</span>' : ''}</div><p class="article-lead">${esc(p.summary)}</p><img src="${coverURL(p.cover)}" alt="Illustrative article cover, not a Techouse project" width="1000" height="600"><div class="article-body">${String(
+  return `${breadcrumb('Updates')}<article class="container article"><a class="back-link" href="/updates">← Back to all updates</a><h1>${esc(p.title)}</h1><div class="post-meta"><span>${esc(category(p.division))}</span><span>${dateText(postDate(p))}</span>${p.sample ? '<span class="pill">Example content · not a company announcement</span>' : ''}</div><p class="article-lead">${esc(p.summary)}</p><img src="${coverURL(p.cover)}" alt="${esc(p.title)} cover image" width="1000" height="600"><div class="article-body">${String(
     p.body || '',
   )
     .split(/\n\s*\n/)

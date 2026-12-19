@@ -54,9 +54,7 @@ window.TechouseCatalogue = (() => {
         '32.2 kg',
         '144 cells (72 × 2)',
       ],
-      image: 'assets/skyworth-products/module-m10.png',
-      websiteModel: 'M10 SERIES',
-      imageSource: 'https://www.skyworth-pv.com/product/pv-module/modules/m10-series',
+      image: 'assets/solar-models/bc-module.webp',
       pdf:
         'assets/Solar Documents/Skyworth Materials/Solar Panels/QM192AFCD-650-685-72-BC Module.pdf',
       id: 'builtin-3',
@@ -73,10 +71,7 @@ window.TechouseCatalogue = (() => {
         'Up to 6 units in parallel operation',
         '20 A maximum DC input per string',
       ],
-      image: 'assets/skyworth-products/hybrid-lv.png',
-      websiteModel: 'SWH 3–6KL-S1',
-      imageSource:
-        'https://www.skyworth-pv.com/product/battery-storage-system/residential-ess/svh-3-6kl-s1',
+      image: 'assets/solar-models/model-5.jpg',
       pdf:
         'assets/Solar Documents/Skyworth Materials/Inverters/SWH3-12KW--T1-G2 Single Phase Hybrid Inverter (LV).pdf',
       id: 'builtin-4',
@@ -93,10 +88,7 @@ window.TechouseCatalogue = (() => {
         'IP65 ingress protection',
         '97.5% maximum efficiency',
       ],
-      image: 'assets/skyworth-products/hybrid-lv.png',
-      websiteModel: 'SWH 3–6KL-S1',
-      imageSource:
-        'https://www.skyworth-pv.com/product/battery-storage-system/residential-ess/svh-3-6kl-s1',
+      image: 'assets/solar-models/hybrid-sr.png',
       pdf:
         'assets/Solar Documents/Skyworth Materials/Inverters/SWH3.6-6 kW  SR Single-phase Hybrid Inverter (Low Voltage).pdf',
       id: 'builtin-5',
@@ -153,10 +145,7 @@ window.TechouseCatalogue = (() => {
         'IP30 protection',
         'Wall or floor mounting',
       ],
-      image: 'assets/skyworth-products/battery-hv.png',
-      websiteModel: 'SWR5.12–20.48-H1',
-      imageSource:
-        'https://www.skyworth-pv.com/product/battery-storage-system/residential-ess/svr-5-20k-h1',
+      image: 'assets/solar-models/swr-low.png',
       pdf: 'assets/Solar Documents/Skyworth Materials/Batteries/SWR 5.1210.4916.07 kWh.pdf',
     },
     {
@@ -172,10 +161,7 @@ window.TechouseCatalogue = (() => {
         'High- and low-voltage options',
         'Protection and mounting vary by model; see brochure',
       ],
-      image: 'assets/skyworth-products/battery-hv.png',
-      websiteModel: 'SWR5.12–20.48-H1',
-      imageSource:
-        'https://www.skyworth-pv.com/product/battery-storage-system/residential-ess/svr-5-20k-h1',
+      image: 'assets/solar-models/swr-residential.png',
       pdf: 'assets/Solar Documents/Skyworth Materials/Batteries/EN_Residential PV & Battery-202604.pdf',
     },
     {
@@ -191,10 +177,7 @@ window.TechouseCatalogue = (() => {
         'LFP chemistry',
         'System design and cooling depend on the selected model',
       ],
-      image: 'assets/skyworth-products/storage-cabinet.png',
-      websiteModel: 'SWS-P100E215-HC',
-      imageSource:
-        'https://www.skyworth-pv.com/product/battery-storage-system/c-i-ess/sws-p100e215-hc',
+      image: 'assets/solar-models/commercial-storage.png',
       pdf: 'assets/Solar Documents/Skyworth Materials/Batteries/EN_C&I PV & Battery-202604.pdf',
     },
   ];
@@ -204,11 +187,29 @@ window.TechouseCatalogue = (() => {
       /[&<>"']/g,
       (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
     );
+  // Built-in products first shipped with a related model's website render. Each now uses the
+  // product render from its own manufacturer datasheet (assets/solar-models/SOURCES.md).
+  // A saved record that still holds the old render is upgraded; an image staff chose is kept.
+  const datasheetImages = {
+    'builtin-3': ['assets/skyworth-products/module-m10.png', 'assets/solar-models/bc-module.webp'],
+    'builtin-4': ['assets/skyworth-products/hybrid-lv.png', 'assets/solar-models/model-5.jpg'],
+    'builtin-5': ['assets/skyworth-products/hybrid-lv.png', 'assets/solar-models/hybrid-sr.png'],
+    'builtin-9': ['assets/skyworth-products/battery-hv.png', 'assets/solar-models/swr-low.png'],
+    'builtin-10': ['assets/skyworth-products/battery-hv.png', 'assets/solar-models/swr-residential.png'],
+    'builtin-11': [
+      'assets/skyworth-products/storage-cabinet.png',
+      'assets/solar-models/commercial-storage.png',
+    ],
+  };
+  const withDatasheetImage = (p) => {
+    const [old, exact] = datasheetImages[p?.id] || [];
+    return old && p.image === old ? { ...p, image: exact, websiteModel: '', imageSource: '' } : p;
+  };
   // Saved catalogue when staff have saved one, otherwise the built-in records. Drafts never show.
   const all = () => {
     if (previewList) return previewList;
     const saved = window.TechouseContent?.snapshot().products;
-    return Array.isArray(saved) ? saved : builtIn;
+    return Array.isArray(saved) ? saved.map(withDatasheetImage) : builtIn;
   };
   // Back office → Solar products → Page preview loads this page in a frame (?products-preview)
   // and sends the unsaved product list, so staff see the page before saving.
@@ -229,9 +230,9 @@ window.TechouseCatalogue = (() => {
     const pdf = pdfURL(p.pdf);
     const specs = (p.specs || []).filter(Boolean);
     return `<article class="catalogue-product${previewFocus && p.id === previewFocus ? ' is-previewed' : ''}" data-product-id="${esc(p.id || '')}">
-        <figure class="catalogue-product-figure"><div class="catalogue-image">${image ? `<img src="${esc(image)}" alt="${esc(p.websiteModel ? `Skyworth ${p.websiteModel} product-family illustration` : p.title)}" loading="lazy">` : ''}</div></figure>
+        <figure class="catalogue-product-figure"><div class="catalogue-image">${image ? `<img src="${esc(image)}" alt="${esc(`Skyworth ${p.title}`)}" loading="lazy">` : ''}</div></figure>
         <div class="catalogue-copy"><h2>${esc(p.title)}</h2>${p.subtitle ? `<span class="catalogue-product-kicker">${esc(p.subtitle)}</span>` : ''}${p.capacity ? `<strong class="catalogue-capacity">${esc(p.capacity)}</strong>` : ''}
-        ${specs.length || p.websiteModel ? `<details class="model-specifications"><summary>Technical details</summary>${p.websiteModel ? `<p class="catalogue-image-reference">Website image: ${esc(p.websiteModel)} · related product family</p>` : ''}<ul>${specs.map((spec) => `<li>${esc(spec)}</li>`).join('')}</ul></details>` : ''}
+        ${specs.length || p.websiteModel ? `<details class="model-specifications"><summary>Technical details</summary>${p.websiteModel ? `<p class="catalogue-image-reference">Pictured: ${esc(p.websiteModel)}</p>` : ''}<ul>${specs.map((spec) => `<li>${esc(spec)}</li>`).join('')}</ul></details>` : ''}
         <div class="catalogue-actions">${pdf ? `<a class="button small" href="${esc(pdf)}" target="_blank" rel="noopener">View datasheet ${icon}</a>` : ''}<a class="text-link" href="/inquiry?division=solar">Enquire ${icon}</a></div></div>
       </article>`;
   }
@@ -252,7 +253,7 @@ window.TechouseCatalogue = (() => {
     const icon = window.TechouseIcons.icon('arrow_outward');
     return `<article class="catalogue-page catalogue-refined" data-category="${category}"><div class="container">
       <div class="breadcrumb"><a href="/">Home</a><span>/</span><a href="/divisions/solar">Solar</a><span>/</span><span>${labels[category]}</span></div>
-      <section class="catalogue-intro catalogue-banner" aria-labelledby="catalogue-title"><img class="catalogue-banner-image" src="assets/skyworth-products/${category}.jpg" alt="Skyworth ${labels[category]} product-family scene" fetchpriority="high"><div class="catalogue-banner-shade"></div>
+      <section class="catalogue-intro catalogue-banner" aria-labelledby="catalogue-title"><img class="catalogue-banner-image" src="assets/skyworth-products/${category}.jpg" alt="Skyworth ${labels[category].toLowerCase()} installed at a property" fetchpriority="high"><div class="catalogue-banner-shade"></div>
         <div><h1 id="catalogue-title">${labels[category]}.</h1></div>
         <div class="catalogue-intro-copy"><p>${introductions[category]}</p></div>
       </section>
@@ -266,21 +267,21 @@ window.TechouseCatalogue = (() => {
         selected.map(card).join('') ||
         `<div class="catalogue-empty"><h2>Models are being updated.</h2><p>Our solar team can recommend ${labels[category].toLowerCase()} for your property in the meantime.</p><a class="text-link" href="/inquiry?division=solar">Talk to our solar team ${icon}</a></div>`
       }</div>
-      <div class="catalogue-footnote"><p>Specifications follow the linked manufacturer datasheets. Website images illustrate related Skyworth product families; the image model is named in Technical details and may differ from the listed range.</p><p>Our team can confirm exact equipment, compatibility and availability for your project.</p></div>
+      <div class="catalogue-footnote"><p>Specifications follow the linked manufacturer datasheets.</p><p>Our team can confirm exact equipment, compatibility and availability for your project.</p></div>
       <section class="catalogue-partnership" aria-label="Techouse and Skyworth partnership"><div class="catalogue-partner-identity"><span>TECHOUSE × SKYWORTH</span><strong>Skyworth</strong><small>Direct solar partner</small></div><div class="catalogue-partner-message"><h2>Skyworth equipment.<br>Your project, with Techouse.</h2><p>Talk to our solar team about panels, inverters and battery storage suited to your property.</p><a class="text-link" href="/inquiry?division=solar">Talk to our solar team ${icon}</a></div></section>
       <a class="back-divisions" href="/divisions/solar">← Back to Solar energy</a>
     </div></article>`;
   }
   function showcase() {
     const groups = [
-      ['panels', '01 / GENERATE', 'Solar panels', 'panels.jpg', 'M10-series illustration'],
-      ['inverters', '02 / CONVERT', 'Inverters', 'inverters.jpg', 'SWH 3–6KL-S1 illustration'],
+      ['panels', '01 / GENERATE', 'Solar panels', 'panels.jpg', 'solar panels'],
+      ['inverters', '02 / CONVERT', 'Inverters', 'inverters.jpg', 'hybrid inverter'],
       [
         'batteries',
         '03 / STORE',
         'Battery storage',
         'batteries.jpg',
-        'SWR high-voltage range illustration',
+        'battery storage',
       ],
     ];
     return `<div class="skyworth-showcase">${groups
@@ -289,7 +290,7 @@ window.TechouseCatalogue = (() => {
       })
       .join(
         '',
-      )}</div><p class="catalogue-note">Images illustrate Skyworth product families; exact model appearance and availability require confirmation.</p>`;
+      )}</div>`;
   }
   const categoryOrder = ['panels', 'inverters', 'batteries'];
   const slideMotion = { duration: 560, easing: 'cubic-bezier(.16,1,.3,1)' };
