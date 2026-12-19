@@ -209,8 +209,10 @@ window.TechouseSolarExtras = (() => {
       .filter(([el]) => el);
     function syncCurrent() {
       const line = innerHeight * 0.4;
+      // Sections that are not shown (Past projects with nothing published) have no box.
+      const shown = sections.filter(([el]) => el.getClientRects().length);
       const current =
-        sections.filter(([el]) => el.getBoundingClientRect().top <= line).pop() || sections[0];
+        shown.filter(([el]) => el.getBoundingClientRect().top <= line).pop() || shown[0];
       const label = toggle.querySelector('[data-subnav-current]');
       if (current && label.textContent !== current[1]) label.textContent = current[1];
       links.querySelectorAll('a[data-scroll]').forEach((a) => {

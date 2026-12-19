@@ -1,5 +1,15 @@
 # Current handoff
 
+## Phone polish pass over every public page (19 December 2026)
+
+- **What:** Dex asked for another pass on the phone layout of the public site. Every public page was reviewed at 320 and 390px; fixes are in `site/phone-polish.css` (loaded last, 600px and narrower only), `site/divisions.js` and `site/solar-extras.js`.
+- **Section bar:** it named "Projects" on the construction, prefab and elevator pages although that section is hidden until projects are published (a hidden section measures as "at the top"). Hidden sections and closed prefab tabs are now skipped, and 320px phones show the section name again because the bar's button lives in the bottom bar.
+- **Banners:** the photo is shaded evenly on phones; the left-to-right fade left the right half of the text on the bare photo.
+- **Elevators:** service choices and slides use the card's width (the 18px slide padding was being overridden by an ID rule), and spare height in the slide card falls below the text instead of between the photo and the slide number.
+- **Solar catalogue:** category, tab and footnote text is at least 12px (was 9 to 11px); tabs stay on one line and scroll sideways on 320px.
+- **Forms:** the floating Back to top button is hidden on the inquiry and partner application pages on phones, where it covered part of the Send button.
+- **Checks:** `npm test` in `platform/` (new `phone-polish.test.mjs`), screenshots at 320 and 390px.
+
 ## Phone header Call and prefab tabs (19 December 2026)
 
 - **What:** Dex asked to move Call from the bottom left of the phone bar to the top right, leaving two actions at the bottom, and to make the prefab cards uniform in height and more formal.
