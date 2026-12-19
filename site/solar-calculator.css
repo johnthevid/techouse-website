@@ -1364,3 +1364,8 @@
     padding: 20px;
   }
 }
+
+/* The rate summary is a flex row; keep a space either side of the rate so it never reads "Using₱16/kWh". */
+#solar-estimator .solar-fine-tune summary b {
+  margin: 0 0.3em;
+}
