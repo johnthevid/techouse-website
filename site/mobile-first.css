@@ -6,7 +6,8 @@
  * - Footer contact details sit on their own rows.
  * Loads after division-hero.css. Desktop and tablet layouts are untouched. */
 
-.page-action-bar {
+.page-action-bar,
+.page-menu-sheet:not([open]) {
   display: none;
 }
 /* The inquiry form's bot trap must never show to people (its rule lived only in the back office styles). */
@@ -26,15 +27,15 @@
   /* ---- Bottom action bar -------------------------------------------------------------------- */
   html.has-page-action-bar .page-action-bar:not([hidden]) {
     display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 10px;
+    grid-template-columns: auto 1fr auto;
+    gap: 8px;
     position: fixed;
     z-index: 40;
     left: 0;
     right: 0;
     bottom: 0;
     height: var(--page-bar-h);
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
     background: #f7f6ef;
     border-top: 1px solid #dfe2d8;
     box-shadow: 0 -8px 24px #12221e14;
@@ -44,50 +45,178 @@
   html:has(#site-nav.open) .page-action-bar {
     transform: translateY(110%);
   }
-  .page-action-bar a {
+  .page-action-bar > * {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 10px;
     min-width: 0;
     min-height: 48px;
+    margin: 0;
     padding: 0 12px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    font: inherit;
     font-size: 16px;
     font-weight: 600;
     line-height: 1.2;
     text-decoration: none;
+    cursor: pointer;
   }
-  .page-action-bar a > span {
+  .page-action-bar > * > span {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .page-action-bar svg {
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
     flex: none;
   }
-  .page-action-call {
-    padding-inline: 16px;
-    border: 1.5px solid #173b30;
+  /* Call and Menu: an icon with its word underneath, like an app's bottom bar. */
+  .page-action-call,
+  .page-action-menu {
+    flex-direction: column;
+    gap: 2px;
+    min-width: 56px;
+    padding-inline: 6px;
     color: #173b30;
+    font-size: 13px;
   }
   .page-action-main {
     background: #173b30;
     color: #fff;
   }
   @media (max-width: 359px) {
-    .page-action-call > span {
+    .page-action-main {
+      padding-inline: 8px;
+      font-size: 15px;
+    }
+    .page-action-main svg {
       display: none;
     }
     body.division-page:not(.office-page) #main .division-cover:not(.partner-cover) .cover-copy h1 {
       font-size: 34px;
     }
   }
-  .page-action-bar a:focus-visible {
+  .page-action-bar > :focus-visible {
     outline: 3px solid #bc6e3a;
     outline-offset: 2px;
   }
+
+  /* ---- Menu sheet: slides up from the bar, one large row per page ---------------------------- */
+  .page-menu-sheet {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: min(88dvh, 640px);
+    margin: 0;
+    padding: 0 0 calc(12px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    border-top: 3px solid #b99258;
+    border-radius: 0;
+    background: #f7f6ef;
+    color: #12221e;
+    box-shadow: 0 -16px 40px #0003;
+  }
+  .page-menu-sheet[open] {
+    animation: page-menu-up 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .page-menu-sheet::backdrop {
+    background: #0c1a1680;
+  }
+  .page-menu-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    padding: 10px 12px 10px 20px;
+    background: #f7f6ef;
+    border-bottom: 1px solid #dfe2d8;
+  }
+  .page-menu-head strong {
+    font-size: 18px;
+  }
+  .page-menu-head button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 12px;
+    border: 1px solid #c9cfc3;
+    border-radius: 0;
+    background: #fff;
+    color: #173b30;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .page-menu-group {
+    padding: 8px 20px 0;
+  }
+  .page-menu-group + .page-menu-group {
+    margin-top: 8px;
+    border-top: 8px solid #ecebe2;
+  }
+  .page-menu-group > span {
+    display: block;
+    padding: 12px 0 4px;
+    color: #55615d;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .page-menu-group > a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 54px;
+    border-bottom: 1px solid #e3e5dc;
+    color: #12221e;
+    font-size: 18px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .page-menu-group > a:last-child {
+    border-bottom: 0;
+  }
+  .page-menu-group > a::after {
+    content: '';
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-top: 2px solid #8a948f;
+    border-right: 2px solid #8a948f;
+    transform: rotate(45deg);
+  }
+  .page-menu-group > a[aria-current='page'] {
+    color: #8a4f22;
+    font-weight: 700;
+  }
+  .page-menu-group > a[aria-disabled='true'] {
+    color: #6b7571;
+  }
+  .page-menu-sheet :focus-visible {
+    outline: 3px solid #bc6e3a;
+    outline-offset: -3px;
+  }
+  @keyframes page-menu-up {
+    from {
+      transform: translateY(40px);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+
   /* Room under the page for the bar, and keep "Back to top" above it. */
   html.has-page-action-bar body:not(.landing) #footer {
     padding-bottom: calc(var(--page-bar-h) + 24px);
@@ -127,6 +256,18 @@
   }
   #main #inquiry-form .form-actions {
     display: block;
+  }
+
+  /* ---- All divisions: the five divisions come first, the partner note after them ------------- */
+  #main:has(> .partner-strip-directory) {
+    display: flex;
+    flex-direction: column;
+  }
+  #main:has(> .partner-strip-directory) > .partner-strip-directory {
+    order: 1;
+  }
+  #main:has(> .partner-strip-directory) > .cta-band {
+    order: 2;
   }
 
   /* ---- Steps: number beside the text, so three steps fit one screen --------------------------- */
@@ -228,5 +369,8 @@
 @media (prefers-reduced-motion: reduce) {
   .page-action-bar {
     transition: none !important;
+  }
+  .page-menu-sheet[open] {
+    animation: none !important;
   }
 }
