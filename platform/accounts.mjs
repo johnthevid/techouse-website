@@ -46,12 +46,17 @@ export async function getUserProfile(env, email) {
         role: existing.role,
       };
     }
-    // No profile row yet: if there is no system_admin at all, promote this existing admin account to system_admin ("Dex").
+    // No profile row yet: if there is no system_admin at all, promote only the first account ever
+    // created (the owner, as the account list shows it). Any other account without a profile is
+    // staff, so whoever happens to sign in first cannot claim system administrator.
     const sysCount = await query(
       env,
       "SELECT count(*) AS n FROM user_profiles WHERE role='system_admin'",
     ).first();
-    const role = !sysCount?.n ? 'system_admin' : 'staff';
+    const owner = sysCount?.n
+      ? null
+      : await query(env, 'SELECT email FROM users ORDER BY rowid ASC LIMIT 1').first();
+    const role = !sysCount?.n && owner?.email === normalized ? 'system_admin' : 'staff';
     const name = role === 'system_admin' ? 'Dex' : 'Techouse';
     await query(
       env,
@@ -225,6 +230,7 @@ export async function accountsRoute(request, env, path) {
   if (path === '/api/admin/accounts/profile' && request.method === 'PATCH') {
     const active = await session(request, env, 'admin');
     csrf(request, active);
+    await rate(env, 'account-rename:' + active.email, 30);
     const actor = await getUserProfile(env, active.email);
     const input = await body(request);
     const targetEmail = String(input.email || active.email).trim().toLowerCase();
@@ -257,6 +263,7 @@ export async function accountsRoute(request, env, path) {
   if (path === '/api/admin/accounts/invite' && request.method === 'DELETE') {
     const { active } = await requireSystemAdmin(request, env);
     csrf(request, active);
+    await rate(env, 'account-invite-revoke:' + active.email, 30);
     const input = await body(request);
     const email = String(input.email || '').trim().toLowerCase();
     if (!email) fail(400, 'Specify the invitation email to revoke.');
@@ -286,6 +293,7 @@ export async function accountsRoute(request, env, path) {
 
     await query(env, 'DELETE FROM sessions WHERE email=?', targetEmail).run();
     await query(env, 'DELETE FROM password_resets WHERE email=?', targetEmail).run();
+    await query(env, 'DELETE FROM invitations WHERE email=?', targetEmail).run();
     try {
       await query(env, 'DELETE FROM user_profiles WHERE email=?', targetEmail).run();
     } catch (error) {

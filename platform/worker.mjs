@@ -14,6 +14,7 @@ import {
   inquiryEmailSettings,
 } from './inquiry-email.mjs';
 import {
+  PUBLIC_BODY_LIMIT,
   UNLOCK_SECONDS,
   audit,
   authenticatorChallenge,
@@ -135,7 +136,7 @@ async function route(request, env, context) {
     return inquiryEmailRoute(request, env, path.split('/').at(-1), {
       query,
       rate,
-      body,
+      body: (req) => body(req, PUBLIC_BODY_LIMIT),
       fail,
       json,
     });
@@ -148,7 +149,7 @@ async function route(request, env, context) {
   }
   if (path === '/api/auth/setup' && request.method === 'POST') {
     await rate(env, 'setup:' + (request.headers.get('cf-connecting-ip') || 'local'), 10);
-    const input = await body(request);
+    const input = await body(request, PUBLIC_BODY_LIMIT);
     if (
       typeof input.token !== 'string' ||
       !/^[a-f0-9]{64}$/.test(input.token) ||
@@ -185,7 +186,7 @@ async function route(request, env, context) {
       12,
       3600,
     );
-    const input = await body(request);
+    const input = await body(request, PUBLIC_BODY_LIMIT);
     const email =
       typeof input.email === 'string' ? input.email.trim().toLowerCase().slice(0, 254) : '';
     try {
@@ -238,7 +239,7 @@ async function route(request, env, context) {
       12,
       3600,
     );
-    const input = await body(request);
+    const input = await body(request, PUBLIC_BODY_LIMIT);
     if (
       typeof input.token !== 'string' ||
       !/^[a-f0-9]{64}$/.test(input.token) ||
@@ -607,12 +608,13 @@ async function route(request, env, context) {
     fail(405, 'Method not allowed.');
   }
   if (path === '/api/auth/login' && request.method === 'POST') {
-    const input = await body(request);
-    const email = String(input.email || '')
-      .toLowerCase()
-      .trim();
     const address = request.headers.get('cf-connecting-ip') || 'local';
     await rate(env, 'login-ip:' + address, 30);
+    const input = await body(request, PUBLIC_BODY_LIMIT);
+    const email = String(input.email || '')
+      .toLowerCase()
+      .trim()
+      .slice(0, 254);
     // Lock an account per network address, so an outsider guessing passwords cannot lock staff
     // out. The wider per-account cap still slows guessing spread across many addresses.
     await rate(env, 'login-user:' + address + ':' + email, 8);
@@ -642,9 +644,11 @@ async function route(request, env, context) {
     // The per-session cap resets with each new password sign-in, so also cap
     // second-factor guesses per account to slow TOTP guessing with a known password.
     await rate(env, 'mfa-user:' + s.email, 20, 3600);
-    const input = await body(request);
+    const input = await body(request, PUBLIC_BODY_LIMIT);
     const user = await query(env, 'SELECT * FROM users WHERE email=?', s.email).first();
-    const expectedMfa = s.kind === 'enroll' ? s.secret : user?.mfa;
+    // The account can be removed while a sign-in is half done.
+    if (!user) fail(401, 'Sign in again.');
+    const expectedMfa = s.kind === 'enroll' ? s.secret : user.mfa;
     if (!expectedMfa) fail(401, 'Sign in again to set up your authenticator.');
     const secret = await seal(expectedMfa, env, true);
     const now = Math.floor(Date.now() / 30000);
