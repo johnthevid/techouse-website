@@ -1,5 +1,12 @@
 # Current handoff
 
+## App-like behaviour and Material cards on phones (19 December 2026)
+
+- **What:** Dex asked for predictable, app-like behaviour on phones and for sections as cards following Material Web (github.com/material-components/material-web). That library is in maintenance mode and its card component never left "labs", so its Material 3 patterns are reproduced in `site/mobile-first.css` and `site/mobile-bar.js` instead of adding the dependency. Square corners are kept, as `site/DESIGN_SYSTEM.md` says.
+- **Sheets and pop-ups:** the Menu sheet has a drag handle, slides up, and always leaves by sliding down: on a tap outside, Close, Escape, a swipe down on its top edge, or the phone's Back button (one history step while it is open). Every other pop-up on a touch screen closes on a tap outside, and so does the header's drop-down menu.
+- **Cards:** on phones each section of a division page, the partnership page and the About page is an elevated card on a toned page. Buttons and rows dim briefly when pressed.
+- **Checks:** `npm test` in `platform/` (`mobile-first.test.mjs` covers outside tap, Back and cards), screenshots at 390px.
+
 ## Prefabrication page on phones (19 December 2026)
 
 - **What:** Dex's phone feedback on the prefab page. The 3D module is now the main thing in its card (about 42% of the screen height, was about 160px) and "Module specifications" folds away behind one row on phones; larger screens always show the specifications (`site/divisions.js`, `site/mobile-first.css`). "What you can build with modules" shows its photos at full card width with one short line per use (copy shortened on all screens). Question rows on division pages are much tighter on phones.

@@ -56,3 +56,7 @@ Preserve visible keyboard focus, clear selected/disabled states, descriptive lab
 Icon source: Google’s [material-design-icons repository](https://github.com/google/material-design-icons), `symbols/web/<name>/materialsymbolsoutlined/<name>_24px.svg`.
 
 The selected icons are distributed under Apache License 2.0. See `assets/icons/LICENSE.txt`. This project uses selected symbols, not the entire icon library.
+
+## Phones
+
+On phones (600px and narrower) `mobile-first.css` follows Material 3 patterns without adding the Material Web library, which is in maintenance mode: page sections are elevated cards on a toned page (`--m3-elevation-1`, `--m3-page`, `--m3-card`), the menu is a bottom sheet with a scrim and a drag handle, sheets use the emphasized decelerate/accelerate curves, and pressed controls dim. Corners stay square. A sheet or pop-up always closes on a tap outside it, and the Menu sheet also on a swipe down and the Back button.
