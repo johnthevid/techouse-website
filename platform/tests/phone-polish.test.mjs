@@ -105,3 +105,78 @@ test('phones: section name, readable catalogue print and no Back to top over for
     'flex',
   );
 });
+
+// Compact inquiry forms on phones: shorter page, fields still easy to tap and 16px (no iOS zoom).
+test('phones: inquiry forms are compact and still easy to tap', async (t) => {
+  const f = await fixture(t);
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  t.after(() => browser.close());
+  const open = async (width, height, route) => {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      isMobile: width < 900,
+      hasTouch: width < 900,
+      reducedMotion: 'reduce',
+    });
+    t.after(() => context.close());
+    const page = await context.newPage();
+    await page.route('**/*', async (r) => {
+      const req = r.request();
+      if (!req.url().startsWith(f.env.APP_ORIGIN)) return r.abort();
+      const res = await worker.fetch(
+        new Request(req.url(), { headers: await req.allHeaders() }),
+        f.env,
+      );
+      await r.fulfill({
+        status: res.status,
+        headers: Object.fromEntries(res.headers),
+        body: Buffer.from(await res.arrayBuffer()),
+      });
+    });
+    await page.goto(f.env.APP_ORIGIN + route);
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    await page.waitForSelector('#main form');
+    await page.waitForTimeout(400);
+    return page;
+  };
+  const measure = (page) =>
+    page.evaluate(() => {
+      const input = document.querySelector('#main form .field > input');
+      const field = input.closest('.field');
+      const style = getComputedStyle(input);
+      return {
+        input: input.getBoundingClientRect().height,
+        field: field.getBoundingClientRect().height,
+        font: parseFloat(style.fontSize),
+        page: document.documentElement.scrollHeight,
+        wide: document.documentElement.scrollWidth,
+      };
+    });
+
+  for (const [route, tallest] of [
+    ['/inquiry', 2150],
+    ['/inquiry?division=solar', 2550],
+    ['/partnership/apply', 1750],
+  ]) {
+    for (const width of [320, 390]) {
+      const page = await open(width, 844, route);
+      const m = await measure(page);
+      assert.ok(m.input >= 44 && m.input <= 48, `${route} at ${width}: input is ${m.input}px tall`);
+      assert.ok(m.field <= 74, `${route} at ${width}: a field takes ${m.field}px`);
+      assert.equal(m.font, 16, route + ' keeps 16px text in fields');
+      assert.equal(m.wide, width, route + ' does not scroll sideways');
+      if (width === 390) assert.ok(m.page <= tallest, `${route}: page is ${m.page}px tall`);
+    }
+  }
+  // The partner application's first step and its Continue button fit one phone screen.
+  const apply = await open(390, 844, '/partnership/apply');
+  const next = await apply.evaluate(
+    () => document.querySelector('.partner-apply-actions .button:not([hidden])').getBoundingClientRect().bottom,
+  );
+  assert.ok(next <= 844, 'Continue is on the first screen, bottom at ' + next);
+
+  // Desktop keeps its roomier fields.
+  const desktop = await open(1280, 800, '/inquiry');
+  assert.ok((await measure(desktop)).input >= 50);
+});
+
