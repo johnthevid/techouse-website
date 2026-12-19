@@ -1,0 +1,118 @@
+name: Daily release
+
+# Runs the full test suite once a day at 23:00 Asia/Manila (15:00 UTC) and,
+# only if every test passes, publishes main to deploy/techouse. Cloudflare
+# Workers Builds then deploys that branch to production.
+#
+# Pushes and pull requests never start this workflow. The manual "Run workflow"
+# button is for urgent fixes and is used only after Dex approves it in writing.
+on:
+  schedule:
+    - cron: '0 15 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Release even if main has not changed since the last release'
+        type: boolean
+        default: false
+
+# A newer run replaces one still in progress.
+concurrency:
+  group: daily-release
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RELEASE_DIR: ${{ github.workspace }}/../release
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Prepare the release tree (skips if nothing changed)
+        id: prepare
+        run: .github/scripts/prepare-release.sh "$RELEASE_DIR" "${{ inputs.force || 'false' }}"
+
+      - name: Restore cached test dependencies
+        if: steps.prepare.outputs.skip == 'false'
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.RELEASE_DIR }}/platform/node_modules
+          key: platform-modules-${{ runner.os }}-node24-${{ hashFiles('platform/package.json') }}
+
+      - name: Install test dependencies
+        if: steps.prepare.outputs.skip == 'false' && steps.cache.outputs.cache-hit != 'true'
+        working-directory: ${{ env.RELEASE_DIR }}/platform
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: npm install --no-audit --no-fund
+
+      - name: Run the full test suite on the release tree
+        if: steps.prepare.outputs.skip == 'false'
+        working-directory: ${{ env.RELEASE_DIR }}/platform
+        run: >
+          node --test
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=tap --test-reporter-destination="$RUNNER_TEMP/results.tap"
+          tests/*.test.mjs
+
+      - name: Publish to deploy/techouse
+        if: steps.prepare.outputs.skip == 'false'
+        working-directory: ${{ env.RELEASE_DIR }}
+        env:
+          MAIN_SHA: ${{ steps.prepare.outputs.main_sha }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -q --allow-empty -m "Daily release from main ${MAIN_SHA:0:7}" -m "Released-From: $MAIN_SHA"
+          git push origin deploy/techouse
+          echo "Released main ${MAIN_SHA:0:7} to deploy/techouse: $(git rev-parse --short HEAD)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Summary when skipped
+        if: steps.prepare.outputs.skip == 'true'
+        env:
+          REASON: ${{ steps.prepare.outputs.reason }}
+        run: |
+          echo "No release tonight: $REASON" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report the failure to Dex
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "The daily release run failed, so **nothing was deployed**."
+            echo
+            echo "Run: $RUN_URL"
+            echo
+            if [ -s "$RUNNER_TEMP/results.tap" ]; then
+              echo "### Failing tests"
+              echo
+              grep -E '^\s*not ok ' "$RUNNER_TEMP/results.tap" | sed -E 's/^\s*not ok [0-9]+ - /- /' | sort -u | head -n 50
+              grep -E '^# (tests|pass|fail|cancelled)' "$RUNNER_TEMP/results.tap" | sed 's/^# /- /' || true
+            else
+              echo "The run failed before the tests finished. Open the run for the failing step."
+            fi
+          } > "$RUNNER_TEMP/report.md"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          gh api "repos/${{ github.repository }}/issues" \
+            -f title="Daily release failed $(TZ=Asia/Manila date +'%d %b %Y')" \
+            -F body=@"$RUNNER_TEMP/report.md" \
+            -f 'assignees[]=johnthevid' >/dev/null
