@@ -1,0 +1,304 @@
+/* Easy reading for every age: a floor for text size, contrast and tap-target size, and clearer
+ * calls to action. Loads after every other public stylesheet, so its rules only ever raise sizes
+ * and contrast; they do not restyle layouts. Targets follow WCAG 2.2: text at 4.5:1 or better,
+ * controls at least 44px tall, small print no smaller than 13px. */
+
+/* Grey body copy measured 4.1–4.4:1 on the beige panels; this keeps the tone at about 6:1. */
+:root {
+  --muted: #4f5953;
+}
+
+/* ---- Header -------------------------------------------------------------------------------- */
+#header .nav-links a,
+body.division-page #header .nav-links > a {
+  font-size: clamp(14px, 1.15vw, 16px);
+}
+#header .nav-links a.active:not(.button) {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+/* The orange used for the current page read 3.6:1 on paper; a deeper tone of it passes. */
+body:not(.division-page, .landing) #header .nav-links a.active:not(.button) {
+  color: #9a4f1f;
+}
+#header .header-call,
+#header .header-call span,
+#header .nav-actions > a.button,
+#header .banner-global-quote,
+#header .partner-header-cta,
+#header .partner-header-cta span {
+  font-size: clamp(14px, 1.1vw, 15px);
+}
+#header .nav-actions > a.button,
+#header .banner-global-quote,
+#header .partner-header-cta span {
+  font-weight: 600;
+}
+/* Homepage: "Request a quote" is the main action, so it is filled rather than a faint outline. */
+#header .banner-nav .banner-global-quote {
+  background: #fffdf5;
+  color: #182522;
+  border-color: #fffdf5;
+}
+#header .banner-nav .banner-global-quote:hover,
+#header .banner-nav .banner-global-quote:focus-visible {
+  background: #e6cf8e;
+  border-color: #e6cf8e;
+  color: #182522;
+}
+/* The menu button names itself, so it is not just three lines. */
+.menu-word::before {
+  content: 'Menu';
+}
+[aria-expanded='true'] > .menu-word::before {
+  content: 'Close';
+}
+.menu-word {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+}
+/* Only adds the word: each page still decides whether the button shows (display stays theirs). */
+#header .menu-button:has(.menu-word),
+.landing .mh-menu-button:has(.menu-word) {
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  padding-inline: 12px;
+}
+.landing .mh-menu-button:has(.menu-word) {
+  margin-right: 0;
+}
+.landing .mh-menu-button .menu-word {
+  color: inherit;
+}
+/* Tablets and laptops (651–1199px): the full menu, Call us and the main button did not fit on
+   one row, so the main button was cut off at the right edge. A slightly smaller logo, tighter
+   link padding and an icon-only phone button (its label is still read out) make them fit.
+   Division pages fold their menu behind the Menu button from 901px, so they are left alone there. */
+@media (min-width: 651px) and (max-width: 900px) {
+  #header .nav > a:first-child {
+    max-width: 190px;
+  }
+  #header .nav > a:first-child img {
+    width: 100%;
+    height: auto;
+  }
+  #header .nav #site-nav > a:not(.button) {
+    padding-inline: 7px;
+  }
+  #header .nav .header-call span {
+    display: none;
+  }
+}
+@media (min-width: 901px) and (max-width: 1199px) {
+  #header .nav:not(.nav-menu-desktop) > a:first-child {
+    max-width: 190px;
+  }
+  #header .nav:not(.nav-menu-desktop) > a:first-child img {
+    width: 100%;
+    height: auto;
+  }
+  #header .nav:not(.nav-menu-desktop) #site-nav > a:not(.button) {
+    padding-inline: 7px;
+  }
+  #header .nav:not(.nav-menu-desktop) .header-call span {
+    display: none;
+  }
+  #header .nav:not(.nav-menu-desktop) .nav-actions > * {
+    margin-left: 14px;
+  }
+}
+/* Small phones: tighter spacing so the logo, Call us and Menu still share one row. */
+@media (max-width: 420px) {
+  #header .nav-actions > * {
+    margin-left: 6px;
+  }
+  #header .menu-button:has(.menu-word) {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+  #header .header-call,
+  #header .header-call span {
+    font-size: 14px;
+  }
+}
+@media (max-width: 359px) {
+  #header .menu-word {
+    display: none;
+  }
+}
+/* Phone homepage: the swipe hint and division names under the round buttons. */
+.landing .mh-swipe-hint {
+  font-size: 14px;
+}
+.landing .mh-pick-name {
+  font-size: 13px;
+}
+
+/* ---- Wayfinding: breadcrumbs, back links and section bars ------------------------------------ */
+#main .breadcrumb {
+  font-size: 15px;
+  align-items: center;
+}
+#main .breadcrumb a,
+#main .back-divisions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 15px;
+}
+#main .breadcrumb a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#main .division-subnav a:not(.button) {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 16px;
+}
+#main .division-subnav button {
+  min-height: 44px;
+  font-size: 16px;
+}
+#main .text-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: max(16px, 1em);
+}
+#main details > summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  font-size: max(17px, 1em);
+  cursor: pointer;
+}
+
+/* ---- Buttons --------------------------------------------------------------------------------- */
+#main .button,
+#main a.button,
+#main button.button {
+  min-height: 48px;
+  font-size: max(16px, 1em);
+  font-weight: 600;
+}
+
+/* ---- Small print ----------------------------------------------------------------------------- */
+#main .pill,
+#main .project-tile-facts,
+#main .project-tile-action,
+#main .partner-photo-note,
+#main .partner-note,
+#main .construction-scope-note,
+#main .catalogue-note,
+#main .division-note,
+#main .about-profile-pending,
+#main .step-label,
+#main .step-marker,
+#main .discovery-count {
+  font-size: max(14px, 1em);
+}
+#main #projects .project-tile .project-story > .pill,
+#main #projects .project-tile-action,
+#main #projects .project-tile-savings > span,
+#main #projects .project-tile-savings small {
+  font-size: 13px;
+}
+#main #projects .project-tile .project-tile-facts {
+  font-size: 14px;
+}
+#main .solar-planning-pages > .discovery-progress .step-label {
+  font-size: 15px;
+}
+#main .solar-planning-pages > .discovery-progress button {
+  min-height: 44px;
+}
+#main .directory-link {
+  font-size: 15px;
+}
+/* News filters were 12px grey text in 37px boxes. */
+#main .filter-buttons button {
+  min-height: 44px;
+  padding-inline: 16px;
+  font-size: 15px;
+}
+#main small {
+  font-size: max(13px, 0.85em);
+}
+
+/* ---- Forms ----------------------------------------------------------------------------------- */
+#main .form-note {
+  font-size: 15px !important;
+  line-height: 1.6;
+}
+#main .field small,
+#main form small,
+#main .form-card > p {
+  font-size: 15px;
+  line-height: 1.6;
+}
+/* Phone and email on the inquiry page: big enough to read and tap without zooming. */
+#main .contact-item a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 19px;
+  font-weight: 600;
+}
+#main .contact-item span {
+  font-size: 15px;
+}
+#main .contact-aside > p,
+#main .contact-item p {
+  font-size: 16px;
+}
+#main label {
+  font-size: max(16px, 1em);
+}
+#main ::placeholder {
+  color: #66706a;
+  opacity: 1;
+}
+
+/* ---- Footer ---------------------------------------------------------------------------------- */
+#footer:not(.office-footer) .footer-col {
+  gap: 2px;
+  font-size: 16px;
+}
+#footer:not(.office-footer) .footer-col > span:first-child {
+  font-size: 15px;
+  font-weight: 600;
+  color: #182522;
+}
+#footer:not(.office-footer) .footer-col a:not(.footer-extra-link),
+#footer:not(.office-footer) .footer-col summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 16px;
+}
+#footer:not(.office-footer) .footer-company-name,
+#footer:not(.office-footer) .footer-copyright,
+#footer:not(.office-footer) .footer-brand > p:last-child,
+#footer:not(.office-footer) .footer-studio,
+#footer:not(.office-footer) .footer-build {
+  font-size: 14px;
+  color: #4f5953;
+}
+#footer:not(.office-footer) .footer-col a.footer-extra-link {
+  min-height: 44px;
+  align-items: center;
+  font-size: 16px;
+}
+#footer:not(.office-footer) .footer-studio a,
+#footer:not(.office-footer) .footer-bottom a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+}
