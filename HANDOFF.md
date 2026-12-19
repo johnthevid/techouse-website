@@ -1,5 +1,12 @@
 # Current handoff
 
+## Compact inquiry forms on phones (19 December 2026)
+
+- **What:** Dex asked to make all inquiry forms compact on phones. Rules are in the second block of `site/phone-polish.css` (600px and narrower only): the general inquiry form with the solar pin and elevator summary, the partner application, and the elevator request on the Elevators page.
+- **How:** shorter page top, 16px card padding, labels 14px and 4px above their box, 12px between fields, inputs 46px tall with 16px text (still easy to tap, no iOS zoom), shorter text area and privacy note, contact details as label and value on one row, partner choices and elevator building types as tighter one-line rows.
+- **Result at 390px:** general inquiry 2,498 to about 1,985px tall, solar inquiry 2,965 to about 2,370px, partner application 1,957 to about 1,620px with step 1 and Continue on one screen.
+- **Checks:** `npm test` in `platform/` (`phone-polish.test.mjs`), screenshots at 320 and 390px.
+
 ## Phone polish pass over every public page (19 December 2026)
 
 - **What:** Dex asked for another pass on the phone layout of the public site. Every public page was reviewed at 320 and 390px; fixes are in `site/phone-polish.css` (loaded last, 600px and narrower only), `site/divisions.js` and `site/solar-extras.js`.

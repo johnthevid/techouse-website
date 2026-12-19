@@ -107,3 +107,197 @@
     display: none;
   }
 }
+
+/* Compact inquiry forms on phones (600px and narrower): the general inquiry form with each
+ * division's extra questions, the partner application and the elevator request. Less scrolling
+ * between fields; inputs stay 46px tall with 16px text, so they are easy to tap and iOS does not
+ * zoom in on focus. Desktop and tablet forms are untouched. */
+@media (max-width: 600px) {
+  /* Page top: breadcrumb, title and intro take about half the height they did. */
+  body:is(.inquiry-page, .partner-apply-page) #main .breadcrumb {
+    padding-top: 10px;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .page-hero {
+    padding: 10px 0 16px;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .page-hero h1 {
+    font-size: 26px;
+    line-height: 1.12;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .page-hero p {
+    margin-top: 8px;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  /* The form card. */
+  body.inquiry-page #main .contact-grid {
+    gap: 20px;
+    padding-bottom: 28px;
+  }
+  body.inquiry-page #main .form-card,
+  body.partner-apply-page #main .partner-apply-card {
+    padding: 16px;
+  }
+  body.inquiry-page #main .form-card > h2 {
+    margin-bottom: 2px;
+    font-size: 20px;
+  }
+  body.inquiry-page #main .form-card > h2 + p {
+    margin-bottom: 14px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  /* Fields: label close to its box, boxes close to each other. */
+  body:is(.inquiry-page, .partner-apply-page) #main .field-grid {
+    gap: 12px;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .field {
+    gap: 4px;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .field > label {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .field > :is(input, select) {
+    height: 46px;
+    min-height: 46px;
+    padding-block: 8px;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .field > textarea {
+    min-height: 92px;
+    padding-block: 10px;
+    line-height: 1.45;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main form p.form-note {
+    margin: 14px 0 12px;
+    padding: 10px 12px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  body.inquiry-page #main .form-actions .button {
+    min-height: 50px;
+    padding-block: 11px;
+  }
+
+  /* Solar: pin your property. */
+  body.inquiry-page #main .pin-head {
+    padding: 12px 12px 2px;
+  }
+  body.inquiry-page #main .pin-head p {
+    margin-top: 4px;
+  }
+  body.inquiry-page #main .pin-actions {
+    gap: 6px;
+    padding: 8px 12px 12px;
+  }
+  body.inquiry-page #main .pin-choice {
+    min-height: 50px;
+    padding: 6px 12px;
+  }
+  /* Elevators: "Your elevator" summary. */
+  body.inquiry-page #main .inquiry-elevator {
+    gap: 8px;
+    padding: 12px 14px;
+  }
+
+  /* "Prefer a direct conversation?": label and value share a row. */
+  body.inquiry-page #main .contact-aside h3 {
+    margin-bottom: 4px;
+    font-size: 20px;
+  }
+  body.inquiry-page #main .contact-aside > p {
+    font-size: 15px;
+  }
+  body.inquiry-page #main .contact-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 12px;
+    margin-top: 12px;
+    padding-top: 8px;
+  }
+  body.inquiry-page #main .contact-item > span {
+    margin: 0;
+    font-size: 14px;
+  }
+  body.inquiry-page #main .contact-item > a {
+    font-size: 17px;
+  }
+  body.inquiry-page #main .contact-item > p {
+    flex-basis: 100%;
+    margin: 2px 0 0;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  /* Partner application. */
+  body.partner-apply-page #main .partner-apply-hero {
+    padding-bottom: 16px;
+  }
+  body.partner-apply-page #main .partner-apply {
+    gap: 20px;
+    padding-bottom: 32px;
+  }
+  body.partner-apply-page #main #partner-apply > fieldset > legend {
+    margin-bottom: 12px;
+    font-size: 22px;
+  }
+  body.partner-apply-page #main #partner-apply .field > input:not([type='checkbox']):not([type='radio']) {
+    min-height: 46px;
+  }
+  body.partner-apply-page #main .partner-apply-aside > div {
+    padding: 18px 16px 20px;
+  }
+  body.partner-apply-page #main .partner-apply-aside h2 {
+    margin-bottom: 12px;
+    font-size: 21px;
+  }
+  body.partner-apply-page #main .partner-apply-aside ol {
+    gap: 10px;
+  }
+
+  body.partner-apply-page #main #partner-apply .partner-choice-group {
+    margin-bottom: 16px;
+  }
+  body.partner-apply-page #main .partner-choice-label {
+    margin-bottom: 8px;
+  }
+  body.partner-apply-page #main .partner-choices {
+    gap: 6px;
+  }
+  body.partner-apply-page #main .partner-choice {
+    min-height: 46px;
+    padding-block: 8px;
+  }
+
+  /* Elevator request (step 2 on the Elevators page): tighter rows and summary, and picture
+     choices as one-line rows with the icon beside the name. */
+  [data-division-page='elevators'] .ev-plan .ev-icons {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  [data-division-page='elevators'] .ev-plan .ev-icons span {
+    grid-template-columns: 22px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 12px;
+    min-height: 48px;
+    padding: 10px 14px;
+  }
+  [data-division-page='elevators'] .ev-plan .ev-icons span > small {
+    grid-column: 2;
+  }
+  [data-division-page='elevators'] .ev-plan .ev-row {
+    padding-block: 14px;
+  }
+  [data-division-page='elevators'] .ev-plan .ev-form-intro {
+    margin-bottom: 12px;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  [data-division-page='elevators'] .ev-plan .ev-summary {
+    padding: 18px 16px;
+  }
+}
