@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fixture } from './helpers.mjs';
+import worker from '../worker.mjs';
+const { chromium } = createRequire(process.env.PLAYWRIGHT_MODULE || import.meta.url)('playwright');
+
+// December 2026 mobile-first pass: a bottom action bar on every phone page, a short division
+// banner, and no bot-trap field showing on the inquiry form.
+test('phones: bottom action bar, short division banner and hidden bot trap', async (t) => {
+  const f = await fixture(t);
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  t.after(() => browser.close());
+  const open = async (width, height, route) => {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      isMobile: width < 900,
+      hasTouch: width < 900,
+      reducedMotion: 'reduce',
+    });
+    t.after(() => context.close());
+    const page = await context.newPage();
+    await page.route('**/*', async (r) => {
+      const req = r.request();
+      if (!req.url().startsWith(f.env.APP_ORIGIN)) return r.abort();
+      const res = await worker.fetch(
+        new Request(req.url(), { headers: await req.allHeaders() }),
+        f.env,
+      );
+      await r.fulfill({
+        status: res.status,
+        headers: Object.fromEntries(res.headers),
+        body: Buffer.from(await res.arrayBuffer()),
+      });
+    });
+    await page.goto(f.env.APP_ORIGIN + route);
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    await page.waitForSelector('#main *');
+    await page.waitForTimeout(400);
+    return page;
+  };
+
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+  ]) {
+    const page = await open(width, height, '/divisions/construction');
+    const state = await page.evaluate(() => {
+      const bar = document.querySelector('.page-action-bar').getBoundingClientRect();
+      const main = document.querySelector('.page-action-main');
+      const label = main.querySelector('span');
+      const call = document.querySelector('.page-action-call');
+      return {
+        barBottom: Math.round(bar.bottom),
+        barLeft: bar.left,
+        barWidth: bar.width,
+        callHref: call.getAttribute('href'),
+        callHeight: call.getBoundingClientRect().height,
+        mainHref: main.getAttribute('href'),
+        mainHeight: main.getBoundingClientRect().height,
+        labelFits: label.scrollWidth <= label.clientWidth,
+        headerButtons: [...document.querySelectorAll('#header .nav-actions > a')].filter(
+          (el) => el.getClientRects().length,
+        ).length,
+        cover: document.querySelector('.division-cover').getBoundingClientRect().height,
+        sideways: document.documentElement.scrollWidth > innerWidth,
+      };
+    });
+    assert.equal(state.barBottom, height, `bar sits on the bottom edge at ${width}px`);
+    assert.equal(state.barLeft, 0);
+    assert.equal(state.barWidth, width);
+    assert.equal(state.callHref, 'tel:+639855626888');
+    assert.match(state.mainHref, /^\/inquiry\?division=construction/);
+    assert.ok(state.callHeight >= 44 && state.mainHeight >= 44, 'bar buttons are thumb-sized');
+    assert.equal(state.labelFits, true, `bar button wording fits at ${width}px`);
+    assert.equal(state.headerButtons, 0, 'the header does not repeat the bar');
+    assert.ok(state.cover <= 0.75 * height + 140, `banner leaves room for content (${state.cover}px)`);
+    assert.equal(state.sideways, false);
+  }
+
+  // The inquiry form is the action itself: no bar, and the bot trap never shows.
+  const inquiry = await open(390, 844, '/inquiry');
+  assert.equal(await inquiry.locator('.page-action-bar').isVisible(), false);
+  assert.equal(
+    await inquiry.locator('.form-trap').evaluate((el) => el.getBoundingClientRect().right <= 0),
+    true,
+  );
+
+  // The homepage keeps its own bar.
+  const home = await open(390, 844, '/');
+  assert.equal(await home.locator('.page-action-bar').isVisible(), false);
+
+  // Larger screens: no bar, header buttons stay.
+  const desktop = await open(1366, 800, '/divisions/construction');
+  assert.equal(await desktop.locator('.page-action-bar').isVisible(), false);
+  assert.equal(await desktop.locator('#header .nav-actions > a.button').isVisible(), true);
+});

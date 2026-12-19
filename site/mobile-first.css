@@ -9,6 +9,14 @@
 .page-action-bar {
   display: none;
 }
+/* The inquiry form's bot trap must never show to people (its rule lived only in the back office styles). */
+.form-trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
 
 @media (max-width: 600px) {
   :root {
@@ -72,6 +80,9 @@
     .page-action-call > span {
       display: none;
     }
+    body.division-page:not(.office-page) #main .division-cover:not(.partner-cover) .cover-copy h1 {
+      font-size: 34px;
+    }
   }
   .page-action-bar a:focus-visible {
     outline: 3px solid #bc6e3a;
@@ -93,8 +104,83 @@
   html.has-page-action-bar body:not(.landing) #header .nav-actions > a.button {
     display: none;
   }
-  html.has-page-action-bar .division-subnav .division-subnav-cta {
+  html.has-page-action-bar .division-subnav .division-subnav-cta,
+  html.has-page-action-bar body.division-page .division-subnav .solar-subnav-call {
     display: none;
+  }
+
+  /* ---- Main buttons span the screen, so either thumb reaches them ---------------------------- */
+  #main .division-cover .cover-copy > .button,
+  #main .construction-brief > .button,
+  #main .prefab-story-end > .button,
+  #main .division-coming-soon-actions > .button,
+  #main .cta-band .button,
+  #main .partner-promo-copy > .button,
+  #main .empty-state > .button,
+  #main #inquiry-form .form-actions > .button {
+    display: flex;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    justify-content: center;
+    text-align: center;
+  }
+  #main #inquiry-form .form-actions {
+    display: block;
+  }
+
+  /* ---- Steps: number beside the text, so three steps fit one screen --------------------------- */
+  #main .construction-process ol {
+    gap: 0;
+  }
+  #main .construction-process li {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    align-items: start;
+    padding: 18px 0 20px;
+  }
+  #main .construction-process li > .step-rule {
+    grid-column: 1 / -1;
+  }
+  #main .construction-process li > .step-number {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+    margin: 0;
+    font-size: 28px;
+    line-height: 1.15;
+  }
+  #main .construction-process li > strong {
+    grid-column: 2;
+    font-size: 20px;
+    line-height: 1.3;
+  }
+  #main .construction-process li > p {
+    grid-column: 2;
+    margin: 4px 0 0;
+  }
+
+  /* ---- Questions: an arrow shows each row opens --------------------------------------------- */
+  #main .construction-questions summary {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 44px;
+    cursor: pointer;
+  }
+  #main .construction-questions summary::after {
+    content: '';
+    flex: none;
+    width: 9px;
+    height: 9px;
+    margin: 7px 6px 0 0;
+    border-right: 2px solid #173b30;
+    border-bottom: 2px solid #173b30;
+    transform: rotate(45deg);
+  }
+  #main .construction-questions details[open] > summary::after {
+    margin-top: 12px;
+    transform: rotate(-135deg);
   }
 
   /* ---- Swipeable card rows ------------------------------------------------------------------ */

@@ -155,9 +155,13 @@ test('Solar equipment navigation, official imagery and responsive catalogue', as
   assert.equal(await page.locator('.solar-subnav-toggle').getAttribute('aria-expanded'), 'false');
   await page.waitForFunction(() => document.querySelector('#solar-technical').open);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-  const button = await page.locator('.solar-subnav-call').boundingBox();
-  const toggle = await page.locator('.solar-subnav-toggle').boundingBox();
-  assert.ok(toggle.x + toggle.width <= button.x, 'Mobile section menu must not overlap Call us');
+  // Phones: "Call us" lives in the bottom action bar, so the section bar does not repeat it.
+  assert.equal(await page.locator('.solar-subnav-call').isVisible(), false);
+  assert.equal(await page.locator('.page-action-bar .page-action-call').isVisible(), true);
+  assert.equal(
+    await page.locator('.page-action-bar .page-action-call').getAttribute('href'),
+    'tel:+639855626888',
+  );
   await page.screenshot({ path: '/tmp/refined-solar-mobile.png' });
   await page.locator('.solar-learning').evaluate((el) => {
     el.closest('details').open = true;
