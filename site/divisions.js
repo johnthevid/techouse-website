@@ -488,8 +488,14 @@ window.TechouseDivisions = (() => {
     menuWatch = () => {
       if (!bar.isConnected) return removeEventListener('scroll', menuWatch);
       const line = innerHeight * 0.4;
+      // Skip sections that are not shown: Projects with nothing published, and tab panels that
+      // are not selected (those keep their box so the tabs stay one height).
+      const shown = sections.filter(
+        ([el, a]) =>
+          !a.hidden && el.getClientRects().length && !el.closest('[inert]'),
+      );
       const current =
-        sections.filter(([el]) => el.getBoundingClientRect().top <= line).pop() || sections[0];
+        shown.filter(([el]) => el.getBoundingClientRect().top <= line).pop() || shown[0];
       if (!current) return;
       const label = toggle.querySelector('[data-subnav-current]');
       if (label.textContent !== current[1].textContent) label.textContent = current[1].textContent;
