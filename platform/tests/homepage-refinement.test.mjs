@@ -251,7 +251,7 @@ test('Homepage refinement preserves navigation, responsive layout and image reco
     await page.waitForSelector('.division-banner.is-image-error', { state: 'attached' });
     assert.deepEqual(errors, []);
     if (await page.locator('[data-mobile-home]').isVisible()) {
-      await page.locator('.mh-chapter.is-on .mh-cta').press('Enter');
+      await page.locator('.mh-bar .mh-cta').press('Enter');
       await page.waitForURL('**/divisions/solar');
     } else {
       await page.locator('.banner-trigger').first().focus();

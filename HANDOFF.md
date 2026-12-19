@@ -1,5 +1,10 @@
 # Current handoff
 
+## Phone homepage: one main button (19 December 2026)
+
+- **What:** Dex found two competing buttons on the phone homepage (the gold division button over the photo and "Get a quote" in the bottom bar). The gold button is removed from the photo; the bottom bar now shows "Call us" plus the selected division's own button ("Let's start saving", "Let's start building"…), which follows the division as you swipe or tap (`site/mobile-home.js`, `site/mobile-home.css`). "Start a project" stays in the menu. Tablet and desktop homepages are unchanged.
+- **Checks:** `npm test` in `platform/`, screenshots at 320, 375 and 390px.
+
 ## Phone menu in the bottom bar (19 December 2026)
 
 - **What:** Dex asked to carry the phone treatment across the whole site. The bottom bar now holds "Call", the page's main button and "Menu". Menu opens the site menu as a sheet from the bottom (`site/mobile-bar.js` builds it from the header's links, so they always match), so navigation is in reach wherever the page is scrolled; on division pages the header scrolls away. The All divisions page lists the five divisions before the partner note on phones. The homepage keeps its own bar and full-screen menu; the header's Menu button still works.

@@ -46,7 +46,7 @@ test('Compact touch homepage keeps one focused story and landscape calculator re
       assert.equal(await page.locator('[data-mobile-home]').count(), 0);
     }
     // Phones and short touch viewports: one chapter over a swipeable photo strip, five round selectors,
-    // Call us and Get a quote fixed at the bottom, and a menu
+    // Call us and the division's button fixed at the bottom, and a menu
     const phone = width < 600 || height < 600;
     if (phone) {
       await page.waitForSelector('[data-mobile-home]');
@@ -85,9 +85,11 @@ test('Compact touch homepage keeps one focused story and landscape calculator re
           .evaluateAll((els) => els.map((el) => [el.textContent.trim(), el.getAttribute('href')])),
         [
           ['Call us', 'tel:+639855626888'],
-          ['Get a quote', '/inquiry'],
+          ['Let’s start saving', '/divisions/solar'],
         ],
       );
+      // One main button: the banner itself carries none, and the bar's follows the division.
+      assert.equal(await page.locator('.mh-chapter .mh-cta, .mh-chapter a').count(), 0);
       await picks.nth(1).click();
       await page.waitForFunction(() =>
         document.querySelectorAll('.mh-chapter')[1].classList.contains('is-on'),
@@ -138,7 +140,14 @@ test('Compact touch homepage keeps one focused story and landscape calculator re
       await page.waitForFunction(() =>
         document.querySelectorAll('.mh-chapter')[0].classList.contains('is-on'),
       );
-      await page.locator('.mh-chapter.is-on .mh-cta').click();
+      assert.equal(await page.locator('.mh-bar .mh-cta').getAttribute('href'), '/divisions/solar');
+      await page.locator('.mh-pick button[data-index="1"]').click();
+      await page.waitForFunction(
+        () => document.querySelector('.mh-bar .mh-cta').getAttribute('href') === '/divisions/construction',
+      );
+      assert.equal(await page.locator('.mh-bar .mh-cta').innerText(), 'Let’s start building');
+      await page.locator('.mh-pick button[data-index="0"]').click();
+      await page.locator('.mh-bar .mh-cta').click();
       await page.waitForURL('**/divisions/solar');
     } else {
       // Touch tablets: five panels, tap to open, X to close, the open panel's button navigates
