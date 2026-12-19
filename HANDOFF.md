@@ -1,5 +1,12 @@
 # Current handoff
 
+## Easier reading and navigation for all ages (19 December 2026)
+
+- **What:** UI/UX audit of the public site (home, divisions, solar, construction, about, news, partnership, inquiry) at phone, tablet and desktop widths, aimed at older visitors. Fixes live in a new last-loaded stylesheet `site/easy-reading.css`, so they only raise sizes and contrast and are easy to revert as one file.
+- **Changes:** header links 13px→14–16px and the current page underlined; homepage "Request a quote" is now a filled button instead of a faint outline; the menu button says "Menu"/"Close" next to its icon (`site/app.js`, `site/mobile-home.js`); breadcrumbs, back links, section bars, text links, FAQ rows, news filters and footer links are at least 44px tall; small print raised to 13–15px (form notes were 11px); grey text darkened to about 6:1; inquiry phone/email larger. Fixed a pre-existing bug where the header's main button was cut off at 900–1000px wide.
+- **Checks:** before/after audit script (text under 15px, tap targets under 44px, contrast under 4.5:1), a check that no element changed visibility except the intended ones at five widths, a header fit check from 320px to 1280px, and `npm test` in `platform/`.
+- **Release:** Dex approved releasing it together with PRs 35 and 36.
+
 ## Security hardening round 4 (19 December 2026)
 
 - **Public request size:** sign-in, setup, password reset, inquiry email codes and `/api/auth/verify` now accept at most 64 KB (`PUBLIC_BODY_LIMIT` in `platform/auth.mjs`); `/api/inquiries` 128 KB; `/api/collect` and site-visit requests 16 KB. Signed-in routes keep their limits (bug report attachments, content saves).
@@ -8,22 +15,6 @@
 - **Other fixes:** pin tile signatures are compared in constant time; `/api/auth/verify` returns 401 instead of a server error when the account was removed mid sign-in; removing an account also deletes its pending invitation; deleting an inquiry no longer hides real database errors when removing its pin and answers.
 - **Checks:** `npm test` in `platform/` passes (105 tests, including the new `tests/security-round4.test.mjs`).
 - **Release:** not released. Waiting for Dex's approval, then cherry-pick onto `deploy/techouse`.
-
-## Launch clean-up: placeholder content and solar product photos (19 December 2026)
-
-- **Public pages carry no build details:** the "Branch · Version · Updated" stamp no longer shows in the public footer (`site/app.js`); the back office footer keeps it.
-- **No illustration-only projects:** the built-in "Illustrative sample" projects for Construction, Prefabrication, Real estate development and Elevators are removed (`site/portfolio-data.js`). A non-solar division with no published projects hides its Projects section and its "Projects" menu link until staff publish one (`site/portfolio.js`). Solar projects and their disclaimer are unchanged.
-- **Labels:** "Illustrative" alt text and photo captions removed from division photos, update covers, the partner journey slideshow and the solar discovery photo.
-- **Solar product photos:** six catalogue products now show the render from their own datasheet (see `site/assets/solar-models/SOURCES.md`); saved catalogue records that still hold the old website render are upgraded on display (`withDatasheetImage` in `site/catalogue.js`), images staff chose are kept. The "Website images illustrate related product families" notes are gone; a product whose photo shows a related model says "Pictured: …" in Technical details.
-- **Checks:** `npm test` in `platform/`: 101 of 101 pass.
-- **Release:** not released; waiting for Dex's approval of the PR.
-
-## Easier reading and navigation for all ages (19 December 2026)
-
-- **What:** UI/UX audit of the public site (home, divisions, solar, construction, about, news, partnership, inquiry) at phone, tablet and desktop widths, aimed at older visitors. Fixes live in a new last-loaded stylesheet `site/easy-reading.css`, so they only raise sizes and contrast and are easy to revert as one file.
-- **Changes:** header links 13px→14–16px and the current page underlined; homepage "Request a quote" is now a filled button instead of a faint outline; the menu button says "Menu"/"Close" next to its icon (`site/app.js`, `site/mobile-home.js`); breadcrumbs, back links, section bars, text links, FAQ rows, news filters and footer links are at least 44px tall; small print raised to 13–15px (form notes were 11px); grey text darkened to about 6:1; inquiry phone/email larger. Fixed a pre-existing bug where the header's main button was cut off at 900–1000px wide.
-- **Checks:** before/after audit script (text under 15px, tap targets under 44px, contrast under 4.5:1), a check that no element changed visibility except the intended ones at five widths, a header fit check from 320px to 1280px, and `npm test` in `platform/`.
-- **Release:** not released; waiting for Dex's review of the PR.
 
 ## Reset visitor analytics control in Traffic & leads (18 December 2026)
 
@@ -206,6 +197,10 @@ With quote verification enabled, Send inquiry opens the verification dialog and 
 The delivery test clearly identifies itself and the quote OTP puts the six-digit code on its own line. The inbox sender avatar is a separate mail-client feature. Use the icon-only Techouse mark for a mailbox profile or prepare a compliant BIMI asset after confirming sender-domain authentication. Live inbox verification is pending.
 
 Outgoing emails use the existing Techouse wordmark in HTML and retain their plain-text content. Back Office test-email failures log the provider, HTTP status when available, and a failure category. Direct Resend delivery was confirmed by the user. Cloudflare workerd rejected the prior fetch redirect mode before making an outbound request. The mail transport uses manual redirect handling and rejects non-success statuses. Back Office delivery still needs a live test after the release.
+
+## Approved solar catalogue defaults
+
+The public catalogue and Solar products editor use the three approved panel models and four approved inverter models on fresh clones. These records come from the earlier database import. The saved catalogue in an existing database takes precedence. Battery defaults are unchanged. Production catalogue contents could not be independently read from this workspace.
 
 ## 7 December 2026 security review
 
