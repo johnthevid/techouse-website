@@ -111,3 +111,16 @@ test('script permissions are scoped to the public map and first-party staff code
     assert.equal(scripts, expected, path);
   }
 });
+
+test('a nested unknown address still loads the app from the site root', async (t) => {
+  const { env } = await fixture(t);
+  const response = await hostedWorker.fetch(new Request(env.APP_ORIGIN + '/division/solar'), env);
+  assert.equal(response.status, 404);
+  assert.match(await response.text(), /<base href="\/" \/>/);
+  // base-uri 'none' would block the <base> tag and every relative script and style would 404.
+  assert.match(response.headers.get('content-security-policy'), /base-uri 'self'/);
+  for (const path of ['/office.html', '/api/admin/content']) {
+    const other = await hostedWorker.fetch(new Request(env.APP_ORIGIN + path), env);
+    assert.match(other.headers.get('content-security-policy'), /base-uri 'none'/, path);
+  }
+});
