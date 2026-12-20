@@ -1,10 +1,10 @@
 name: System Tests
 
+# Manual only. Pushes and pull requests do not run CI; the full suite runs once
+# a day in the "Daily release" workflow. Use "Run workflow" only after Dex
+# approves it in writing (for example to check an urgent fix on a branch).
 on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main, 'feature/**']
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -23,14 +23,19 @@ jobs:
         with:
           node-version: '24'
 
+      - name: Restore cached test dependencies
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: platform/node_modules
+          key: platform-modules-${{ runner.os }}-node24-${{ hashFiles('platform/package.json') }}
+
       - name: Install platform test dependencies
+        if: steps.cache.outputs.cache-hit != 'true'
         working-directory: platform
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
         run: npm install --no-audit --no-fund
-
-      - name: Verify Google Chrome is available
-        run: google-chrome --version
 
       - name: Run full platform and browser test suite
         working-directory: platform

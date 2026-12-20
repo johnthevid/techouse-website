@@ -8,5 +8,6 @@
 - Start by checking the current Git branch and working changes. Preserve uncommitted user work. Do not overwrite it to synchronize devices.
 - Before a handoff, update HANDOFF.md with the task, completed work, checks, remaining work and deployment status. Do not record secret values or temporary setup links.
 - Run checks appropriate to the change. State clearly if browser tests could not run.
-- The user has granted standing release approval for routine Techouse updates. After relevant checks pass, push completed updates to main and deploy/techouse and verify the Cloudflare production build. Honor any task-specific request to hold the release.
+- Releases are automatic and once a day (see WORKFLOW.md, "Releasing an update"). Before every push, run the relevant tests locally (unit, reliability, edge-case) and push to main only when they pass. Never push to deploy/techouse by hand: the Daily release workflow does it at 23:00 Asia/Manila when every test passes.
+- Pushes and pull requests must not start CI. Do not add push or pull_request triggers to workflows. Use a workflow's manual "Run workflow" only after the user approves it in their own words.
 - Run Wrangler from deployments/techouse-1.0 so its asset-version build uses the correct working directory. Never apply remote database changes as part of an ordinary code deployment.

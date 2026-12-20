@@ -22,10 +22,12 @@ On the other computer, fetch, switch to the same branch and pull the saved chang
 
 ## Releasing an update
 
-1. Test the update locally and review its changes and visual behavior.
-2. Push the completed update to `main` and `deploy/techouse` under the user's standing approval. Honor any request to hold an individual release. Preserve the production Wrangler configuration on the deploy branch.
-3. Cloudflare Workers Builds deploys `deploy/techouse` to the live Techouse domains. Verify that the build passes for the pushed commit. For a manual release, use authenticated, pinned Wrangler from `deployments/techouse-1.0/` with the production configuration. Keep credentials outside the repository.
-4. Verify the live behavior where access allows and record unresolved production checks in HANDOFF.md.
+1. Run the relevant tests locally (`npm test` in `platform/`) and review the change. Push to `main` only when they pass. Pushes and pull requests do not start CI.
+2. The **Daily release** workflow (`.github/workflows/daily-release.yml`) runs at 23:00 Asia/Manila (15:00 UTC). It skips itself when `main` has not changed, or changed only in documentation, since the last release. Otherwise it builds the release tree (main's files plus the deploy-only files listed in `deployments/techouse-1.0/deploy-overlay.txt`, with fresh asset versions), runs the full test suite on it, and only if every test passes pushes it to `deploy/techouse` with a `Released-From: <main commit>` trailer.
+3. Cloudflare Workers Builds deploys `deploy/techouse` to the live Techouse domains. Never push that branch by hand.
+4. A failed run deploys nothing and opens a GitHub issue assigned to the user listing the failing tests.
+5. Urgent fixes: the workflow's "Run workflow" button (with "force" if main has not changed) is used only after the user approves it in their own words.
+6. Verify the live behavior where access allows and record unresolved production checks in HANDOFF.md.
 
 ## Baseline and database notes
 
