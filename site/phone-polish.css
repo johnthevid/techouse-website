@@ -574,6 +574,8 @@
     padding: 0;
     border: 0;
     font-size: 15px;
+    white-space: nowrap;
+    justify-content: flex-start;
     text-decoration: none;
   }
   #main .skyworth-range-card .skyworth-range-copy .text-link::after {
@@ -663,5 +665,81 @@
     margin-top: 14px;
     font-size: 15px;
     line-height: 1.5;
+  }
+}
+
+/* Phone sweep across every public page, December 2026 (Dex: "check other pages and sections for
+ * similar visual issues"). Found with platform/tests/phone-layout-check.mjs and screenshots at
+ * 320px and 390px.
+ * - Narrow phones (under 375px): sector tabs put the count under the name, and the lesson pager's
+ *   Previous button keeps only its arrow, so neither runs into its neighbour.
+ * - News cards stack like the project cards: photo on top, then the text at a readable size.
+ * - Small print that had shrunk to 9-12px (news summaries, photo credits, product details and
+ *   footnotes, form step names) is at least 12px, and body text at least 13px. */
+@media (max-width: 374px) {
+  #main .portfolio-sectors > button {
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 4px;
+    font-size: 13px;
+  }
+  #main .learning-controls > [data-prev] {
+    width: 48px;
+    padding: 0;
+    font-size: 0;
+  }
+  #main .learning-controls > [data-prev] svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+@media (max-width: 600px) {
+  /* ---- News and updates ---- */
+  #main .post-card {
+    display: flex;
+    flex-direction: column;
+    grid-template-columns: none;
+    min-height: 0;
+  }
+  #main .post-card > img {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+  }
+  #main .post-card-content {
+    padding: 16px;
+  }
+  #main .post-card h3 {
+    font-size: 19px;
+    line-height: 1.25;
+  }
+  #main .post-card p {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  #main .post-meta {
+    font-size: 13px;
+  }
+  #main .visual-note {
+    font-size: 13px;
+  }
+
+  /* ---- Small print ---- */
+  #main .learning-visual > small {
+    font-size: 12px;
+  }
+  #main .model-specifications li {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  #main .catalogue-image-reference,
+  #main .catalogue-footnote p {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  #main .partner-apply-steps li {
+    font-size: 13px;
   }
 }

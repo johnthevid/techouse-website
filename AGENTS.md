@@ -7,6 +7,7 @@
 - Never commit credentials, .data, local databases, private archives or Cloudflare login state. Keep production content separate from source control.
 - Start by checking the current Git branch and working changes. Preserve uncommitted user work. Do not overwrite it to synchronize devices.
 - Before a handoff, update HANDOFF.md with the task, completed work, checks, remaining work and deployment status. Do not record secret values or temporary setup links.
+- Phone layouts: follow "Phone layouts" in site/AGENTS.md. Any change to public pages must pass platform/tests/phone-layout-audit.test.mjs (320px and 390px: no overlapping, cut-off or too-small text, no sideways scroll) and be looked at in phone screenshots before pushing.
 - Run checks appropriate to the change. State clearly if browser tests could not run.
 - Releases are automatic and once a day (see WORKFLOW.md, "Releasing an update"). Before every push, run the relevant tests locally (unit, reliability, edge-case) and push to main only when they pass. Never push to deploy/techouse by hand: the Daily release workflow does it at 23:00 Asia/Manila when every test passes.
 - Pushes and pull requests must not start CI. Do not add push or pull_request triggers to workflows. Use a workflow's manual "Run workflow" only after the user approves it in their own words.
