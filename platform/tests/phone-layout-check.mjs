@@ -2,7 +2,7 @@
  *   PLAYWRIGHT_MODULE=/opt/node-tools/node_modules/playwright/index.js node --test tests/phone-layout-audit.test.mjs
  * Runs inside the page (page.evaluate(phoneLayoutProblems)) and returns what a phone visitor would
  * see as broken: sideways scroll, text drawn over other text, text cut off at the screen edge
- * or by its box, and print too small to read (under 12px, or under 13px for paragraphs, list
+ * or by a box, labels spilling out of their button, and print too small to read (under 12px, or under 13px for paragraphs, list
  * items and values). Fixed and sticky bars are skipped (they sit over content on purpose), and so are
  * swipe rows (overflow-x: auto), where cards past the edge are meant to be scrolled to. */
 export function phoneLayoutProblems() {
@@ -66,11 +66,19 @@ export function phoneLayoutProblems() {
       problems.push({ kind: 'small-text', where: name(el), text: size + 'px: ' + node.textContent.trim().slice(0, 30) });
   }
 
-  // Text cut off: past the screen edge (outside swipe rows) or by a box that hides overflow.
+  // Text cut off: past the screen edge (outside swipe rows), wider than its own box (a button
+  // label spilling out of the button), or past the edge of any box that hides overflow.
   for (const { el, r, text } of lines) {
     if (inSwipeRow(el)) continue;
     if (r.right > width + 1 || r.left < -1) {
       problems.push({ kind: 'off-screen', where: name(el), text });
+      continue;
+    }
+    let own = el;
+    while (own.parentElement && style(own).display === 'inline') own = own.parentElement;
+    const o = own.getBoundingClientRect();
+    if (r.left < o.left - 2 || r.right > o.right + 2) {
+      problems.push({ kind: 'spills-out', where: name(el), text });
       continue;
     }
     for (let e = el; e && e !== document.body; e = e.parentElement) {
@@ -81,12 +89,11 @@ export function phoneLayoutProblems() {
       if (b.width < 2 || b.height < 2) break;
       if (r.right > b.right + 2 || r.left < b.left - 2 || r.bottom > b.bottom + 4 || r.top < b.top - 4) {
         problems.push({ kind: 'cut-off', where: name(el), text });
+        break;
       }
-      break;
     }
   }
 
-  // Text drawn over other text: two lines from different elements sharing more than a sliver.
   // A line's box is the font's full height; display type set tight (line-height under 1) lets
   // neighbouring boxes touch while the letters stay apart, so only the middle of each line counts.
   const core = (r) => ({ left: r.left, right: r.right, width: r.width, top: r.top + r.height * 0.2, bottom: r.bottom - r.height * 0.2, height: r.height * 0.6 });

@@ -743,3 +743,156 @@
     font-size: 13px;
   }
 }
+
+/* Product pages (panels, inverters, batteries) on phones, December 2026 (Dex: "collapse them as a
+ * box"): each product is a compact card. A small photo sits beside the name, range and capacity;
+ * the technical details are a closed box that opens on tap; the two actions share one row. */
+@media (max-width: 600px) {
+  #main .catalogue-refined .catalogue-product {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-areas:
+      'photo name'
+      'photo kicker'
+      'photo capacity'
+      'specs specs'
+      'actions actions';
+    grid-template-rows: auto auto 1fr auto auto;
+    column-gap: 14px;
+    min-height: 0;
+    padding: 14px;
+  }
+  #main .catalogue-refined .catalogue-product > .catalogue-copy {
+    display: contents;
+  }
+  #main .catalogue-refined .catalogue-product-figure {
+    grid-area: photo;
+    align-self: start;
+    margin: 0;
+  }
+  #main .catalogue-refined .catalogue-image {
+    width: 96px;
+    height: 96px;
+    min-height: 0;
+    padding: 6px;
+    border: 1px solid #edf0e7;
+    background: #fff;
+  }
+  #main .catalogue-refined .catalogue-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  #main .catalogue-refined .catalogue-copy h2 {
+    grid-area: name;
+    margin: 0 0 2px;
+    font-size: 18px;
+    line-height: 1.25;
+    overflow-wrap: normal;
+  }
+  #main .catalogue-refined .catalogue-product-kicker {
+    grid-area: kicker;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  #main .catalogue-refined .catalogue-capacity {
+    grid-area: capacity;
+    align-self: start;
+    margin: 4px 0 0;
+    font-size: 17px;
+  }
+  #main .catalogue-refined .model-specifications {
+    grid-area: specs;
+    margin: 14px 0 0;
+    padding: 0;
+    border: 1px solid #dce0d5;
+    background: #fbfaf5;
+  }
+  #main .catalogue-refined .model-specifications > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 0 14px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #17281f;
+    list-style: none;
+    cursor: pointer;
+  }
+  #main .catalogue-refined .model-specifications > summary::-webkit-details-marker {
+    display: none;
+  }
+  #main .catalogue-refined .model-specifications > summary::after {
+    content: '';
+    position: static;
+    inset: auto;
+    width: 8px;
+    height: 8px;
+    margin: -4px 4px 0 12px;
+    border-right: 2px solid #173b30;
+    border-bottom: 2px solid #173b30;
+    transform: rotate(45deg);
+  }
+  #main .catalogue-refined .model-specifications[open] > summary::after {
+    margin-top: 4px;
+    transform: rotate(-135deg);
+  }
+  #main .catalogue-refined .model-specifications[open] > summary {
+    border-bottom: 1px solid #e4e7de;
+  }
+  #main .catalogue-refined .model-specifications > .catalogue-image-reference {
+    margin: 10px 14px 0;
+  }
+  #main .catalogue-refined .model-specifications > ul {
+    margin: 8px 0 12px;
+    padding: 0 14px 0 32px;
+  }
+  #main .catalogue-refined .catalogue-actions {
+    grid-area: actions;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+    margin: 12px 0 0;
+  }
+  #main .catalogue-refined .catalogue-actions > :only-child {
+    grid-column: 1 / -1;
+  }
+  #main .catalogue-refined .catalogue-actions .button,
+  #main .catalogue-refined .catalogue-actions .text-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 48px;
+    margin: 0;
+    padding: 0 10px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  #main .catalogue-refined .catalogue-actions .text-link {
+    border: 1px solid #173b30;
+    text-decoration: none;
+  }
+  #main .catalogue-refined .catalogue-actions .text-link::after {
+    content: none;
+  }
+}
+@media (max-width: 374px) {
+  /* Partnership "The deal": "Independent" was wider than its half of a 320px screen. */
+  #main .partner-termsheet dd > strong {
+    font-size: 22px;
+    overflow-wrap: anywhere;
+  }
+  #main .catalogue-refined .catalogue-actions {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+  }
+  #main .catalogue-refined .catalogue-actions .button,
+  #main .catalogue-refined .catalogue-actions .text-link {
+    gap: 4px;
+    padding: 0 6px;
+    font-size: 14px;
+  }
+}
