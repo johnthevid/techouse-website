@@ -1,6 +1,6 @@
 name: Daily release
 
-# Runs the full test suite once a day at 23:00 Asia/Manila (15:00 UTC) and,
+# Runs the full test suite once a day at 22:00 Asia/Manila (14:00 UTC) and,
 # only if every test passes, publishes main to deploy/techouse. Cloudflare
 # Workers Builds then deploys that branch to production.
 #
@@ -8,7 +8,7 @@ name: Daily release
 # button is for urgent fixes and is used only after Dex approves it in writing.
 on:
   schedule:
-    - cron: '0 15 * * *'
+    - cron: '0 14 * * *'
   workflow_dispatch:
     inputs:
       force:
