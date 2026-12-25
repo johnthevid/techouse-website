@@ -57,6 +57,7 @@ import {
   sensitiveChanged,
   validateContent,
 } from './cms-store.mjs';
+import { publicContent } from './public-content.mjs';
 import {
   ADMIN_ONLY,
   accountsRoute,
@@ -157,9 +158,9 @@ async function route(request, env, context) {
       json,
     });
   if (path === '/api/bootstrap.js' && request.method === 'GET') {
-    const { content } = await getContent(env, true);
+    const { content, otp } = await publicContent(env, context);
     return new Response(
-      `window.TechouseBoot=${JSON.stringify(content).replace(/</g, '\\u003c')};window.TechouseInquiryOtp=${await inquiryEmailRequired(env, query)};window.TechouseOfficeSeparate=${Boolean(env.OFFICE_ORIGIN)};`,
+      `window.TechouseBoot=${JSON.stringify(content).replace(/</g, '\\u003c')};window.TechouseInquiryOtp=${otp};window.TechouseOfficeSeparate=${Boolean(env.OFFICE_ORIGIN)};`,
       { headers: { 'Content-Type': 'application/javascript' } },
     );
   }
@@ -938,7 +939,7 @@ async function route(request, env, context) {
   if (publicPage || (isPageLike(path) && !onOffice)) {
     const shell = await env.ASSETS.fetch(new Request(new URL('/index.html', url)));
     if (!shell.ok) return shell;
-    const { content } = publicPage ? await getContent(env, true) : { content: null };
+    const { content, defaults } = publicPage ? await publicContent(env, context) : { content: null };
     const page = pageHtml(await shell.text(), {
       path: publicPage ? path : '/not-found',
       content,
@@ -955,7 +956,8 @@ async function route(request, env, context) {
     headers.set('Content-Type', 'text/html; charset=utf-8');
     headers.set('Cache-Control', 'no-cache');
     return new Response(request.method === 'HEAD' ? null : html, {
-      status: page.found ? 200 : 404,
+      // Without the saved content a missing story or project may well exist: say "try later".
+      status: page.found ? 200 : defaults ? 503 : 404,
       headers,
     });
   }

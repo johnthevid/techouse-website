@@ -78,7 +78,9 @@ window.TechouseMobileHome = (() => {
     const compact = media.matches;
     const controller = new AbortController();
     const options = { signal: controller.signal };
-    const focusIndex = (element) => {
+    const focusIndex = (target) => {
+      // Focus can also land on the document itself, which has no closest().
+      const element = target instanceof Element ? target : null;
       const panel = element?.closest('.division-banner, .tp-panel');
       const pick = element?.closest('.mh-pick button');
       if (pick) return Number(pick.dataset.index);

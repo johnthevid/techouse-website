@@ -71,8 +71,7 @@ export async function getUserProfile(env, email) {
     return { email: normalized, name, role };
   } catch (error) {
     if (!isMissingTable(error)) throw error;
-    // Before migration 0012 is applied, treat the sole existing admin as system_admin ("Dex").
-    return { email: normalized, name: 'Dex', role: 'system_admin' };
+    return { email: normalized, name: 'Techouse', role: 'staff' };
   }
 }
 
@@ -297,15 +296,12 @@ export async function accountsRoute(request, env, path) {
     const target = await query(env, 'SELECT email FROM users WHERE email=?', targetEmail).first();
     if (!target) fail(404, 'Account not found.');
 
-    await query(env, 'DELETE FROM sessions WHERE email=?', targetEmail).run();
-    await query(env, 'DELETE FROM password_resets WHERE email=?', targetEmail).run();
-    await query(env, 'DELETE FROM invitations WHERE email=?', targetEmail).run();
-    try {
-      await query(env, 'DELETE FROM user_profiles WHERE email=?', targetEmail).run();
-    } catch (error) {
-      if (!isMissingTable(error)) throw error;
-    }
-    await query(env, 'DELETE FROM users WHERE email=?', targetEmail).run();
+    // One batch: the account goes completely or not at all.
+    await env.DB.batch(
+      ['sessions', 'password_resets', 'invitations', 'user_profiles', 'users'].map((table) =>
+        query(env, `DELETE FROM ${table} WHERE email=?`, targetEmail),
+      ),
+    );
     await audit(env, active.email, `account_removed:${targetEmail}`);
     return json({ ok: true });
   }

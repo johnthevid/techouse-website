@@ -58,6 +58,11 @@ test('quote requests require single-use email verification and get a receipt', a
     site: { lat: 14.072, lng: 120.633, roof: [[14.072, 120.633]] },
   }, { headers: { "cf-connecting-ip": "192.0.2.10" } });
   assert.equal(rejectedPin.status, 400);
+  // A failed save must not use up the verification.
+  t.mock.method(console, 'error', () => {});
+  f.db.exec("CREATE TRIGGER stop BEFORE INSERT ON inquiries BEGIN SELECT RAISE(ABORT,'stop'); END");
+  assert.equal((await f.request('/api/inquiries', 'POST', { ...quote, emailProof })).status, 500);
+  f.db.exec('DROP TRIGGER stop');
   const saved = await f.request('/api/inquiries', 'POST', { ...quote, emailProof });
   assert.equal(saved.status, 201);
   assert.equal(saved.value.ticketEmailed, true);
@@ -102,6 +107,15 @@ test('quote requests require single-use email verification and get a receipt', a
     f.db.prepare('SELECT status FROM inquiries WHERE id=?').get(spam.value.id).status,
     'spam',
   );
+
+  // Two different requests at the same moment cannot share one verification.
+  const shared = await verify('race@example.test');
+  const race = await Promise.all(
+    ['First request with details.', 'Second request with details.'].map((requirements) =>
+      f.request('/api/inquiries', 'POST', { ...quote, email: 'race@example.test', requirements, emailProof: shared }),
+    ),
+  );
+  assert.deepEqual(race.map((result) => result.status).sort(), [201, 403]);
 });
 
 test('an authenticated admin can turn inquiry verification on and off', async (t) => {

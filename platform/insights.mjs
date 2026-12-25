@@ -1,5 +1,5 @@
 import { calendarRange } from './calendar-view.mjs';
-import { consumeInquiryProof, divisionNames, emailInquiryTicket, inquiryCodesUsedUp, inquiryEmailRequired } from './inquiry-email.mjs';
+import { divisionNames, emailInquiryTicket, inquiryProof, inquiryCodesUsedUp, inquiryEmailRequired } from './inquiry-email.mjs';
 import { alertTeam } from './mail.mjs';
 import { network } from './auth.mjs';
 import { ADMIN_ONLY, requireSystemAdmin } from './accounts.mjs';
@@ -403,6 +403,25 @@ export async function insightsRoute(request, env, path, tools) {
         ? Math.round(input.solarSavings)
         : null;
     const now = Date.now();
+    // The browser sends the same key when it repeats a request, and keeps it as the token that lets
+    // it alone add a site-visit preference later. Repeats get the reference that was saved first.
+    const token = /^[a-f0-9]{32}$/.test(input.key || '')
+      ? input.key
+      : crypto.randomUUID().replaceAll('-', '');
+    const tokenHash = await hash(token);
+    const repeated = async () => {
+      const row = await query(
+        env,
+        'SELECT id, created FROM inquiries WHERE created>? AND token=?',
+        now - 86400000,
+        tokenHash,
+      ).first();
+      return row && json({ id: row.id, token, createdAt: new Date(row.created).toISOString() });
+    };
+    if (input.key) {
+      const saved = await repeated();
+      if (saved) return saved;
+    }
     const id = `TH-${dayKey(now).slice(2).replaceAll('-', '')}-${(await hash(crypto.randomUUID()))
       .slice(0, 6)
       .toUpperCase()}`;
@@ -411,13 +430,14 @@ export async function insightsRoute(request, env, path, tools) {
       return json(
         {
           id,
-          token: crypto.randomUUID().replaceAll('-', ''),
+          token,
           createdAt: new Date(now).toISOString(),
         },
         201,
       );
     const verifyEmail = topic === 'project' && (await inquiryEmailRequired(env, query));
-    const verified = verifyEmail && (await consumeInquiryProof(env, query, record.email, input.emailProof));
+    const proof = verifyEmail && (await inquiryProof(env, query, record.email, input.emailProof));
+    const verified = Boolean(proof);
     if (verifyEmail && !verified && !(await inquiryCodesUsedUp(request, env)))
       fail(403, 'Verify your email before sending this inquiry.');
     await limited(rate(env, 'inquiry-ip:' + address, 6, 3600), fail);
@@ -437,13 +457,16 @@ export async function insightsRoute(request, env, path, tools) {
       .filter(Boolean)
       .join(' ');
     const source = attribution(input.attribution, ownHost);
-    // The visitor's browser keeps this token so it alone can add a site-visit preference later.
-    const token = crypto.randomUUID().replaceAll('-', '');
+    // With a verified email, "created" is empty unless the proof is still unused, which refuses the
+    // whole batch: one verification saves one inquiry.
+    const created = proof
+      ? '(SELECT ? WHERE EXISTS (SELECT 1 FROM inquiry_email_codes WHERE email_key=? AND proof=? AND expires>?))'
+      : '?';
     const saveInquiry = query(
       env,
-      "INSERT INTO inquiries(id,created,updated,status,topic,division,name,email,phone,company,location,capacity,requirements,solar_sector,solar_savings,channel,referrer,campaign,landing,visitor,token,note) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      `INSERT INTO inquiries(id,created,updated,status,topic,division,name,email,phone,company,location,capacity,requirements,solar_sector,solar_savings,channel,referrer,campaign,landing,visitor,token,note) VALUES(?,${created},?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       id,
-      now,
+      ...(proof ? [now, ...proof] : [now]),
       now,
       status,
       topic,
@@ -462,7 +485,7 @@ export async function insightsRoute(request, env, path, tools) {
       source.campaign,
       source.landing,
       await visitorOf(request, env, hash, now),
-      await hash(token),
+      tokenHash,
       note,
     );
     const statements = [saveInquiry];
@@ -491,7 +514,20 @@ export async function insightsRoute(request, env, path, tools) {
         ),
       );
     }
-    await env.DB.batch(statements);
+    if (proof)
+      statements.push(
+        query(env, 'DELETE FROM inquiry_email_codes WHERE email_key=? AND proof=?', ...proof.slice(0, 2)),
+      );
+    try {
+      await env.DB.batch(statements);
+    } catch (error) {
+      // The same request may have been saved a moment ago, by a second press or a retry.
+      const saved = input.key && (await repeated());
+      if (saved) return saved;
+      if (proof && !(await inquiryProof(env, query, record.email, input.emailProof)))
+        fail(403, 'Verify your email before sending this inquiry.');
+      throw error;
+    }
     if (!spamReason)
       await later(
         alertTeam(env, query, rate, {
@@ -641,17 +677,13 @@ export async function insightsRoute(request, env, path, tools) {
        UNION ALL SELECT * FROM (SELECT * FROM inquiries WHERE status='spam' ORDER BY created DESC LIMIT 300)
        ORDER BY created DESC`,
     ).all();
-    // Property pins join by inquiry; an older database without the table simply has none.
+    // Property pins and answers join by inquiry. A read error is reported, not shown as "none".
     const sites = new Map();
-    try {
-      const { results: rows } = await query(env, 'SELECT * FROM inquiry_sites').all();
-      for (const row of rows) sites.set(row.inquiry_id, siteRecord(row));
-    } catch {}
+    const { results: siteRows } = await query(env, 'SELECT * FROM inquiry_sites').all();
+    for (const row of siteRows) sites.set(row.inquiry_id, siteRecord(row));
     const details = new Map();
-    try {
-      const { results: rows } = await query(env, 'SELECT * FROM inquiry_details').all();
-      for (const row of rows) details.set(row.inquiry_id, detailsOf(row));
-    } catch {}
+    const { results: detailRows } = await query(env, 'SELECT * FROM inquiry_details').all();
+    for (const row of detailRows) details.set(row.inquiry_id, detailsOf(row));
     return json({
       inquiries: results.map((row) => ({
         ...inquiryRecord(row),
@@ -712,15 +744,13 @@ export async function insightsRoute(request, env, path, tools) {
       );
     const input = await body(request);
     const id = clean(input.id, 40);
-    const result = await query(env, 'DELETE FROM inquiries WHERE id=?', id).run();
-    if (!result.meta.changes) fail(404, 'This inquiry no longer exists. Reload the list.');
-    // Remove the pin and answers too, so no customer data is left behind without its inquiry.
-    for (const table of ['inquiry_sites', 'inquiry_details'])
-      await query(env, `DELETE FROM ${table} WHERE inquiry_id=?`, id)
-        .run()
-        .catch((error) => {
-          if (!/no such table/i.test(String(error?.message))) throw error;
-        });
+    // One batch with the pin and answers, so no customer data is left behind without its inquiry.
+    const [removed] = await env.DB.batch([
+      query(env, 'DELETE FROM inquiries WHERE id=?', id),
+      query(env, 'DELETE FROM inquiry_sites WHERE inquiry_id=?', id),
+      query(env, 'DELETE FROM inquiry_details WHERE inquiry_id=?', id),
+    ]);
+    if (!removed.meta.changes) fail(404, 'This inquiry no longer exists. Reload the list.');
     await audit(env, s.email, 'inquiry_deleted:' + id);
     return json({ ok: true });
   }
@@ -735,7 +765,7 @@ export async function insightsRoute(request, env, path, tools) {
   if (path === '/api/admin/analytics/reset' && method === 'POST') {
     const s = await session(request, env, 'admin');
     csrf(request, s);
-    const profile = tools.getUserProfile ? await tools.getUserProfile(env, s.email) : { role: 'system_admin' };
+    const profile = await tools.getUserProfile(env, s.email);
     if (profile.role !== 'system_admin')
       fail(403, 'Only a system administrator can reset visitor analytics.');
     await rate(env, 'analytics-reset:' + s.email, 5, 900);
@@ -748,8 +778,10 @@ export async function insightsRoute(request, env, path, tools) {
       !(await tools.verifyPassword(password, user.password))
     )
       fail(403, 'Current password is incorrect.');
-    const views = await query(env, 'DELETE FROM page_views').run();
-    const events = await query(env, 'DELETE FROM site_events').run();
+    const [views, events] = await env.DB.batch([
+      query(env, 'DELETE FROM page_views'),
+      query(env, 'DELETE FROM site_events'),
+    ]);
     await audit(env, s.email, 'analytics_reset');
     return json({
       ok: true,
