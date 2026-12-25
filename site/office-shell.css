@@ -266,7 +266,7 @@ body[data-office-scene='lake'] .office-view-photo {
 .office-view-inner {
   position: absolute;
   right: 0;
-  bottom: 32px;
+  bottom: 50px;
   left: 0;
   z-index: 2;
   display: grid;
@@ -278,7 +278,7 @@ body[data-office-scene='lake'] .office-view-photo {
   margin: 0 auto;
 }
 .office-view[data-home] .office-view-inner {
-  bottom: 48px;
+  bottom: 55px;
 }
 .office-view-inner .office-back {
   grid-column: 1 / -1;
