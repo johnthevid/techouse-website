@@ -143,11 +143,11 @@ test('saved products keep their details and order; only six old images are repla
       expected.map((p) => p.title),
     );
     assert.deepEqual(
-      all(/<strong class="catalogue-capacity">(.*?)<\/strong>/g),
+      all(/<strong class="catalogue-capacity"[^>]*>(.*?)<\/strong>/g),
       expected.map((p) => p.capacity),
     );
     assert.deepEqual(
-      all(/<div class="catalogue-image"><img src="(.*?)"/g),
+      all(/<div class="catalogue-image"[^>]*>(?:(?!<\/div>).)*?<img src="(.*?)"/g),
       expected.map((p) => p.image),
     );
   }
