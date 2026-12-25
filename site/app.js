@@ -999,7 +999,7 @@ function adminInquiries() {
   return `<section class="container admin-shell office-wide">${adminTop('Inquiries', 'Requests from the website, newest first.')}${adminTabs('inquiries')}<div id="office-inquiries" class="oh-inbox"></div></section>`;
 }
 function adminProducts() {
-  return `<section class="container admin-shell office-wide">${adminTop('Solar products', 'The Skyworth panels, inverters and batteries on the solar equipment pages. Edit details, swap images and datasheets, set the order, or keep a product as a draft.')}${adminTabs('products')}<div id="office-products" class="ix"></div></section>`;
+  return window.TechouseProducts.page(adminTop, adminTabs);
 }
 function adminTraffic() {
   return `<section class="container admin-shell">${adminTop('Reports', 'Who visits, and what brings in inquiries.')}${adminTabs('traffic')}${window.TechouseInsights.rangeControls()}<div id="office-traffic" class="ix"></div></section>`;
@@ -1250,7 +1250,7 @@ function render() {
       adminTabs,
     );
   } else if (path === '/office/projects') {
-    title = 'Project stories · Back office';
+    title = 'Projects · Back office';
     html = window.TechouseContent.projectsPage(adminTop, adminTabs);
   } else if (path === '/office/new') {
     title = 'Create a post · Back office';
@@ -1791,6 +1791,7 @@ window.addEventListener('storage', (event) => {
     !$('#inquiry-form') &&
     !$('#website-customizer') &&
     !$('#project-editor') &&
+    !$('[data-product-form]') &&
     !$('.visit-card') &&
     !$('#repeat-inquiry-dialog[open]')
   )

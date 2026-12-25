@@ -383,23 +383,92 @@ window.TechouseContent = (() => {
       field.querySelector('input[type="checkbox"]').checked = true;
     });
   }
+  // The address says which view is open: the list, ?new=1 or ?id=<project>. Back returns to the list.
+  function projectRoute() {
+    const params = new URLSearchParams(location.hash.split('?')[1] || '');
+    const project = data.projects.find((p) => p.id === params.get('id')) || null;
+    return { project, open: !!project || params.has('new') };
+  }
+  const projectState = (project) =>
+    !project
+      ? 'New project. Not saved yet.'
+      : (project.status === 'draft' ? 'Draft.' : 'On the website.') + ' All changes saved.';
   function projectsPage(top, tabs) {
-    return `<section class="container admin-shell">${top('Project stories', 'Add previous work for any division, upload photos, and choose whether it is published. Keep examples labeled until replaced with approved company projects.')}${tabs('projects')}<div class="customizer-grid"><form class="form-card" id="project-editor"><h2 id="project-editor-title">Add a project</h2><input type="hidden" name="projectId"><label class="content-field">Division<select name="division" data-project-division>${Object.entries(
-      window.TechousePortfolio.divisions,
-    )
-      .map(([id, kind]) => `<option value="${id}">${kind.name}</option>`)
-      .join('')}</select><small>Shown on this division’s page.</small></label>${[
-      ['title', 'Project title'],
-      ['location', 'Location'],
-      ['capacity', 'System capacity'],
-    ]
-      .map(
-        ([name, label]) =>
-          `<label class="content-field">${label}<input name="${name}" required maxlength="160"></label>`,
+    const { project, open } = projectRoute();
+    const shell = window.TechouseOfficeShell;
+    const icon = window.TechouseIcons.icon;
+    const list = `<div class="project-manager-browser"${open ? ' hidden' : ''}></div>`;
+    const field = (name, label, control, extra = '') =>
+      `<label class="of-field"${extra}>${label}${control}</label>`;
+    const photos = `<div><h2 class="of-title">Photos</h2><p class="of-muted" data-photo-hint></p></div><div class="oc-photos"><input class="visually-hidden" id="project-upload" type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" aria-label="Add project photos" data-project-upload><div class="oc-photo-grid" data-project-photos></div></div>`;
+    const basics = `${field('title', 'Project title', '<input name="title" required maxlength="160">')}<div class="of-fields-2">${field(
+      'division',
+      'Division',
+      `<select name="division" data-project-division>${Object.entries(
+        window.TechousePortfolio.divisions,
       )
-      .join(
-        '',
-      )}<label class="content-field">Project description<textarea name="description" required maxlength="2500"></textarea></label><h3 class="project-editor-section-heading" data-solar-only>Investment & property</h3><p class="project-editor-section-note" data-solar-only>Optional details shown in the project portfolio. Leave unknown values blank. The monthly savings you enter here is the figure shown on the public project page.</p>${projectDetailFields.map(([name, label, hint]) => `<label class="content-field" data-solar-only>${label}<input name="${name}" maxlength="500" placeholder="${escape(hint)}"></label>`).join('')}<h3 class="project-editor-section-heading">Project story</h3>${projectStoryFields.map(([name, label, hint]) => `<label class="content-field">${label}<textarea name="${name}" maxlength="2500" placeholder="${escape(hint)}"></textarea></label>`).join('')}<h3 class="project-editor-section-heading">Photos & publication</h3><label class="content-field">Project photos<input type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" data-project-upload><small>Add up to 3 images. Manage or remove each photo below.</small></label><img class="upload-preview" id="project-image-preview" src="assets/solar.jpg" alt="Project image preview"><label class="content-field">Category<select name="sector"></select></label><label class="content-field">Status<select name="status"><option value="published">Published</option><option value="draft">Draft</option></select></label><label><input type="checkbox" name="sample" checked> Illustrative sample, not completed company work</label><p id="project-status" role="status"></p><button class="button" type="submit">Save project</button> <button type="button" class="button outline" data-new-project>New project</button></form><div>${data.projects.map((p) => `<article class="form-card project-admin-card"><span class="pill">${p.sample ? 'SAMPLE · ' : ''}${escape(p.status)}</span><h3>${escape(p.title)}</h3><p>${escape(p.location)} · ${escape(p.capacity)}</p><button type="button" class="text-link" data-edit-project="${escape(p.id)}">Edit</button> <button type="button" class="text-link" data-delete-project="${escape(p.id)}">Remove</button></article>`).join('')}</div></div></section>`;
+        .map(([id, kind]) => `<option value="${id}">${kind.name}</option>`)
+        .join('')}</select>`,
+    )}${field('sector', 'Category', '<select name="sector"></select>')}${field('location', 'Location', '<input name="location" required maxlength="160">')}${field('capacity', 'System capacity', '<input name="capacity" required maxlength="160">')}</div>${field('description', 'Project description', '<textarea name="description" required maxlength="2500" rows="5"></textarea>')}`;
+    const extras = `<div><h2 class="of-title">Extras</h2><p class="of-muted">All optional. Leave out what you don’t know.</p></div><div class="of-fields-2" data-solar-only>${projectDetailFields
+      .map(([name, label, hint]) =>
+        field(name, label, `<input name="${name}" maxlength="500" placeholder="${escape(hint)}">`),
+      )
+      .join('')}</div><p class="of-muted" data-solar-only>Visitors see the monthly savings exactly as you type them.</p>${projectStoryFields
+      .map(([name, label, hint]) =>
+        field(
+          name,
+          label,
+          `<textarea name="${name}" maxlength="2500" rows="4" placeholder="${escape(hint)}"></textarea>`,
+        ),
+      )
+      .join('')}<label class="oc-check"><input type="checkbox" name="sample" checked><span>This is a sample, not completed company work</span></label>`;
+    const editor = `<div class="of-split" data-project-view${open ? '' : ' hidden'}><form class="of-card oc-form" id="project-editor" data-step-holder><input type="hidden" name="projectId"><input type="hidden" name="status" value="draft">${shell.stepTabs(
+      [
+        ['photos', 'Photos'],
+        ['basics', 'Basics'],
+        ['extras', 'Extras'],
+      ],
+      'project-step',
+    )}<p class="oc-status" id="project-status" role="status"></p>${shell.stepPanel('project-step', 'photos', photos, { first: true, next: ['basics', 'basics'] })}${shell.stepPanel('project-step', 'basics', basics, { next: ['extras', 'extras'] })}${shell.stepPanel('project-step', 'extras', extras)}</form><aside class="of-stack"><div class="of-preview"><p>As visitors see it</p><div class="of-card oc-visitor"><div class="oc-visitor-photo"><img id="project-image-preview" alt="" hidden><span data-no-photo>No photo yet</span></div><div><strong data-preview-title></strong><span data-preview-line></span></div></div></div>${
+      project
+        ? `<div class="oc-quiet">${project.status === 'draft' ? '' : `<button type="button" class="of-link" data-unpublish-project>${icon('visibility_off')}Take off the website</button>`}<div data-remove-zone><button type="button" class="of-link of-danger" data-delete-project="${escape(project.id)}">${icon('delete')}Remove project</button></div></div>`
+        : ''
+    }</aside></div>`;
+    const head = open
+      ? top(
+          project ? escape(project.title) : 'New project',
+          projectState(project),
+          '<button type="button" class="button outline" data-save-project-draft form="project-editor">Save draft</button><button type="submit" class="button" data-publish-project form="project-editor">Publish</button>',
+          { back: ['Projects', '/office/projects'], form: true },
+        )
+      : top('Projects', 'Finished work shown on the website.');
+    return `<section class="container admin-shell">${head}${open ? '' : tabs('projects')}${list}${editor}</section>`;
+  }
+  // Fills the editor with the project in the address, or readies it for a new one.
+  function loadProject(form) {
+    const { project } = projectRoute();
+    form.reset();
+    form.dataset.unsaved = 'false';
+    delete form.dataset.image;
+    delete form.dataset.gallery;
+    form.elements.projectId.value = project?.id || '';
+    form.elements.status.value = project?.status || 'draft';
+    if (project) {
+      for (const name of [
+        'title',
+        'location',
+        'capacity',
+        'description',
+        ...projectDetailFields.map(([name]) => name),
+        ...projectStoryFields.map(([name]) => name),
+      ])
+        form.elements[name].value = project[name] || '';
+      form.elements.division.value = window.TechousePortfolio.divisionOf(project);
+      form.elements.sample.checked = project.sample;
+      form.dataset.image = project.image;
+    }
+    syncProjectDivision(form, project?.sector);
   }
   // Division picks the category list and the label of the key fact (capacity, scope, modules...).
   function syncProjectDivision(form, sector) {
@@ -535,7 +604,10 @@ window.TechouseContent = (() => {
     }
     if (!input.matches('[data-banner-upload],[data-project-upload],[data-post-upload]')) return;
     const form = input.closest('form'),
-      buttons = [...form.querySelectorAll('button[type="submit"],[data-save-project-draft]')];
+      // form.elements also holds the header buttons tied to this form.
+      buttons = [...form.elements].filter((el) =>
+        el.matches('button[type="submit"],[data-save-project-draft]'),
+      );
     const editorRevision = form.dataset.revision;
     buttons.forEach((b) => (b.disabled = true));
     try {
@@ -647,8 +719,10 @@ window.TechouseContent = (() => {
     }
     if (form.getAttribute('id') === 'project-editor') {
       event.preventDefault();
-      if (!form.reportValidity()) return;
+      if (form.dataset.saving === 'true' || !form.reportValidity()) return;
       const values = Object.fromEntries(new FormData(form));
+      // Publish shows the project on the website; Save draft and Take off the website hide it.
+      values.status = event.submitter?.hasAttribute('data-publish-project') ? 'published' : 'draft';
       const previous = data.projects.find((p) => p.id === values.projectId);
       const gallery = window.TechouseOfficeUI.projectPhotos(form);
       if (gallery.length > 3) {
@@ -658,7 +732,8 @@ window.TechouseContent = (() => {
       }
       if (values.status === 'published' && !gallery.length) {
         document.querySelector('#project-status').textContent =
-          'Add at least one image before publishing, or save this project as a draft.';
+          'Add at least one photo before publishing, or save this project as a draft.';
+        window.TechouseOfficeShell.openStep(form, 'photos', true);
         return;
       }
       const project = {
@@ -687,13 +762,27 @@ window.TechouseContent = (() => {
       ) {
         document.querySelector('#project-status').textContent =
           'Please complete the title, location, key fact and project description.';
+        window.TechouseOfficeShell.openStep(form, 'basics', true);
         return;
       }
       const next = structuredClone(data);
       next.projects = previous
         ? next.projects.map((p) => (p.id === project.id ? project : p))
         : [project, ...next.projects];
-      if (await persist(next)) render();
+      // Hold the form still while saving, so nothing typed meanwhile is lost.
+      form.dataset.saving = 'true';
+      form.inert = true;
+      window.TechouseOfficeShell.note('Saving…');
+      if (await persist(next)) {
+        form.dataset.unsaved = 'false';
+        TechouseRouter.replace('/office/projects?id=' + encodeURIComponent(project.id));
+        window.TechouseOfficeUI.keepProjectStep(form);
+        render();
+      } else {
+        form.dataset.saving = 'false';
+        form.inert = false;
+        window.TechouseOfficeShell.note('Not saved. Please try again.');
+      }
     }
   });
   document.addEventListener('click', async (event) => {
@@ -701,62 +790,39 @@ window.TechouseContent = (() => {
       '[data-edit-project],[data-delete-project],[data-confirm-delete-project],[data-keep-project],[data-new-project]',
     );
     if (!button) return;
-    const form = document.querySelector('#project-editor');
-    // Removing asks in the row first, the same way inquiries and products do.
+    // Removing asks in place first, the same way inquiries and products do.
     if (button.hasAttribute('data-delete-project')) {
       const id = button.dataset.deleteProject;
       const title = data.projects.find((p) => p.id === id)?.title || 'this project';
-      const actions = button.closest('.managed-project-actions');
-      actions.classList.add('ix-danger-confirm');
-      actions.innerHTML = `<span>Remove “${escape(title)}” from the website? This cannot be undone.</span><button type="button" class="button small ix-danger" data-confirm-delete-project="${escape(id)}">Remove project</button><button type="button" class="button outline small" data-keep-project>Keep project</button>`;
-      actions.querySelector('[data-keep-project]').focus();
+      const zone = button.closest('[data-remove-zone]');
+      zone.innerHTML = `<div class="oc-confirm"><p>Remove “${escape(title)}” from the website? This cannot be undone.</p><button type="button" class="button outline" data-confirm-delete-project="${escape(id)}">Remove project</button><button type="button" class="button outline" data-keep-project="${escape(id)}">Keep project</button></div>`;
+      zone.querySelector('[data-keep-project]').focus();
       return;
     }
     if (button.hasAttribute('data-keep-project')) {
-      render();
+      const zone = button.closest('[data-remove-zone]');
+      zone.innerHTML = `<button type="button" class="of-link of-danger" data-delete-project="${escape(button.dataset.keepProject)}">${window.TechouseIcons.icon('delete')}Remove project</button>`;
+      zone.firstChild.focus();
       return;
     }
     if (button.hasAttribute('data-confirm-delete-project')) {
       const next = structuredClone(data);
       next.projects = next.projects.filter((p) => p.id !== button.dataset.confirmDeleteProject);
-      if (await persist(next)) render();
+      button.disabled = true;
+      if (await persist(next)) {
+        document.querySelector('#project-editor').dataset.unsaved = 'false';
+        TechouseRouter.replace('/office/projects');
+        render();
+        window.TechouseOfficeShell.note('Project removed.');
+      } else button.disabled = false;
       return;
     }
-    if (form.dataset.unsaved === 'true' && !confirm('Discard your unsaved project changes?')) {
-      event.stopImmediatePropagation();
-      return;
-    }
-    form.dataset.unsaved = 'false';
-    form.reset();
-    document.querySelector('#project-editor-title').textContent = button.hasAttribute(
-      'data-edit-project',
-    )
-      ? 'Edit project'
-      : 'Add a project';
-    delete form.dataset.image;
-    delete form.dataset.gallery;
-    document.querySelector('#project-image-preview').src = 'assets/solar.jpg';
-    syncProjectDivision(form);
-    if (button.hasAttribute('data-edit-project')) {
-      const project = data.projects.find((p) => p.id === button.dataset.editProject);
-      for (const name of [
-        'title',
-        'location',
-        'capacity',
-        'description',
-        'status',
-        ...projectDetailFields.map(([name]) => name),
-        ...projectStoryFields.map(([name]) => name),
-      ])
-        form.elements[name].value = project[name] || '';
-      form.elements.projectId.value = project.id;
-      form.elements.division.value = window.TechousePortfolio.divisionOf(project);
-      syncProjectDivision(form, project.sector);
-      form.elements.sample.checked = project.sample;
-      form.dataset.image = project.image;
-      document.querySelector('#project-image-preview').src = imageURL(project.image);
-    }
-    form.scrollIntoView({ behavior: 'instant', block: 'start' });
+    // Opening a project is a new address, so the unsaved check and the browser's Back both work.
+    TechouseRouter.go(
+      button.hasAttribute('data-edit-project')
+        ? '/office/projects?id=' + encodeURIComponent(button.dataset.editProject)
+        : '/office/projects?new=1',
+    );
   });
   const previewFrame =
     new URLSearchParams(location.search).has('office-preview') && window.parent !== window;
@@ -867,6 +933,7 @@ window.TechouseContent = (() => {
     apply,
     page,
     projectsPage,
+    loadProject,
     snapshot: () => structuredClone(data),
     commission,
     commissionText,
@@ -901,7 +968,10 @@ window.TechouseContent = (() => {
 // Protect an unfinished project when selecting another record or refreshing.
 document.addEventListener('input', (event) => {
   const editor = event.target.closest('#project-editor');
-  if (editor) editor.dataset.unsaved = 'true';
+  if (editor) {
+    editor.dataset.unsaved = 'true';
+    window.TechouseOfficeShell?.note('Not saved yet.');
+  }
 });
 window.addEventListener('beforeunload', (event) => {
   if (document.querySelector('#project-editor')?.dataset.unsaved === 'true') {

@@ -11,18 +11,24 @@ window.TechouseProducts = (() => {
   const catalogue = () => window.TechouseCatalogue;
   const categories = () => Object.entries(catalogue().labels);
   const fileName = (path) => decodeURIComponent(String(path).split('/').pop());
+  const STEPS = [
+    ['photo', 'Photo'],
+    ['basics', 'Basics'],
+    ['specs', 'Specs'],
+    ['extras', 'Extras'],
+  ];
   let list = [],
-    selected = null,
     draft = null,
     dirty = false,
     filter = 'all',
+    query = '',
+    ordering = false,
     confirming = false,
     saving = false,
     message = '',
-    panel = 'edit',
-    // Add product and Edit product keep separate drafts, so switching tabs never loses work.
-    formPanel = 'edit',
-    stash = { add: null, edit: null },
+    step = 'photo',
+    // 'form' shows the list or the editor; 'page' shows the real category page.
+    panel = 'form',
     previewCategory = 'panels',
     previewSize = 'desktop',
     frame = null,
@@ -47,9 +53,7 @@ window.TechouseProducts = (() => {
     pdf: '',
     isNew: true,
   });
-  function select(id) {
-    const product = list.find((p) => p.id === id);
-    selected = product ? id : null;
+  function select(product) {
     draft = product ? structuredClone(product) : null;
     if (draft) previewCategory = draft.category;
     if (draft && !draft.specs?.length) draft.specs = [''];
@@ -57,32 +61,40 @@ window.TechouseProducts = (() => {
     confirming = false;
     message = '';
   }
-  const anyDirty = () => dirty || !!stash.add?.dirty || !!stash.edit?.dirty;
-  // Switch the right-hand panel: 'add', 'edit' or 'page'. Page preview shows the last form's draft.
-  function setPanel(next, category) {
-    if ((next === 'add' || next === 'edit') && next !== formPanel) {
-      stash[formPanel] = { draft, dirty, message, confirming };
-      const kept = stash[next];
-      stash[next] = null;
-      if (kept) ({ draft, dirty, message, confirming } = kept);
-      else {
-        const product = next === 'edit' ? list.find((p) => p.id === selected) : null;
-        draft =
-          next === 'add'
-            ? blank(category || (filter === 'all' ? previewCategory : filter))
-            : product
-              ? structuredClone(product)
-              : null;
-        dirty = false;
-        message = '';
-        confirming = false;
-      }
-      formPanel = next;
-    }
-    if (next === 'add' && category && !dirty) draft = blank(category);
-    if (next === 'add' && !draft) draft = blank(category || previewCategory);
-    panel = next;
-    if (draft) previewCategory = draft.category;
+  // The address says what is open: the list, ?new=<category> or ?id=<product>.
+  function readRoute() {
+    const params = new URLSearchParams(location.hash.split('?')[1] || '');
+    const product = list.find((p) => p.id === params.get('id'));
+    const wanted = params.get('new');
+    select(
+      product ||
+        (wanted !== null
+          ? blank(Object.hasOwn(catalogue().labels, wanted) ? wanted : 'panels')
+          : null),
+    );
+  }
+  const stored = () => (draft ? list.find((p) => p.id === draft.id) : null);
+  const stateLine = () => {
+    const item = stored();
+    if (!item) return dirty ? 'New product. Not saved yet.' : 'New product.';
+    return (
+      (item.status === 'draft' ? 'Draft. ' : 'On the website. ') +
+      (dirty ? 'Not saved yet.' : 'All changes saved.')
+    );
+  };
+  /** The page before mount() fills it. */
+  function page(top, tabs) {
+    reload();
+    readRoute();
+    const head = draft
+      ? top(
+          esc(stored()?.title || 'New product'),
+          stateLine(),
+          '<button type="button" class="button outline" data-save-product-draft form="product-form">Save draft</button><button type="submit" class="button" data-publish-product form="product-form">Publish</button>',
+          { back: ['Products', '/office/products'], form: true },
+        )
+      : top('Products', 'Solar equipment shown on the website.');
+    return `<section class="container admin-shell">${head}${draft ? '' : tabs('products')}<div id="office-products"></div></section>`;
   }
   // Resize an upload in the browser. WebP keeps the transparent backgrounds of product cut-outs.
   async function resize(file) {
@@ -112,36 +124,52 @@ window.TechouseProducts = (() => {
 
   // ---------- Rendering ----------
   function row(p, index, group) {
-    const first = index === 0,
-      last = index === group.length - 1;
-    return `<li class="px-row${p.id === selected ? ' is-selected' : ''}"><button type="button" class="px-pick" data-pick-product="${esc(p.id)}" aria-pressed="${p.id === selected}"><span class="px-thumb">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : icon('solar_power')}</span><span class="px-row-text"><strong>${esc(p.title || 'Untitled product')}</strong><span>${esc([p.capacity, p.subtitle].filter(Boolean).join(' · ') || 'No details yet')}</span></span><span class="ix-status" data-status="${p.status === 'draft' ? 'closed' : 'won'}">${p.status === 'draft' ? 'Draft' : 'Published'}</span></button><span class="px-move"><button type="button" data-move-product="${esc(p.id)}" data-direction="-1" ${first ? 'disabled' : ''} aria-label="Move ${esc(p.title)} up">${icon('arrow_upward')}</button><button type="button" data-move-product="${esc(p.id)}" data-direction="1" ${last ? 'disabled' : ''} aria-label="Move ${esc(p.title)} down">${icon('arrow_downward')}</button></span></li>`;
+    const title = esc(p.title || 'Untitled product');
+    const text = `<span class="oc-thumb">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : icon(p.category === 'panels' ? 'solar_power' : 'electric_bolt')}</span><span class="of-row-text"><strong>${title}</strong><span>${esc([p.capacity, p.subtitle].filter(Boolean).join(' · ') || 'No details yet')}</span></span>`;
+    if (!ordering)
+      return `<li><button type="button" class="of-row oc-row" data-pick-product="${esc(p.id)}">${text}<span class="of-row-side">${p.status === 'draft' ? 'Draft' : 'Published'}</span></button></li>`;
+    const move = (way, name, off) =>
+      `<button type="button" data-move-product="${esc(p.id)}" data-direction="${way}"${off ? ' disabled' : ''} aria-label="Move ${title} ${name}">${icon('arrow_' + name + 'ward')}</button>`;
+    return `<li class="of-row oc-row oc-ordering">${text}<span class="oc-move">${move(-1, 'up', index === 0)}${move(1, 'down', index === group.length - 1)}</span></li>`;
   }
-  function listView() {
+  const matches = (p) =>
+    `${p.title} ${p.subtitle} ${p.capacity}`.toLowerCase().includes(query.trim().toLowerCase());
+  function groupsView() {
     const groups = categories()
       .filter(([id]) => filter === 'all' || filter === id)
       .map(([id, label]) => {
         const group = list.filter((p) => p.category === id);
-        return `<section class="px-group"><h2>${esc(label)} <span>${group.filter((p) => p.status !== 'draft').length} published${group.some((p) => p.status === 'draft') ? ` · ${group.filter((p) => p.status === 'draft').length} draft` : ''}</span></h2>${
+        const found = group.filter(matches);
+        if (query.trim() && !found.length) return '';
+        const shown = group.filter((p) => p.status !== 'draft').length;
+        const drafts = group.length - shown;
+        return `<section class="of-card oc-group"><div class="oc-group-head"><h2 class="of-title">${esc(label)}</h2><span>${shown} shown${drafts ? ` · ${drafts} draft${drafts > 1 ? 's' : ''}` : ''}</span></div>${
           group.length
-            ? `<ol class="px-list">${group.map((p, i) => row(p, i, group)).join('')}</ol>`
-            : `<p class="ix-empty">No ${esc(label.toLowerCase())} yet. The website asks visitors to contact the team instead.</p>`
-        }<button type="button" class="text-link px-add-in" data-new-product="${id}">${icon('add')} Add to ${esc(label.toLowerCase())}</button></section>`;
+            ? `<ol>${found.map((p) => row(p, group.indexOf(p), group)).join('')}</ol>`
+            : `<div class="of-empty"><p class="of-muted">Nothing here yet. Until you add one, visitors are asked to contact the team.</p><button type="button" class="of-link" data-new-product="${id}">${icon('add')}Add to ${esc(label.toLowerCase())}</button></div>`
+        }</section>`;
       })
       .join('');
-    return `<div class="ix-filters" role="group" aria-label="Show products">${[
-      ['all', 'All', list.length],
-      ...categories().map(([id, label]) => [
-        id,
-        label,
-        list.filter((p) => p.category === id).length,
-      ]),
+    return (
+      groups ||
+      '<div class="of-card of-empty"><h2 class="of-title">No products found</h2><p class="of-muted">Try another word, or show all products.</p><button type="button" class="of-link" data-clear-products>Show all products</button></div>'
+    );
+  }
+  function listView() {
+    return `<div class="oc-tools"><label class="oc-search">${icon('search')}<input type="search" data-search-products placeholder="Search products" aria-label="Search products" value="${esc(query)}"></label><button type="button" class="button" data-new-product="">${icon('add')}Add a product</button></div><div class="oc-filters"><div class="of-chips" role="group" aria-label="Show">${[
+      ['all', 'All'],
+      ...categories(),
     ]
       .map(
-        ([id, label, count]) =>
-          `<button type="button" data-product-view="${id}" aria-pressed="${filter === id}">${esc(label)}<span>${count}</span></button>`,
+        ([id, label]) =>
+          `<button type="button" class="of-chip" data-product-view="${id}" aria-pressed="${filter === id}">${esc(label)}</button>`,
       )
-      .join('')}</div>${groups}`;
+      .join(
+        '',
+      )}</div><div class="of-actions"><button type="button" class="of-link" data-order-products aria-pressed="${ordering}">${ordering ? 'Done' : 'Change order'}</button><button type="button" class="of-link" data-panel="page">${icon('visibility')}See the page</button></div></div><p class="ix-save-state oc-message" role="status">${esc(message)}</p><div class="of-stack oc-groups">${groupsView()}</div>${saved() ? '' : '<p class="of-muted oc-note">This is the built-in Skyworth list. You can change any of it.</p>'}`;
   }
+  const field = (label, control, hint = '') =>
+    `<label class="of-field">${label}${control}${hint ? `<small>${hint}</small>` : ''}</label>`;
   function datasheetField(p) {
     const bundled = catalogue().bundledDatasheets();
     const external = /^https:\/\//.test(p.pdf);
@@ -151,24 +179,24 @@ window.TechouseProducts = (() => {
       : p.pdf && !external
         ? [p.pdf, ...bundled]
         : bundled;
-    return `<fieldset class="px-field px-datasheet"><legend>Datasheet</legend><div class="px-choice" role="radiogroup" aria-label="Datasheet source">${[
-      ['site', 'PDF on this website'],
+    return `<fieldset class="of-field"><legend>Datasheet</legend><div class="of-chips">${[
+      ['site', 'On this website'],
       ['link', 'Link to a PDF'],
-      ['none', 'No datasheet'],
+      ['none', 'None'],
     ]
       .map(
         ([value, label]) =>
-          `<label><input type="radio" name="pdfMode" value="${value}" ${mode === value ? 'checked' : ''}> ${label}</label>`,
+          `<label class="of-chip"><input type="radio" name="pdfMode" value="${value}" ${mode === value ? 'checked' : ''}>${label}</label>`,
       )
       .join('')}</div>${
       mode === 'site'
         ? `<select name="pdfSite" aria-label="Datasheet on this website">${onSite.map((path) => `<option value="${esc(path)}" ${p.pdf === path ? 'selected' : ''}>${esc(fileName(path))}</option>`).join('')}</select>`
         : mode === 'link'
-          ? `<input name="pdfLink" type="url" inputmode="url" placeholder="https://…/datasheet.pdf" value="${esc(external ? p.pdf : '')}" aria-label="Datasheet link"><small>Use a public link, for example the manufacturer’s PDF. Large PDFs cannot be uploaded here yet.</small>`
+          ? `<input name="pdfLink" type="url" inputmode="url" placeholder="https://…/datasheet.pdf" value="${esc(external ? p.pdf : '')}" aria-label="Datasheet link"><small>A public link, for example the maker’s own PDF.</small>`
           : '<small>Visitors see only the Enquire link.</small>'
     }</fieldset>`;
   }
-  function imageField(p) {
+  function photoStep(p) {
     const options = [
       ...new Set(
         catalogue()
@@ -177,34 +205,47 @@ window.TechouseProducts = (() => {
       ),
     ];
     const bundled = options.includes(p.image);
-    return `<fieldset class="px-field px-image"><legend>Product image</legend><div class="px-image-row"><div class="px-image-preview">${p.image ? `<img src="${esc(p.image)}" alt="Current product image">` : `<span>${icon('solar_power')} No image</span>`}</div><div class="px-image-controls"><label>Use an image already on the site<select name="imagePick"><option value="">${p.image && !bundled ? 'Uploaded image' : 'Choose an image'}</option>${options.map((path) => `<option value="${esc(path)}" ${p.image === path ? 'selected' : ''}>${esc(fileName(path))}</option>`).join('')}</select></label><label class="px-upload">Or upload a new image<input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" data-product-image><small>JPEG, PNG or WebP. Resized to 900 px; transparent backgrounds are kept.</small></label>${p.image ? '<button type="button" class="text-link ix-danger-link" data-clear-image>Remove image</button>' : ''}</div></div><label>What the image shows <small>(optional)</small><input name="websiteModel" maxlength="80" value="${esc(p.websiteModel)}" placeholder="e.g. G12R SERIES"></label><small class="px-help">Shown in Technical details as “Pictured: …” when the photo shows a related model.</small><label>Image source link <small>(optional)</small><input name="imageSource" type="url" inputmode="url" maxlength="400" value="${esc(p.imageSource)}" placeholder="https://www.skyworth-pv.com/…"></label></fieldset>`;
+    return `<div><h2 class="of-title">Photo</h2><p class="of-muted">One clear picture of the product.</p></div><div class="oc-product-photo">${p.image ? `<img src="${esc(p.image)}" alt="Current product photo">` : '<span>No photo yet</span>'}</div><div class="of-actions"><label class="button outline oc-upload">${icon('add_photo_alternate')}${p.image ? 'Change photo' : 'Add a photo'}<input class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" data-product-image></label>${p.image ? '<button type="button" class="of-link" data-clear-image>Remove photo</button>' : ''}</div>${field(
+      'Or use a photo already on the website',
+      `<select name="imagePick"><option value="">${p.image && !bundled ? 'Uploaded photo' : 'Choose a photo'}</option>${options.map((path) => `<option value="${esc(path)}" ${p.image === path ? 'selected' : ''}>${esc(fileName(path))}</option>`).join('')}</select>`,
+    )}`;
+  }
+  function visitorCard(p) {
+    return `<div class="of-card oc-visitor" data-product><div class="oc-visitor-photo">${p.image ? `<img src="${esc(p.image)}" alt="">` : '<span>No photo yet</span>'}</div><div><strong>${esc(p.title.trim() || 'Product name')}</strong><span>${esc([p.capacity, p.subtitle].filter(Boolean).join(' · ') || 'Capacity and short description')}</span></div></div>`;
   }
   function editorView() {
-    if (!draft)
-      return `<div class="ix-detail-empty"><h2>Choose a product</h2><p>Select a product in the list to edit its name, specifications, image and datasheet. To create one, open Add product. Changes appear on the solar equipment pages once saved and published.</p><button type="button" class="button outline small" data-panel="add">${icon('add')} Add product</button></div>`;
     const p = draft;
-    const exists = list.some((item) => item.id === p.id);
-    return `<form class="px-editor" data-product-form novalidate><button type="button" class="ix-back text-link" data-close-product>${icon('arrow_back')} All products</button><header class="px-editor-head"><h2 tabindex="-1" id="px-editor-title">${exists ? 'Edit product' : 'New product'}</h2><p role="status" aria-live="polite" class="ix-save-state">${esc(message || (dirty ? 'Unsaved changes' : ''))}</p></header><div class="px-columns"><div class="px-fields"><div class="px-two"><label class="px-field">Category<select name="category">${categories()
-      .map(
-        ([id, label]) =>
-          `<option value="${id}" ${p.category === id ? 'selected' : ''}>${esc(label)}</option>`,
-      )
-      .join(
-        '',
-      )}</select></label><label class="px-field">Status<select name="status"><option value="published" ${p.status !== 'draft' ? 'selected' : ''}>Published</option><option value="draft" ${p.status === 'draft' ? 'selected' : ''}>Draft · hidden from visitors</option></select></label></div><label class="px-field">Product name <span class="px-req">Required</span><input name="title" required maxlength="120" value="${esc(p.title)}" placeholder="e.g. QM210RTHCD Series"></label><div class="px-two"><label class="px-field">Power or capacity<input name="capacity" maxlength="80" value="${esc(p.capacity)}" placeholder="e.g. 620–640 W"></label><label class="px-field">Short description<input name="subtitle" maxlength="160" value="${esc(p.subtitle)}" placeholder="e.g. N-type bifacial modules"></label></div><fieldset class="px-field px-specs"><legend>Technical details <small>Up to eight lines, shown under “Technical details”.</small></legend><ol>${p.specs
+    const exists = stored();
+    const panelOf = window.TechouseOfficeShell.stepPanel;
+    const input = (name, max, hint, extra = '') =>
+      `<input name="${name}" maxlength="${max}" value="${esc(p[name])}" placeholder="${hint}"${extra}>`;
+    const basics = `${field('Product name', input('title', 120, 'e.g. QM210RTHCD Series', ' required'))}<div class="of-fields-2">${field(
+      'Category',
+      `<select name="category">${categories()
+        .map(
+          ([id, label]) =>
+            `<option value="${id}" ${p.category === id ? 'selected' : ''}>${esc(label)}</option>`,
+        )
+        .join('')}</select>`,
+    )}${field('Power or capacity', input('capacity', 80, 'e.g. 620–640 W'))}</div>${field('Short description', input('subtitle', 160, 'e.g. N-type bifacial modules'))}`;
+    const specs = `<div><h2 class="of-title">Specs</h2><p class="of-muted">Up to eight short lines, shown under Technical details.</p></div><ol class="oc-specs">${p.specs
       .map(
         (spec, i) =>
-          `<li><input name="spec" maxlength="200" value="${esc(spec)}" aria-label="Specification line ${i + 1}" placeholder="e.g. Up to 23.7% module efficiency"><button type="button" data-remove-spec="${i}" aria-label="Remove line ${i + 1}">${icon('remove')}</button></li>`,
+          `<li><input name="spec" maxlength="200" value="${esc(spec)}" aria-label="Spec line ${i + 1}" placeholder="e.g. Up to 23.7% module efficiency"><button type="button" data-remove-spec="${i}" aria-label="Remove line ${i + 1}">${icon('close')}</button></li>`,
       )
       .join(
         '',
-      )}</ol>${p.specs.length < 8 ? `<button type="button" class="text-link" data-add-spec>${icon('add')} Add a line</button>` : ''}</fieldset>${imageField(p)}${datasheetField(p)}</div><aside class="px-preview" aria-label="Preview"><h3>Preview</h3><p>How the card appears on the ${esc(catalogue().labels[p.category].toLowerCase())} page.</p><div class="catalogue-page catalogue-refined px-preview-frame" data-preview inert><div class="catalogue-products">${catalogue().card({ ...clean(p), title: p.title.trim() || 'Product name' })}</div></div>${p.status === 'draft' ? '<p class="px-preview-note">Draft: visitors will not see this product.</p>' : ''}</aside></div><footer class="px-actions"><button type="submit" class="button" ${saving ? 'disabled' : ''}>${saving ? 'Saving…' : exists ? 'Save product' : 'Add product'}</button><button type="button" class="button outline" data-cancel-product ${dirty ? '' : 'disabled'}>Discard changes</button>${
+      )}</ol>${p.specs.length < 8 ? `<div><button type="button" class="of-link" data-add-spec>${icon('add')}Add a line</button></div>` : ''}`;
+    const extras = `${datasheetField(p)}${field('Model in the photo (optional)', input('websiteModel', 80, 'e.g. G12R SERIES'), 'Only if the photo shows a related model. Visitors see “Pictured: …”.')}${field('Where the photo came from (optional)', input('imageSource', 400, 'https://www.skyworth-pv.com/…', ' type="url" inputmode="url"'))}`;
+    return `<div class="of-split"><form class="of-card oc-form" id="product-form" data-product-form data-step-holder novalidate>${window.TechouseOfficeShell.stepTabs(STEPS, 'product-step')}<p class="ix-save-state oc-status" role="status" tabindex="-1">${esc(message)}</p>${panelOf('product-step', 'photo', photoStep(p), { first: true, next: ['basics', 'basics'] })}${panelOf('product-step', 'basics', basics, { next: ['specs', 'specs'] })}${panelOf('product-step', 'specs', specs, { next: ['extras', 'extras'] })}${panelOf('product-step', 'extras', extras)}</form><aside class="of-stack"><div class="of-preview"><p>As visitors see it</p><div data-preview>${visitorCard(clean(p))}</div></div><div class="oc-quiet"><button type="button" class="of-link" data-panel="page">${icon('visibility')}See it on the page</button><button type="button" class="of-link" data-cancel-product${dirty ? '' : ' hidden'}>${icon('undo')}Undo my changes</button>${
       exists
-        ? confirming
-          ? `<span class="px-confirm"><span>Delete “${esc(p.title)}” from the catalogue?</span><button type="button" class="button small ix-danger" data-confirm-delete-product>Delete</button><button type="button" class="button outline small" data-keep-product>Keep</button></span>`
-          : '<button type="button" class="text-link ix-danger-link px-delete" data-delete-product>Delete product</button>'
+        ? `${exists.status === 'draft' ? '' : `<button type="button" class="of-link" data-unpublish-product>${icon('visibility_off')}Take off the website</button>`}${
+            confirming
+              ? `<div class="oc-confirm"><p>Remove “${esc(p.title)}” from the website? This cannot be undone.</p><button type="button" class="button outline" data-confirm-delete-product>Remove product</button><button type="button" class="button outline" data-keep-product>Keep product</button></div>`
+              : `<button type="button" class="of-link of-danger" data-delete-product>${icon('delete')}Remove product</button>`
+          }`
         : ''
-    }</footer></form>`;
+    }</div></aside></div>`;
   }
   function clean(p) {
     const { isNew, pdfMode, ...rest } = p;
@@ -215,7 +256,8 @@ window.TechouseProducts = (() => {
   // The public category page in a frame, fed the unsaved list (the edited product merged in).
   function previewProducts() {
     if (!draft) return list.map(clean);
-    const edited = clean(draft);
+    // A draft is shown here too, so staff can check it in place before publishing.
+    const edited = { ...clean(draft), status: 'published' };
     return list.some((p) => p.id === edited.id)
       ? list.map((p) => (p.id === edited.id ? edited : clean(p)))
       : [...list.map(clean), edited];
@@ -255,22 +297,13 @@ window.TechouseProducts = (() => {
     }
   });
   function pagePane() {
-    return `<div class="px-page-tools"><div class="ix-filters" role="group" aria-label="Category to preview">${categories()
-      .map(
-        ([id, label]) =>
-          `<button type="button" data-preview-category="${id}" aria-pressed="false">${esc(label)}</button>`,
-      )
-      .join('')}</div><div class="ix-filters" role="group" aria-label="Screen size">${[
-      ['desktop', 'Computer'],
-      ['phone', 'Phone'],
-    ]
-      .map(
-        ([id, label]) =>
-          `<button type="button" data-preview-size="${id}" aria-pressed="false">${label}</button>`,
-      )
+    const chip = (kind, id, label) =>
+      `<button type="button" class="of-chip" data-preview-${kind}="${id}" aria-pressed="false">${esc(label)}</button>`;
+    return `<button type="button" class="of-link" data-panel="form">${icon('arrow_back')}<span data-page-back></span></button><div class="oc-filters"><div class="of-chips" role="group" aria-label="Category to preview">${categories()
+      .map(([id, label]) => chip('category', id, label))
       .join(
         '',
-      )}</div></div><p class="px-page-note" role="status" aria-live="polite"></p><div class="px-page-viewport"><iframe title="Preview of the product page"></iframe></div>`;
+      )}</div><div class="of-chips" role="group" aria-label="Screen size">${chip('size', 'desktop', 'Computer')}${chip('size', 'phone', 'Phone')}</div></div><p class="px-page-note of-muted" role="status" aria-live="polite"></p><div class="px-page-viewport of-card"><iframe title="Preview of the product page"></iframe></div>`;
   }
   function fitFrame(root) {
     const viewport = root.querySelector('.px-page-viewport');
@@ -284,7 +317,8 @@ window.TechouseProducts = (() => {
     frame.style.left = Math.max(0, (viewport.clientWidth - width * scale) / 2) + 'px';
   }
   function syncPagePane(root) {
-    const pane = root.querySelector('.px-pane-page');
+    const pane = root.querySelector('.oc-page');
+    pane.querySelector('[data-page-back]').textContent = draft ? 'Back to editing' : 'Back to the list';
     pane
       .querySelectorAll('[data-preview-category]')
       .forEach((b) =>
@@ -300,9 +334,9 @@ window.TechouseProducts = (() => {
       ? 'The published catalogue, as visitors see it. Links on the page are switched off.'
       : draft.category !== previewCategory
         ? `“${draft.title || 'This product'}” is in ${catalogue().labels[draft.category]}. Choose that category to see it.`
-        : draft.status === 'draft'
-          ? `“${draft.title || 'This product'}” is a draft, so it is not on the page. Set Status to Published to preview it there.`
-          : `Includes your unsaved changes to “${draft.title || 'this product'}”, outlined on the page.`;
+        : stored()?.status === 'published'
+          ? `“${draft.title || 'This product'}” is outlined on the page${dirty ? ', with your unsaved changes' : ''}.`
+          : `“${draft.title || 'This product'}” is not on the website yet. This is how it will look once published.`;
     if (panel === 'page' && !frame.getAttribute('src')) {
       frameReady = false;
       frame.src = previewURL();
@@ -315,42 +349,32 @@ window.TechouseProducts = (() => {
   function mount() {
     const root = document.querySelector('#office-products');
     if (!root) return;
-    reload();
-    const hashId = new URLSearchParams(location.hash.split('?')[1] || '').get('id');
-    if (hashId && list.some((p) => p.id === hashId)) select(hashId);
-    else if (selected && !list.some((p) => p.id === selected)) select(null);
-    // The layout and the preview frame are built once; draw() refreshes the list and the editor.
-    root.innerHTML = `<p class="ix-hint px-builtin">The website shows the built-in Skyworth catalogue. Your first save copies it here, so every product becomes editable.</p><div class="px-layout"><div class="px-list-wrap"></div><div class="px-editor-wrap"><div class="px-panel-tabs" role="tablist" aria-label="Product panel"><button type="button" role="tab" id="px-tab-add" aria-controls="px-pane-edit" data-panel="add">Add product</button><button type="button" role="tab" id="px-tab-edit" aria-controls="px-pane-edit" data-panel="edit">Edit product</button><button type="button" role="tab" id="px-tab-page" aria-controls="px-pane-page" data-panel="page">Page preview</button></div><div class="px-pane-edit" id="px-pane-edit" role="tabpanel"></div><div class="px-pane-page" id="px-pane-page" role="tabpanel" aria-labelledby="px-tab-page">${pagePane()}</div></div></div>`;
+    const shell = window.TechouseOfficeShell;
+    panel = 'form';
+    previewSize = matchMedia('(max-width: 900px)').matches ? 'phone' : 'desktop';
+    // The preview frame is built once; draw() refreshes the list or the editor beside it.
+    root.innerHTML = `<div class="oc-view oc-main"></div><div class="oc-view oc-page" hidden>${pagePane()}</div>`;
+    const main = root.querySelector('.oc-main');
     frame = root.querySelector('.px-page-viewport iframe');
     frameReady = false;
     new ResizeObserver(() => fitFrame(root)).observe(root.querySelector('.px-page-viewport'));
     function draw(focus) {
       if (!root.isConnected) return;
-      const scroll = root.querySelector('.px-list-wrap')?.scrollTop;
-      root.classList.toggle('has-selection', !!draft || panel !== 'edit');
-      root.querySelector('.px-builtin').hidden = saved();
-      root.querySelector('.px-list-wrap').innerHTML = listView();
-      root.querySelector('.px-pane-edit').innerHTML = editorView();
-      for (const tab of root.querySelectorAll('.px-panel-tabs [data-panel]')) {
-        const active = tab.dataset.panel === panel;
-        tab.setAttribute('aria-selected', String(active));
-        tab.tabIndex = active ? 0 : -1;
+      const keep = step;
+      main.innerHTML = draft ? editorView() : listView();
+      if (draft) {
+        shell.openStep(main.querySelector('[data-product-form]'), keep);
+        shell.note(stateLine());
       }
-      const formPane = root.querySelector('.px-pane-edit');
-      formPane.hidden = panel === 'page';
-      formPane.setAttribute('aria-labelledby', panel === 'add' ? 'px-tab-add' : 'px-tab-edit');
-      root.querySelector('.px-pane-page').hidden = panel !== 'page';
+      main.hidden = panel === 'page';
+      root.querySelector('.oc-page').hidden = panel !== 'page';
       syncPagePane(root);
-      if (scroll) root.querySelector('.px-list-wrap').scrollTop = scroll;
-      if (focus)
-        root
-          .querySelector(focus)
-          ?.focus({ preventScroll: matchMedia('(min-width: 1100px)').matches });
+      if (focus) root.querySelector(focus)?.focus({ preventScroll: true });
     }
+    root.addEventListener('office-step', (event) => (step = event.detail.id));
     function readForm(form) {
       const f = form.elements;
       draft.category = f.category.value;
-      draft.status = f.status.value;
       draft.title = f.title.value;
       draft.capacity = f.capacity.value;
       draft.subtitle = f.subtitle.value;
@@ -366,16 +390,6 @@ window.TechouseProducts = (() => {
             ? (f.pdfLink?.value.trim() ?? '')
             : (f.pdfSite?.value ?? catalogue().bundledDatasheets()[0]);
     }
-    function refreshPreview(form) {
-      sendPreview();
-      const frame = form.querySelector('.px-preview-frame .catalogue-products');
-      frame.innerHTML = catalogue().card({
-        ...clean(draft),
-        title: draft.title.trim() || 'Product name',
-      });
-      form.querySelector('.ix-save-state').textContent = dirty ? 'Unsaved changes' : '';
-      form.querySelector('[data-cancel-product]').disabled = !dirty;
-    }
     async function save(next, success) {
       saving = true;
       try {
@@ -390,64 +404,87 @@ window.TechouseProducts = (() => {
         saving = false;
       }
     }
-    const leaveDraft = () => !dirty || confirm('Discard the unsaved changes to this product?');
-    const focusTab = () => root.querySelector(`.px-panel-tabs [data-panel="${panel}"]`)?.focus();
+    // Save draft, Publish and Take off the website all save every step of the form.
+    async function saveProduct(status) {
+      if (saving) return;
+      const form = main.querySelector('[data-product-form]');
+      readForm(form);
+      const stop = (text, at, focus) => {
+        message = text;
+        step = at;
+        draw(focus);
+      };
+      if (!draft.title.trim())
+        return stop('Add a product name before saving.', 'basics', '[name="title"]');
+      if (draft.pdf && /^https?:/.test(draft.pdf) && !/^https:\/\/\S+$/.test(draft.pdf))
+        return stop('Datasheet links must start with https://', 'extras', '[name="pdfLink"]');
+      if (draft.imageSource && !/^https:\/\/\S+$/.test(draft.imageSource))
+        return stop('Photo links must start with https://', 'extras', '[name="imageSource"]');
+      const product = { ...clean(draft), status, updatedAt: new Date().toISOString() };
+      const exists = !!stored();
+      form.inert = true;
+      shell.note('Saving…');
+      const ok = await save(
+        exists ? list.map((p) => (p.id === product.id ? product : p)) : [...list, product],
+        `${exists ? 'Saved' : 'Added'} “${product.title}”${status === 'draft' ? ' as a draft' : ''}.`,
+      );
+      if (!root.isConnected) {
+        if (ok) dirty = false;
+        return;
+      }
+      if (ok) {
+        const note = message;
+        select(stored());
+        message = note;
+        const title = document.querySelector('.office-view h1');
+        if (title) title.textContent = product.title;
+        TechouseRouter.replace('/office/products?id=' + encodeURIComponent(product.id));
+      }
+      draw('.ix-save-state');
+    }
+    // Opening a product is a new address, so the unsaved check and the browser's Back both work.
+    const open = (query) => {
+      step = 'photo';
+      TechouseRouter.go('/office/products' + query);
+    };
     root.onclick = async (event) => {
-      const tab = event.target.closest('[data-panel]');
-      if (tab) {
-        setPanel(tab.dataset.panel);
-        draw();
-        return tab.closest('.px-panel-tabs')
-          ? focusTab()
-          : root.querySelector('[name="title"]')?.focus();
-      }
-      const previewCat = event.target.closest('[data-preview-category]');
-      if (previewCat) {
-        previewCategory = previewCat.dataset.previewCategory;
-        return syncPagePane(root);
-      }
-      const size = event.target.closest('[data-preview-size]');
-      if (size) {
-        previewSize = size.dataset.previewSize;
-        return syncPagePane(root);
-      }
-      const view = event.target.closest('[data-product-view]');
-      if (view) {
-        filter = view.dataset.productView;
-        return draw();
-      }
-      const pick = event.target.closest('[data-pick-product]');
-      if (pick) {
-        setPanel('edit');
-        if (pick.dataset.pickProduct === selected && draft) return draw();
-        if (!leaveDraft()) return draw();
-        select(pick.dataset.pickProduct);
-        history.replaceState(null, '', '#/office/products?id=' + encodeURIComponent(selected));
-        return draw('#px-editor-title');
-      }
-      const add = event.target.closest('[data-new-product]');
-      if (add) {
-        setPanel('add', add.dataset.newProduct || (filter === 'all' ? 'panels' : filter));
-        draw('[name="title"]');
+      const at = (selector) => event.target.closest(selector);
+      if (at('[data-panel]')) {
+        panel = at('[data-panel]').dataset.panel;
+        draw(panel === 'page' ? '.oc-page [data-panel]' : '.oc-main [data-panel]');
+        window.scrollTo({ top: 0, behavior: 'instant' });
         return;
       }
-      if (event.target.closest('[data-close-product]')) {
-        if (panel === 'add') {
-          setPanel('edit');
-          select(null);
-          history.replaceState(null, '', '#/office/products');
-          return draw();
-        }
-        if (!leaveDraft()) return;
-        const id = selected;
-        select(null);
-        history.replaceState(null, '', '#/office/products');
-        draw();
-        root.querySelector(`[data-pick-product="${CSS.escape(id || '')}"]`)?.focus();
-        return;
+      if (at('[data-preview-category]')) {
+        previewCategory = at('[data-preview-category]').dataset.previewCategory;
+        return syncPagePane(root);
       }
-      const move = event.target.closest('[data-move-product]');
+      if (at('[data-preview-size]')) {
+        previewSize = at('[data-preview-size]').dataset.previewSize;
+        return syncPagePane(root);
+      }
+      if (at('[data-product-view]')) {
+        filter = at('[data-product-view]').dataset.productView;
+        return draw(`[data-product-view="${filter}"]`);
+      }
+      if (at('[data-clear-products]')) {
+        filter = 'all';
+        query = '';
+        return draw('[data-search-products]');
+      }
+      if (at('[data-order-products]')) {
+        ordering = !ordering;
+        message = ordering ? 'Use the arrows. Each move is saved.' : '';
+        return draw('[data-order-products]');
+      }
+      const pick = at('[data-pick-product]');
+      if (pick) return open('?id=' + encodeURIComponent(pick.dataset.pickProduct));
+      const add = at('[data-new-product]');
+      if (add)
+        return open('?new=' + (add.dataset.newProduct || (filter === 'all' ? 'panels' : filter)));
+      const move = at('[data-move-product]');
       if (move) {
+        if (saving) return;
         const id = move.dataset.moveProduct;
         const item = list.find((p) => p.id === id);
         const group = list.filter((p) => p.category === item.category);
@@ -458,21 +495,21 @@ window.TechouseProducts = (() => {
           b = next.indexOf(swap);
         [next[a], next[b]] = [next[b], next[a]];
         list = next;
+        message = 'Saving…';
         draw();
         const ok = await save(next, 'Order saved.');
         if (!ok) reload();
         draw();
-        if (!ok) root.querySelector('.ix-save-state')?.focus();
-        root
-          .querySelector(
+        (
+          root.querySelector(
             `[data-move-product="${CSS.escape(id)}"][data-direction="${move.dataset.direction}"]:not([disabled])`,
-          )
-          ?.focus() || root.querySelector(`[data-pick-product="${CSS.escape(id)}"]`)?.focus();
+          ) || root.querySelector(`[data-move-product="${CSS.escape(id)}"]:not([disabled])`)
+        )?.focus();
         return;
       }
-      const form = event.target.closest('[data-product-form]');
-      if (!form) return;
-      if (event.target.closest('[data-add-spec]')) {
+      const form = main.querySelector('[data-product-form]');
+      if (!form || saving) return;
+      if (at('[data-add-spec]')) {
         readForm(form);
         draft.specs.push('');
         dirty = true;
@@ -480,86 +517,89 @@ window.TechouseProducts = (() => {
         root.querySelectorAll('[name="spec"]')[draft.specs.length - 1]?.focus();
         return;
       }
-      const removeSpec = event.target.closest('[data-remove-spec]');
+      const removeSpec = at('[data-remove-spec]');
       if (removeSpec) {
         readForm(form);
         draft.specs.splice(Number(removeSpec.dataset.removeSpec), 1);
         if (!draft.specs.length) draft.specs = [''];
         dirty = true;
-        draw();
-        root.querySelector('[data-add-spec]')?.focus();
-        return;
+        return draw('[data-add-spec]');
       }
-      if (event.target.closest('[data-clear-image]')) {
+      if (at('[data-clear-image]')) {
         readForm(form);
         draft.image = '';
         dirty = true;
-        return draw();
+        return draw('[data-product-image]');
       }
-      if (event.target.closest('[data-cancel-product]')) {
-        if (panel === 'add') {
-          draft = blank(draft.category);
-          dirty = false;
-          message = '';
-        } else select(selected);
-        return draw('[name="title"]');
+      if (at('[data-cancel-product]')) {
+        select(stored() || blank(draft.category));
+        return draw('.ix-save-state');
       }
-      if (event.target.closest('[data-delete-product]')) {
-        confirming = true;
-        draw();
-        return root.querySelector('[data-keep-product]')?.focus();
+      if (at('[data-unpublish-product]')) return saveProduct('draft');
+      if (at('[data-delete-product]') || at('[data-keep-product]')) {
+        readForm(form);
+        confirming = !confirming;
+        return draw(confirming ? '[data-keep-product]' : '[data-delete-product]');
       }
-      if (event.target.closest('[data-keep-product]')) {
-        confirming = false;
-        draw();
-        return root.querySelector('[data-delete-product]')?.focus();
-      }
-      if (event.target.closest('[data-confirm-delete-product]')) {
-        const title = draft.title;
+      if (at('[data-confirm-delete-product]')) {
+        const note = `Removed “${draft.title}”.`;
         if (
           await save(
             list.filter((p) => p.id !== draft.id),
-            `Deleted “${title}”.`,
+            note,
           )
         ) {
-          const note = message;
-          select(null);
-          message = note;
-          history.replaceState(null, '', '#/office/products');
+          dirty = false;
           window.showToast?.(note);
+          TechouseRouter.go('/office/products', { replace: true });
+          return;
         }
-        return draw();
+        return draw('.ix-save-state');
       }
     };
-    // Tabs: Left and Right arrows move between Add product, Edit product and Page preview.
-    root.onkeydown = (event) => {
-      const tab = event.target.closest('.px-panel-tabs [data-panel]');
-      if (!tab || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    // Save draft sits in the page header, outside this element.
+    document
+      .querySelector('[data-save-product-draft]')
+      ?.addEventListener('click', () => {
+        if (
+          stored()?.status === 'published' &&
+          !confirm('Saving as a draft takes this product off the website. Continue?')
+        )
+          return;
+        panel = 'form';
+        saveProduct('draft');
+      });
+    root.onsubmit = (event) => {
+      if (!event.target.closest('[data-product-form]')) return;
       event.preventDefault();
-      const order = ['add', 'edit', 'page'];
-      const at = order.indexOf(panel);
-      const next =
-        event.key === 'Home'
-          ? 'add'
-          : event.key === 'End'
-            ? 'page'
-            : order[(at + (event.key === 'ArrowRight' ? 1 : 2)) % 3];
-      setPanel(next);
-      draw();
-      focusTab();
+      panel = 'form';
+      saveProduct('published');
+    };
+    // Enter in a field must not publish by accident; only the Publish button does.
+    root.onkeydown = (event) => {
+      if (event.key === 'Enter' && event.target.matches('[data-product-form] input'))
+        event.preventDefault();
     };
     root.oninput = (event) => {
+      if (event.target.matches('[data-search-products]')) {
+        query = event.target.value;
+        root.querySelector('.oc-groups').innerHTML = groupsView();
+        return;
+      }
       const form = event.target.closest('[data-product-form]');
       if (!form || event.target.matches('[type=file]')) return;
       readForm(form);
       dirty = true;
       message = '';
-      refreshPreview(form);
+      form.querySelector('.ix-save-state').textContent = '';
+      root.querySelector('[data-preview]').innerHTML = visitorCard(clean(draft));
+      root.querySelector('[data-cancel-product]').hidden = false;
+      shell.note(stateLine());
     };
     root.onchange = async (event) => {
       const form = event.target.closest('[data-product-form]');
       if (!form) return;
-      if (event.target.matches('[name="pdfMode"], [name="category"], [name="status"]')) {
+      if (event.target.matches('[name="pdfMode"], [name="category"]')) {
         readForm(form);
         if (event.target.name === 'category') previewCategory = draft.category;
         if (
@@ -569,82 +609,39 @@ window.TechouseProducts = (() => {
         )
           draft.pdf = catalogue().bundledDatasheets()[0];
         dirty = true;
-        draw();
-        root
-          .querySelector(
-            `[name="${event.target.name}"]${event.target.type === 'radio' ? ':checked' : ''}`,
-          )
-          ?.focus();
-        return;
+        return draw(
+          `[name="${event.target.name}"]${event.target.type === 'radio' ? ':checked' : ''}`,
+        );
       }
       if (event.target.matches('[name="imagePick"]') && event.target.value) {
         readForm(form);
         draft.image = event.target.value;
         dirty = true;
-        draw();
-        return root.querySelector('[name="imagePick"]')?.focus();
+        return draw('[name="imagePick"]');
       }
       if (event.target.matches('[data-product-image]')) {
         const state = form.querySelector('.ix-save-state');
-        state.textContent = 'Preparing image…';
+        const id = draft.id;
+        state.textContent = 'Preparing photo…';
         try {
+          const image = await resize(event.target.files[0]);
+          if (!form.isConnected || draft?.id !== id) return;
           readForm(form);
-          draft.image = await resize(event.target.files[0]);
+          draft.image = image;
           dirty = true;
-          message = 'Image added. Save to publish it.';
-          draw();
+          message = 'Photo added. Save to keep it.';
+          draw('[data-product-image]');
         } catch (error) {
           state.textContent = error.message;
         }
       }
     };
-    root.onsubmit = async (event) => {
-      const form = event.target.closest('[data-product-form]');
-      if (!form) return;
-      event.preventDefault();
-      readForm(form);
-      if (!draft.title.trim()) {
-        message = 'Add a product name before saving.';
-        draw('[name="title"]');
-        return;
-      }
-      if (draft.pdf && /^https?:/.test(draft.pdf) && !/^https:\/\/\S+$/.test(draft.pdf)) {
-        message = 'Datasheet links must start with https://';
-        return draw('[name="pdfLink"]');
-      }
-      if (draft.imageSource && !/^https:\/\/\S+$/.test(draft.imageSource)) {
-        message = 'Image source links must start with https://';
-        return draw('[name="imageSource"]');
-      }
-      const product = { ...clean(draft), updatedAt: new Date().toISOString() };
-      const exists = list.some((p) => p.id === product.id);
-      const next = exists
-        ? list.map((p) => (p.id === product.id ? product : p))
-        : [...list, product];
-      draw();
-      const ok = await save(
-        next,
-        `${exists ? 'Saved' : 'Added'} “${product.title}”${product.status === 'draft' ? ' as a draft' : ''}.`,
-      );
-      if (ok) {
-        const note = message;
-        // A new product moves to Edit product; Add product starts a fresh form next time.
-        if (panel === 'add') {
-          dirty = false;
-          setPanel('edit');
-          stash.add = null;
-        }
-        select(product.id);
-        message = note;
-        history.replaceState(null, '', '#/office/products?id=' + encodeURIComponent(product.id));
-      }
-      draw('.ix-save-state');
-    };
     draw();
+    message = '';
   }
   // Leaving the page with unsaved product edits asks first, like the other editors.
   window.addEventListener('beforeunload', (event) => {
-    if (anyDirty() && document.querySelector('#office-products')) {
+    if (dirty && document.querySelector('#office-products')) {
       event.preventDefault();
       event.returnValue = '';
     }
@@ -652,10 +649,9 @@ window.TechouseProducts = (() => {
   window.addEventListener(
     'hashchange',
     (event) => {
-      if (!anyDirty() || !document.querySelector('#office-products')) return;
+      if (!dirty || !document.querySelector('#office-products')) return;
       if (confirm('Discard the unsaved product changes?')) {
         dirty = false;
-        stash = { add: null, edit: null };
         return;
       }
       event.stopImmediatePropagation();
@@ -663,5 +659,5 @@ window.TechouseProducts = (() => {
     },
     true,
   );
-  return { mount };
+  return { mount, page };
 })();

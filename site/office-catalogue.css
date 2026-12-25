@@ -1,1 +1,420 @@
 /* Back office: Projects and Products. Uses the tokens and .of- parts from office-shell.css. */
+.office-shell :is(.project-manager-browser, [data-project-view], .oc-form, .oc-view, .oc-visitor-photo) [hidden],
+.office-shell :is(.project-manager-browser, [data-project-view], .oc-view)[hidden] {
+  display: none !important;
+}
+/* The list: search and the one gold button, then rows with a picture. */
+.oc-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.oc-search {
+  position: relative;
+  display: block;
+  margin: 0;
+}
+.oc-search svg {
+  position: absolute;
+  top: 15px;
+  left: 18px;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+}
+html[data-office-look] body.office-shell #main .oc-search input {
+  padding-left: 50px;
+}
+.oc-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  margin-bottom: 20px;
+}
+html[data-office-look] body.office-shell #main .oc-filters select {
+  width: auto;
+  min-width: 210px;
+}
+body.office-shell .oc-row {
+  min-height: 80px;
+  padding: 8px 22px 8px 12px;
+}
+body.office-shell .managed-project-list > .oc-row:first-child {
+  border-top: 0;
+}
+.oc-row > img,
+.oc-thumb {
+  flex: none;
+  width: 88px;
+  height: 62px;
+  object-fit: cover;
+}
+.oc-thumb {
+  display: grid;
+  place-items: center;
+  background: var(--of-sage);
+  color: var(--of-accent);
+}
+.oc-thumb:has(img) {
+  background: none;
+}
+.oc-thumb img {
+  width: 100%;
+  height: 62px;
+  padding: 4px;
+  box-sizing: border-box;
+  object-fit: contain;
+}
+.oc-thumb svg {
+  width: 26px;
+  height: 26px;
+}
+.oc-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 20px;
+  color: var(--of-muted);
+}
+body.office-shell #main .oc-pages > span {
+  color: var(--of-muted);
+  font-size: 15px;
+  margin-right: auto;
+}
+
+/* The editor */
+.oc-form {
+  display: block;
+}
+.oc-status {
+  margin: 0;
+  padding: 18px 30px 0;
+  color: var(--of-ink);
+  font-weight: 600;
+}
+.oc-status:empty {
+  display: none;
+}
+.oc-photos {
+  position: relative;
+}
+.oc-photo-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.oc-photo-grid > * {
+  margin: 0;
+}
+.oc-photo-grid > :first-child {
+  grid-row: span 2;
+}
+.oc-photo-grid img {
+  display: block;
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+}
+.oc-photo-grid > :first-child img {
+  height: 296px;
+}
+.oc-photo-grid figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  min-height: 44px;
+  color: var(--of-muted);
+  font-size: 15px;
+}
+body.office-shell .oc-photo-grid figcaption .of-link {
+  font-size: 15px;
+}
+body.office-shell .oc-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 110px;
+  border: 1px dashed var(--of-field-line);
+  color: var(--of-ink);
+  font: 600 15px/1.3 var(--font);
+  cursor: pointer;
+}
+.oc-photo-grid > .oc-slot:first-child {
+  min-height: 230px;
+}
+.oc-slot:hover {
+  background: var(--of-hover);
+}
+.oc-slot svg {
+  width: 20px;
+  height: 20px;
+}
+.oc-photos:has(input:focus-visible) .oc-slot,
+.oc-upload:focus-within {
+  outline: 3px solid var(--of-focus);
+  outline-offset: 2px;
+}
+body.office-shell .oc-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0;
+  font: 500 16px/1.4 var(--font);
+  cursor: pointer;
+}
+.oc-check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--of-accent);
+}
+.oc-visitor-photo {
+  display: grid;
+  place-items: center;
+  height: 208px;
+  background: var(--of-sage);
+  color: var(--of-muted);
+}
+.oc-visitor-photo img {
+  width: 100%;
+  height: 208px;
+  object-fit: cover;
+}
+.oc-visitor[data-product] img {
+  padding: 14px;
+  box-sizing: border-box;
+  object-fit: contain;
+}
+.oc-visitor[data-product] .oc-visitor-photo:has(img) {
+  background: var(--of-page);
+}
+.oc-visitor > div:last-child {
+  padding: 14px 18px 18px;
+  overflow-wrap: anywhere;
+}
+.oc-visitor strong,
+.oc-visitor > div:last-child span {
+  display: block;
+}
+.oc-visitor strong {
+  font-weight: 700;
+}
+.oc-visitor > div:last-child span {
+  color: var(--of-muted);
+  font-size: 15px;
+}
+.oc-quiet {
+  display: grid;
+  justify-items: start;
+}
+.oc-confirm {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 16px 18px;
+  border: 1px solid var(--of-red);
+  background: var(--of-card);
+}
+.oc-confirm p {
+  margin: 0;
+}
+html[data-office-look] body.office-shell .oc-confirm .button:first-of-type {
+  border-color: var(--of-red);
+  color: var(--of-red);
+}
+
+@media (max-width: 900px) {
+  .oc-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html[data-office-look] body.office-shell #main .oc-filters select,
+  .oc-filters .of-chips {
+    width: 100%;
+  }
+  body.office-shell .oc-row {
+    padding: 10px 14px 10px 12px;
+    gap: 14px;
+  }
+  .oc-status {
+    padding: 16px 18px 0;
+  }
+  .oc-photo-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .oc-photo-grid > :first-child {
+    grid-row: auto;
+    grid-column: 1 / -1;
+  }
+  .oc-photo-grid > :first-child img {
+    height: 230px;
+  }
+  body.office-shell .oc-slot {
+    min-height: 92px;
+  }
+  .oc-photo-grid > .oc-slot:first-child {
+    min-height: 180px;
+  }
+}
+
+/* Products */
+body.office-shell #main .oc-message:empty {
+  display: none;
+}
+body.office-shell #main .oc-message {
+  margin: 0 0 16px;
+  color: var(--of-muted);
+  font-size: 15px;
+}
+.oc-groups {
+  gap: 28px;
+}
+body.office-shell #main .oc-note {
+  margin-top: 20px;
+}
+.oc-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px 14px;
+}
+.oc-group-head span {
+  color: var(--of-muted);
+  font-size: 15px;
+}
+.oc-group ol,
+.oc-specs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.oc-group .of-empty {
+  border-top: 1px solid var(--of-line);
+}
+body.office-shell .oc-ordering {
+  cursor: default;
+}
+.oc-move {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.oc-move button,
+.oc-specs button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid var(--of-field-line);
+  background: var(--of-card);
+  color: var(--of-ink);
+  cursor: pointer;
+}
+.oc-move button:hover:not(:disabled),
+.oc-specs button:hover {
+  background: var(--of-sage);
+}
+.oc-move button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.oc-move svg,
+.oc-specs svg {
+  width: 20px;
+  height: 20px;
+}
+.oc-specs {
+  display: grid;
+  gap: 12px;
+}
+.oc-specs li {
+  display: flex;
+  gap: 8px;
+}
+.oc-specs button {
+  width: 52px;
+  height: 52px;
+}
+.oc-product-photo {
+  display: grid;
+  place-items: center;
+  min-height: 290px;
+  background: var(--of-page);
+  color: var(--of-muted);
+}
+.oc-product-photo img {
+  display: block;
+  width: 100%;
+  height: 290px;
+  padding: 20px;
+  box-sizing: border-box;
+  object-fit: contain;
+}
+#product-form .of-field legend {
+  margin-bottom: 8px;
+}
+.oc-upload {
+  position: relative;
+}
+body.office-shell #main .oc-page .px-page-note {
+  margin-bottom: 14px;
+}
+.oc-page .px-page-viewport {
+  position: relative;
+  height: min(760px, 78vh);
+  overflow: hidden;
+}
+.oc-page .px-page-viewport iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0;
+  transform-origin: 0 0;
+}
+@media (max-width: 900px) {
+  .oc-group-head {
+    padding: 18px 16px 12px;
+  }
+  .oc-move {
+    gap: 4px;
+  }
+  .oc-ordering .oc-thumb {
+    width: 56px;
+  }
+  .oc-product-photo,
+  .oc-product-photo img {
+    min-height: 0;
+    height: 230px;
+  }
+}
+/* Older rules for every header and list, undone here: a blur would pin the phone Save bar wrongly. */
+body.office-shell .office-view {
+  backdrop-filter: none;
+}
+body.office-shell #main .managed-project-list {
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+/* On phones the picture and words need the room, so only drafts carry a state. */
+@media (max-width: 480px) {
+  .oc-row > .of-row-side {
+    font-size: 14px;
+  }
+  .oc-row > img,
+  .oc-thumb {
+    width: 72px;
+  }
+}

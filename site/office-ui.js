@@ -472,232 +472,199 @@ window.TechouseOfficeUI = (() => {
   }
   function drawProjectPhotos(editor) {
     const photos = projectPhotos(editor),
-      list = editor.querySelector('.project-photo-manager');
-    if (!list) return;
-    list.innerHTML = `<div class="project-photo-manager-heading"><strong>Project images</strong><span>${photos.length} / 3</span></div>${photos.length ? `<div class="project-photo-thumbnails">${photos.map((photo, i) => `<article><img src="${esc(photo.src)}" alt="${esc(photo.caption || 'Project photo ' + (i + 1))}"><span>${i === 0 ? 'Cover image' : 'Image ' + (i + 1)}</span><div>${i ? `<button type="button" data-photo-cover="${i}">Make cover</button>` : ''}<button type="button" data-photo-remove="${i}" aria-label="Remove project image ${i + 1}">Remove</button></div></article>`).join('')}</div>` : '<p>No images yet. Add up to three photos for this project.</p>'}`;
-    const preview = editor.querySelector('#project-image-preview');
-    preview.hidden = true;
-    const upload = editor.querySelector('[data-project-upload]');
-    upload.disabled = photos.length >= 3;
-    const hint = upload.parentElement.querySelector('small');
-    hint.textContent =
+      icon = window.TechouseIcons.icon;
+    const slot = (i) =>
+      `<label class="oc-slot" for="project-upload">${icon('add')}Photo ${i + 1}</label>`;
+    editor.querySelector('[data-project-photos]').innerHTML = [0, 1, 2]
+      .map((i) => {
+        const photo = photos[i];
+        if (!photo) return slot(i);
+        return `<figure><img src="${esc(photo.src)}" alt="${esc(photo.caption || 'Project photo ' + (i + 1))}"><figcaption>${i ? `<button type="button" class="of-link" data-photo-cover="${i}">Make cover</button>` : '<span>Cover</span>'}<button type="button" class="of-link" data-photo-remove="${i}" aria-label="Remove photo ${i + 1}">Remove</button></figcaption></figure>`;
+      })
+      .join('');
+    editor.querySelector('[data-project-upload]').disabled = photos.length >= 3;
+    editor.querySelector('[data-photo-hint]').textContent =
       photos.length >= 3
-        ? 'Image limit reached. Remove an image to add another.'
-        : 'Add images to this list. Up to 3 images per project; the first is the cover.';
+        ? 'That’s all three. Remove one to add another.'
+        : 'Up to three. The first one is the cover.';
+    drawProjectPreview(editor);
+  }
+  function drawProjectPreview(editor) {
+    const view = editor.closest('[data-project-view]'),
+      img = view.querySelector('#project-image-preview'),
+      src = projectPhotos(editor)[0]?.src || '';
+    img.hidden = !src;
+    if (src) img.src = src;
+    view.querySelector('[data-no-photo]').hidden = !!src;
+    view.querySelector('[data-preview-title]').textContent =
+      editor.elements.title.value.trim() || 'Project title';
+    view.querySelector('[data-preview-line]').textContent =
+      [editor.elements.location.value, editor.elements.capacity.value]
+        .map((text) => text.trim())
+        .filter(Boolean)
+        .join(' · ') || 'Location';
+  }
+  function photosChanged(editor, photos, message) {
+    editor.dataset.unsaved = 'true';
+    editor.dataset.gallery = JSON.stringify(photos);
+    editor.dataset.image = photos[0]?.src || '';
+    drawProjectPhotos(editor);
+    editor.querySelector('#project-status').textContent = message;
+    window.TechouseOfficeShell.note('Not saved yet.');
   }
   function addProjectPhotos(editor, images) {
-    editor.dataset.unsaved = 'true';
     const photos = projectPhotos(editor);
     if (photos.length + images.length > 3) throw Error('Each project can have up to 3 images.');
     photos.push(
       ...images.map((src, i) => ({ src, caption: 'Project photo ' + (photos.length + i + 1) })),
     );
-    editor.dataset.gallery = JSON.stringify(photos);
-    editor.dataset.image = photos[0]?.src || '';
     editor.querySelector('[data-project-upload]').value = '';
-    drawProjectPhotos(editor);
-    editor.querySelector('#project-status').textContent =
-      'Photos added. Save this project to apply the gallery changes.';
+    photosChanged(editor, photos, 'Photos added. Save to keep them.');
   }
-  function editorMode(editor, animate = true) {
+  // After a save the page is drawn again; stay on the step the person was on.
+  let keptStep = '';
+  function keepProjectStep(editor) {
+    keptStep = editor.querySelector('.of-steps [aria-selected="true"]')?.dataset.step || '';
+  }
+  function editorMode(editor) {
+    window.TechouseContent.loadProject(editor);
     editor.dataset.revision = String(Number(editor.dataset.revision || 0) + 1);
+    editor.dataset.mode = editor.elements.projectId.value ? 'edit' : 'new';
     editor.querySelector('#project-status').textContent = '';
-    const editing = !!editor.elements.projectId.value;
-    editor.dataset.mode = editing ? 'edit' : 'new';
-    const badge = editor.querySelector('.project-mode-badge');
-    badge.textContent = editing ? 'Editing existing project' : 'Creating a new project';
-    editor.querySelector('.project-editor-help').textContent = editing
-      ? 'Update this project’s details, gallery and publishing status.'
-      : 'Start a separate project story. Save a draft while details are still being prepared.';
-    editor.querySelector('[data-new-project]').textContent = editing
-      ? 'Cancel editing'
-      : 'Clear new project';
-    editor.querySelector('button[type="submit"]').textContent = editing
-      ? 'Update project'
-      : 'Create project';
-    if (!editing && projectStatus === 'draft') editor.elements.status.value = 'draft';
-    document
-      .querySelectorAll('.managed-project-row')
-      .forEach((row) =>
-        row.classList.toggle(
-          'project-being-edited',
-          row.querySelector('[data-edit-project]').dataset.editProject ===
-            editor.elements.projectId.value,
-        ),
-      );
     drawProjectPhotos(editor);
-    // The back office stays snappy: the editor appears without a transition.
+    if (keptStep) window.TechouseOfficeShell.openStep(editor, keptStep);
+    keptStep = '';
   }
   function renderProjects() {
     const browser = document.querySelector('.project-manager-browser');
     if (!browser) return;
+    const portfolio = window.TechousePortfolio;
     const records = window.TechouseContent.snapshot().projects;
-    const all = records.filter(
-      (project) => projectStatus === 'all' || project.status === projectStatus,
-    );
-    browser.querySelectorAll('[data-office-status]').forEach((button) => {
-      button.setAttribute('aria-pressed', String(button.dataset.officeStatus === projectStatus));
-      button.querySelector('span').textContent = records.filter(
-        (project) =>
-          button.dataset.officeStatus === 'all' || project.status === button.dataset.officeStatus,
-      ).length;
-    });
-    const matches = all.filter(
+    const matches = records.filter(
       (project) =>
-        (projectSector === 'all' ||
-          window.TechousePortfolio.divisionOf(project) === projectSector) &&
+        (projectStatus === 'all' || project.status === projectStatus) &&
+        (projectSector === 'all' || portfolio.divisionOf(project) === projectSector) &&
         `${project.title} ${project.location} ${project.capacity}`
           .toLowerCase()
-          .includes(projectQuery.toLowerCase()),
+          .includes(projectQuery.trim().toLowerCase()),
     );
+    browser
+      .querySelectorAll('[data-office-status]')
+      .forEach((button) =>
+        button.setAttribute('aria-pressed', String(button.dataset.officeStatus === projectStatus)),
+      );
     const pages = Math.max(1, Math.ceil(matches.length / 5));
     projectPage = Math.min(projectPage, pages - 1);
-    browser.querySelectorAll('[data-office-sector]').forEach((button) => {
-      button.setAttribute('aria-pressed', String(button.dataset.officeSector === projectSector));
-      button.querySelector('span').textContent = all.filter(
-        (p) =>
-          button.dataset.officeSector === 'all' ||
-          window.TechousePortfolio.divisionOf(p) === button.dataset.officeSector,
-      ).length;
-    });
+    const from = projectPage * 5;
     browser.querySelector('.managed-project-list').innerHTML =
       matches
-        .slice(projectPage * 5, projectPage * 5 + 5)
-        .map(
-          (project) =>
-            `<article class="managed-project-row"><img src="${esc(project.image || 'assets/solar.jpg')}" alt="" loading="lazy"><div><span class="managed-project-meta">${esc(window.TechousePortfolio.divisions[window.TechousePortfolio.divisionOf(project)].name)} · ${esc(window.TechousePortfolio.divisions[window.TechousePortfolio.divisionOf(project)].sectors[project.sector] || project.sector || '')} · ${esc(project.status)}${project.sample ? ' · Sample' : ''}</span><h3>${esc(project.title)}</h3><p>${esc(project.location)} · ${esc(project.capacity)}</p></div><div class="managed-project-actions"><button type="button" data-edit-project="${esc(project.id)}" aria-label="Edit ${esc(project.title)}">${window.TechouseIcons.icon('dashboard')} Edit</button><button type="button" data-delete-project="${esc(project.id)}" aria-label="Remove ${esc(project.title)}">Remove</button></div></article>`,
-        )
+        .slice(from, from + 5)
+        .map((project) => {
+          const kind = portfolio.divisions[portfolio.divisionOf(project)];
+          const line = [kind.name, project.location, project.capacity].filter(Boolean).join(' · ');
+          return `<button type="button" class="of-row oc-row" data-edit-project="${esc(project.id)}"><img src="${esc(project.image || 'assets/solar.jpg')}" alt="" loading="lazy"><span class="of-row-text"><strong>${esc(project.title)}</strong><span>${esc(line)}${project.sample ? ' · Sample' : ''}</span></span><span class="of-row-side">${project.status === 'draft' ? 'Draft' : 'Published'}</span></button>`;
+        })
         .join('') ||
-      (projectStatus === 'draft' && !projectQuery && projectSector === 'all'
-        ? '<div class="empty-state"><h3>No drafts yet</h3><p>Choose Add project, then Save draft to prepare a story without publishing it.</p></div>'
-        : '<div class="empty-state"><h3>No matching projects</h3><p>Try a different category or search.</p></div>');
-    browser.querySelector('[data-office-page="-1"]').disabled = projectPage === 0;
-    browser.querySelector('[data-office-page="1"]').disabled = projectPage >= pages - 1;
+      (records.length
+        ? '<div class="of-empty"><h2 class="of-title">No projects found</h2><p class="of-muted">Try another word, or show all projects.</p><button type="button" class="of-link" data-clear-projects>Show all projects</button></div>'
+        : '<div class="of-empty"><h2 class="of-title">No projects yet</h2><p class="of-muted">Add your first finished project above. You can save it as a draft.</p></div>');
+    browser.querySelector('.managed-project-pagination').hidden = !matches.length;
+    browser.querySelectorAll('[data-office-page]').forEach((button) => {
+      const back = button.dataset.officePage === '-1';
+      button.hidden = pages === 1;
+      button.disabled = back ? projectPage === 0 : projectPage >= pages - 1;
+    });
     browser.querySelector('.managed-page-status').textContent =
-      `${matches.length ? projectPage * 5 + 1 : 0}–${Math.min(projectPage * 5 + 5, matches.length)} of ${matches.length} · Page ${projectPage + 1} of ${pages}`;
+      `Showing ${from + 1}–${Math.min(from + 5, matches.length)} of ${matches.length}`;
   }
   function mountProjects() {
     const editor = document.querySelector('#project-editor');
     if (!editor) return;
-    const grid = editor.parentElement;
-    grid.classList.add('project-manager-layout');
-    const browser = editor.nextElementSibling;
-    browser.className = 'project-manager-browser';
-    browser.innerHTML = `<div class="project-browser-heading"><div><h2>Project library</h2><p>Find a project, then choose Edit to update its details and photos.</p></div><button class="button small" type="button" data-new-project>+ Add project</button></div><div class="office-status-tabs" aria-label="Project publication status">${[
-      ['all', 'All projects'],
+    const browser = document.querySelector('.project-manager-browser'),
+      icon = window.TechouseIcons.icon;
+    browser.innerHTML = `<div class="oc-tools"><label class="oc-search">${icon('search')}<input type="search" placeholder="Search projects" aria-label="Search projects" value="${esc(projectQuery)}"></label><button class="button" type="button" data-new-project>${icon('add')}Add a project</button></div><div class="oc-filters"><div class="of-chips" role="group" aria-label="Show">${[
+      ['all', 'All'],
       ['published', 'Published'],
       ['draft', 'Drafts'],
     ]
       .map(
         ([status, label]) =>
-          `<button type="button" data-office-status="${status}" aria-pressed="false">${label} <span></span></button>`,
+          `<button type="button" class="of-chip" data-office-status="${status}" aria-pressed="false">${label}</button>`,
       )
       .join(
         '',
-      )}</div><div class="office-sector-tabs" aria-label="Filter projects by division">${[['all', 'All'], ...Object.entries(window.TechousePortfolio.divisions).map(([id, kind]) => [id, kind.name])].map(([id, label]) => `<button type="button" data-office-sector="${id}" aria-pressed="false">${esc(label)} <span></span></button>`).join('')}</div><label class="project-search-label">Search projects<input type="search" class="search-input" placeholder="Search title, location or capacity" aria-label="Search projects" value="${esc(projectQuery)}"></label><div class="managed-project-list"></div><div class="managed-project-pagination"><button type="button" class="button outline small" data-office-page="-1" aria-label="Previous five projects">← Previous</button><span class="managed-page-status" role="status" aria-live="polite"></span><button type="button" class="button outline small" data-office-page="1" aria-label="Next five projects">Next →</button></div>`;
-    grid.prepend(browser);
-    editor.classList.add('compact-project-editor');
-    editor.insertAdjacentHTML(
-      'afterbegin',
-      `<button type="button" class="project-editor-back" data-editor-back>${window.TechouseIcons.icon('arrow_back')}Back to library</button><div class="project-mode-header"><span class="project-mode-badge"></span></div>`,
-    );
-    editor
-      .querySelector('#project-image-preview')
-      .insertAdjacentHTML('afterend', '<div class="project-photo-manager"></div>');
-    editor
-      .querySelector('button[type="submit"]')
-      .insertAdjacentHTML(
-        'afterend',
-        '<button class="button outline" type="button" data-save-project-draft>Save draft</button>',
-      );
+      )}</div><select data-office-sector aria-label="Division">${[['all', 'All divisions'], ...Object.entries(window.TechousePortfolio.divisions).map(([id, kind]) => [id, kind.name])].map(([id, label]) => `<option value="${id}"${id === projectSector ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select></div><div class="of-card managed-project-list"></div><div class="managed-project-pagination oc-pages"><span class="managed-page-status" role="status" aria-live="polite"></span><button type="button" class="button outline small" data-office-page="-1" aria-label="Previous five projects">Previous</button><button type="button" class="button outline small" data-office-page="1" aria-label="Next five projects">Next</button></div>`;
+    const signal = controller.signal;
     editor.addEventListener(
       'click',
       (event) => {
         const remove = event.target.closest('[data-photo-remove]'),
           cover = event.target.closest('[data-photo-cover]');
-        if (remove || cover) {
-          editor.dataset.unsaved = 'true';
-          const photos = projectPhotos(editor),
-            index = Number((remove || cover).dataset[remove ? 'photoRemove' : 'photoCover']);
-          if (remove) photos.splice(index, 1);
-          else photos.unshift(photos.splice(index, 1)[0]);
-          editor.dataset.gallery = JSON.stringify(photos);
-          editor.dataset.image = photos[0]?.src || '';
-          drawProjectPhotos(editor);
-          editor.querySelector('#project-status').textContent =
-            'Photo list updated. Save this project to apply the changes.';
-        }
-        if (event.target.closest('[data-save-project-draft]')) {
-          editor.elements.status.value = 'draft';
-          editor.requestSubmit(editor.querySelector('button[type="submit"]'));
-        }
+        if (!remove && !cover) return;
+        const photos = projectPhotos(editor);
+        if (remove) photos.splice(Number(remove.dataset.photoRemove), 1);
+        else photos.unshift(photos.splice(Number(cover.dataset.photoCover), 1)[0]);
+        photosChanged(editor, photos, 'Photos changed. Save to keep them.');
       },
-      { signal: controller.signal },
+      { signal },
+    );
+    editor.addEventListener('input', () => drawProjectPreview(editor), { signal });
+    editor.addEventListener('change', () => drawProjectPreview(editor), { signal });
+    // Enter in a field must not publish by accident; only the Publish button does.
+    editor.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key === 'Enter' && event.target.matches('input')) event.preventDefault();
+      },
+      { signal },
     );
     document.addEventListener(
       'click',
       (event) => {
-        const opener = event.target.closest('[data-edit-project],[data-new-project]');
-        if (opener)
-          queueMicrotask(() => {
-            if (!editor.isConnected) return;
-            editorMode(editor);
-            // Phones show the library first; the editor opens on Add or Edit and closes on Cancel.
-            const fromEditor = editor.contains(opener);
-            grid.classList.toggle('editor-open', !fromEditor);
-            if (matchMedia('(max-width: 760px)').matches)
-              (fromEditor ? browser : editor).scrollIntoView({ block: 'start' });
-          });
-        if (event.target.closest('[data-editor-back]')) {
-          grid.classList.remove('editor-open');
-          browser.scrollIntoView({ block: 'start' });
-        }
+        const hide = event.target.closest('[data-unpublish-project]');
+        if (!hide && !event.target.closest('[data-save-project-draft]')) return;
+        if (
+          !hide &&
+          editor.elements.status.value === 'published' &&
+          !confirm('Saving as a draft takes this project off the website. Continue?')
+        )
+          return;
+        editor.requestSubmit();
       },
-      { signal: controller.signal },
+      { signal },
     );
-    editor
-      .querySelector('h2')
-      .insertAdjacentHTML(
-        'afterend',
-        '<p class="project-editor-help">Create a new story or select Edit from the library.</p>',
-      );
     browser.addEventListener(
       'input',
       (event) => {
-        if (event.target.matches('input[type="search"]')) {
-          projectQuery = event.target.value;
-          projectPage = 0;
-          renderProjects();
-        }
+        if (event.target.matches('input[type="search"]')) projectQuery = event.target.value;
+        else if (event.target.matches('[data-office-sector]')) projectSector = event.target.value;
+        else return;
+        projectPage = 0;
+        renderProjects();
       },
-      { signal: controller.signal },
+      { signal },
     );
     browser.addEventListener(
       'click',
       (event) => {
-        const status = event.target.closest('[data-office-status]');
+        const status = event.target.closest('[data-office-status]'),
+          page = event.target.closest('[data-office-page]');
         if (status) {
           projectStatus = status.dataset.officeStatus;
           projectPage = 0;
-          renderProjects();
-        }
-        const sector = event.target.closest('[data-office-sector]'),
-          page = event.target.closest('[data-office-page]');
-        if (sector) {
-          projectSector = sector.dataset.officeSector;
-          projectPage = 0;
-          renderProjects();
-        }
-        if (page) {
-          projectPage += Number(page.dataset.officePage);
-          renderProjects();
-        }
+        } else if (page) projectPage += Number(page.dataset.officePage);
+        else if (event.target.closest('[data-clear-projects]')) {
+          projectQuery = '';
+          projectStatus = projectSector = 'all';
+          browser.querySelector('input[type="search"]').value = '';
+          browser.querySelector('[data-office-sector]').value = 'all';
+        } else return;
+        renderProjects();
       },
-      { signal: controller.signal },
+      { signal },
     );
-    window.TechouseContent.syncProjectDivision(editor);
     renderProjects();
-    editorMode(editor, false);
+    editorMode(editor);
   }
   function mount() {
     controller?.abort();
@@ -763,5 +730,5 @@ window.TechouseOfficeUI = (() => {
       event.returnValue = '';
     }
   });
-  return { mount, refresh, markSaved, projectPhotos, addProjectPhotos };
+  return { mount, refresh, markSaved, projectPhotos, addProjectPhotos, keepProjectStep };
 })();
