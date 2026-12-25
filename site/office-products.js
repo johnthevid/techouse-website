@@ -532,6 +532,7 @@ window.TechouseProducts = (() => {
         return draw('[data-product-image]');
       }
       if (at('[data-cancel-product]')) {
+        if (!confirm('Undo every change you made to this product?')) return;
         select(stored() || blank(draft.category));
         return draw('.ix-save-state');
       }

@@ -107,37 +107,35 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   const replacementRecovery = (await page.locator('#recovery-codes').innerText()).trim().split('\n')[0];
   await page.locator('#saved-codes').click();
   await page.waitForURL('**/office.html#/office');
-  await page.waitForSelector('.office-header-title');
-  assert.equal(await page.locator('#header [data-secure-signout]').count(), 1);
+  await page.waitForSelector('#office-overview-live');
+  assert(await page.locator('.office-side [data-secure-signout]').isVisible());
   assert.equal(await page.locator('.admin-disclosure [data-secure-signout]').count(), 0);
-  await page.waitForSelector('.office-dashboard');
   await page.setViewportSize({ width: 320, height: 640 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  const officeMenu = page.getByRole('button', { name: 'Menu', exact: true });
-  await officeMenu.click();
-  assert.equal(await officeMenu.getAttribute('aria-expanded'), 'true');
-  assert(await page.locator('.office-header-controls [data-secure-signout]').isVisible());
-  assert.equal(await page.locator('.office-menu-nav a[aria-current]').innerText(), 'Overview');
-  await page.locator('.office-menu-nav [data-tab="inquiries"]').focus();
+  // Phones: a bar at the bottom, and signing out under the name at the top.
+  const officeMenu = page.locator('.office-menu-nav');
+  const menuBox = await officeMenu.boundingBox();
+  assert(Math.abs(menuBox.y + menuBox.height - 640) < 2);
+  assert.match(await officeMenu.locator('a[aria-current]').innerText(), /Home/);
+  await page.locator('.office-account summary').click();
+  assert(await page.locator('.office-account [data-secure-signout]').isVisible());
   await page.keyboard.press('Escape');
-  assert.equal(await officeMenu.getAttribute('aria-expanded'), 'false');
-  assert(await officeMenu.evaluate((button) => button === document.activeElement));
-  await officeMenu.click();
-  await page.locator('.office-menu-nav [data-tab="inquiries"]').click();
+  assert.equal(await page.locator('.office-account[open]').count(), 0);
+  await officeMenu.locator('[data-tab="inquiries"]').click();
   await page.waitForURL('**/office.html#/office/inquiries');
-  assert.equal(await officeMenu.getAttribute('aria-expanded'), 'false');
-  await officeMenu.click();
-  await page.locator('.office-menu-nav [data-tab="calendar"]').click();
+  await officeMenu.locator('a[aria-current]', { hasText: 'Inquiries' }).waitFor();
+  await officeMenu.locator('[data-tab="calendar"]').click();
   await page.waitForURL('**/office.html#/office/calendar');
-  await page.locator('.visit-calendar-day').first().waitFor();
-  assert.equal(await page.locator('.visit-calendar-grid th').count(), 7);
-  assert(await page.locator('.visit-calendar-day').count() >= 28);
+  await page.locator('.oh-day').first().waitFor();
+  assert.equal(await page.locator('.oh-grid th').count(), 7);
+  assert(await page.locator('.oh-day').count() >= 28);
   await page.getByRole('button', { name: 'Week', exact: true }).click();
-  await page.waitForFunction(() => document.querySelectorAll('.visit-calendar-day').length === 7);
+  await page.waitForFunction(() => document.querySelectorAll('.oh-day').length === 7);
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   const week = await page.locator('[data-calendar-range]').innerText();
   const manilaToday = new Date(Date.now() + 8 * 3600000);
-  const daysUntilMonday = ((8 - manilaToday.getUTCDay()) % 7) || 7;
+  // Weeks start on Sunday, so next week's Monday is 8 days from today's Sunday.
+  const daysUntilMonday = 8 - manilaToday.getUTCDay();
   const visitDate = new Date(+manilaToday + daysUntilMonday * 86400000).toISOString().slice(0, 10);
   const reserved = {
     date: visitDate,
@@ -165,53 +163,49 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   await page.getByRole('button', { name: 'Next week' }).click();
   assert.notEqual(await page.locator('[data-calendar-range]').innerText(), week);
   await page.locator(`[data-calendar-date="${visitDate}"]`).click();
-  const slot = page.locator('.visit-calendar-entry').filter({ hasText: 'Visit test' });
-  await slot.getByRole('button', { name: 'Approve visit' }).click();
-  await slot.getByText('Approved', { exact: false }).waitFor();
+  const slot = page.locator('[data-visit-entry]').filter({ hasText: 'Visit test' });
+  await slot.getByRole('button', { name: 'Confirm visit' }).click();
+  await slot.getByText('confirmed', { exact: false }).first().waitFor();
   page.once('dialog', (dialog) => dialog.accept());
-  await slot.getByRole('button', { name: 'Release slot' }).click();
+  await slot.getByRole('button', { name: 'Free up this time' }).click();
   await slot.waitFor({ state: 'detached' });
   f.db.prepare('DELETE FROM inquiries WHERE id=?').run('TEST-VISIT');
   await page.goto(f.env.APP_ORIGIN + '/office.html#/office');
-  await page.waitForSelector('.office-dashboard');
+  await page.waitForSelector('#office-overview-live');
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.locator('[data-theme-choice="dark"]').click();
-  assert.equal(
-    await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundColor),
-    'rgb(24, 34, 31)',
-  );
+  // The look is chosen in Settings, is remembered, and reaches every screen.
+  const chooseLook = async (look) => {
+    const here = new URL(page.url()).hash;
+    await page.goto(f.env.APP_ORIGIN + '/office.html#/office/settings');
+    await page.locator(`[data-look-choice="${look}"]`).click();
+    assert.equal(
+      await page.locator(`[data-look-choice="${look}"]`).getAttribute('aria-pressed'),
+      'true',
+    );
+    await page.goto(f.env.APP_ORIGIN + '/office.html' + here);
+  };
+  const pageColour = () =>
+    page.locator('body').evaluate((el) => getComputedStyle(el).backgroundColor);
+  const nightCards = (selector) =>
+    page.waitForFunction((css) => {
+      const card = document.querySelector(css);
+      return card && getComputedStyle(card).backgroundColor === 'rgb(29, 44, 59)';
+    }, selector, { timeout: 5000 });
+  await chooseLook('night');
+  assert.equal(await pageColour(), 'rgb(20, 33, 48)');
   await page.reload();
-  await page.waitForSelector('.office-dashboard');
-  assert.equal(
-    await page.locator('[data-theme-choice="dark"]').getAttribute('aria-pressed'),
-    'true',
-  );
+  await page.waitForSelector('#office-overview-live');
+  assert.equal(await pageColour(), 'rgb(20, 33, 48)');
   await page.goto(f.env.APP_ORIGIN + '/office.html#/office/new');
-  await page.waitForSelector('.editor-aside');
-  assert.equal(
-    await page.locator('.editor-aside').evaluate((el) => getComputedStyle(el).backgroundColor),
-    'rgb(38, 57, 47)',
-  );
-  assert.equal(
-    await page
-      .locator('#header .brand-logo')
-      .evaluate((el) => getComputedStyle(el).backgroundColor),
-    'rgba(0, 0, 0, 0)',
-  );
+  await page.waitForSelector('#post-form');
+  await nightCards('.of-card');
   await page.goto(f.env.APP_ORIGIN + '/office.html#/office/posts');
-  await page.waitForSelector('.table-heading');
-  assert.equal(
-    await page.locator('.table-heading').evaluate((el) => getComputedStyle(el).backgroundColor),
-    'rgb(38, 57, 47)',
-  );
+  await page.waitForSelector('#post-rows');
+  await nightCards('.of-card');
   await page.goto(f.env.APP_ORIGIN + '/office.html#/office');
-  await page.waitForSelector('.office-dashboard');
-  await page.locator('[data-theme-choice="grey"]').click();
-  assert.equal(
-    await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundColor),
-    'rgb(222, 223, 223)',
-  );
-  await page.locator('[data-theme-choice="light"]').click();
+  await page.waitForSelector('#office-overview-live');
+  await chooseLook('afternoon');
+  assert.notEqual(await pageColour(), 'rgb(20, 33, 48)');
   assert.equal(await page.locator('.office-helper, .helper-tour').count(), 0);
   // Inquiries come from the shared database for signed-in staff.
   // This browser also keeps its own sent-request history, used later by the public inquiry flow.
@@ -269,35 +263,29 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
     'Test reviewed inquiry',
   );
   await page.reload();
-  await page.waitForSelector('.ix-latest-list');
-  await page.locator('[data-theme-choice="dark"]').click();
+  await page.waitForSelector('[data-home-first] .button');
+  await chooseLook('night');
+  await page.goto(f.env.APP_ORIGIN + '/office.html#/office/inquiries');
+  await page.waitForSelector('.oh-rows .of-row');
+  await nightCards('.of-card');
   assert.equal(
     await page
-      .locator('.ix-latest-list a')
+      .locator('.oh-rows .of-row strong')
       .first()
       .evaluate((el) => getComputedStyle(el).color),
-    'rgb(237, 242, 234)',
+    'rgb(241, 245, 247)',
   );
-  await page.goto(f.env.APP_ORIGIN + '/office.html#/office/inquiries');
-  await page.waitForSelector('.ix-list .ix-row');
-  assert.equal(
-    await page.locator('.ix-list-wrap').evaluate((el) => getComputedStyle(el).backgroundColor),
-    'rgb(34, 49, 42)',
-  );
-  await page.locator('[data-theme-choice="light"]').click();
+  await chooseLook('afternoon');
   await page.goto(f.env.APP_ORIGIN + '/office.html#/office');
-  await page.waitForFunction(
-    () => document.querySelector('[data-stat="awaiting"]')?.textContent === '1',
-  );
-  assert.equal(await page.locator('[data-stat="recent"]').textContent(), '2');
+  await page.waitForSelector('[data-home-first] .button');
+  assert.match(await page.locator('[data-home-first]').innerText(), /Test customer/);
   assert.match(
     await page.locator('.office-menu-nav [data-tab="inquiries"] .tab-count').innerText(),
-    /^1\s+not opened/,
+    /^1\b/,
   );
-  assert.equal(await page.locator('.office-three-tasks > article').count(), 3);
-  await page.locator('.ix-latest-list a').first().click();
-  await page.waitForSelector('.ix-detail h2');
-  assert.equal(await page.locator('.ix-detail h2').textContent(), 'Test customer');
+  await page.locator('[data-home-first] .button').click();
+  await page.waitForSelector('#ix-detail-name');
+  assert.equal(await page.locator('#ix-detail-name').textContent(), 'Test customer');
   await page.waitForFunction(() => !document.querySelector('.office-menu-nav .tab-count'));
   assert.ok(f.db.prepare("SELECT seen FROM inquiries WHERE id='TH-TEST-1'").get().seen);
   await page.locator('[data-inquiry-status]').selectOption('qualified');
@@ -309,7 +297,7 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
     'qualified',
   );
   await page.locator('#ix-note-text').fill('Quote sent.');
-  await page.locator('[data-inquiry-note] button').click();
+  // Notes save on their own a moment after typing stops.
   await page.waitForFunction(
     () => document.querySelector('.ix-save-state')?.textContent === 'Note saved.',
   );
@@ -317,113 +305,54 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
     f.db.prepare("SELECT note FROM inquiries WHERE id='TH-TEST-1'").get().note,
     'Quote sent.',
   );
-  await page.locator('[data-inquiry-view="contacted"]').click();
-  assert.equal(await page.locator('.ix-list .ix-row').count(), 1);
-  await page.locator('[data-inquiry-view="all"]').click();
+  await page.locator('select[data-inquiry-view]').selectOption('contacted');
+  assert.equal(await page.locator('.oh-rows .of-row').count(), 1);
+  await page.locator('select[data-inquiry-view]').selectOption('all');
   await page.locator('[data-inquiry-search]').fill('makati');
-  assert.equal(await page.locator('.ix-list .ix-row').count(), 1);
+  assert.equal(await page.locator('.oh-rows .of-row').count(), 1);
   await page.goto(f.env.APP_ORIGIN + '/office.html#/office/traffic');
-  await page.waitForSelector('.ix-stats');
+  await page.waitForSelector('.rp-headlines');
   assert.equal(await page.locator('.ix-pages tbody tr').count(), 13);
 
   await page.setViewportSize({ width: 2560, height: 1440 });
   await page.goto(f.env.APP_ORIGIN + '/office.html#/office/posts');
-  await page.waitForSelector('.post-table');
-  assert(
-    await page.evaluate(
-      () =>
-        Math.abs(document.querySelector('#footer').getBoundingClientRect().bottom - innerHeight) <
-        2,
-    ),
-  );
-
-  assert.equal(await page.locator('#header .office-header-title').textContent(), 'Back office');
+  await page.waitForSelector('#post-rows');
+  assert(await page.locator('#footer').isHidden());
   assert.equal(
     await page.locator('#header .nav-actions, #header .nav-links, #header .reading-size').count(),
     0,
   );
-  assert.equal(await page.locator('#footer .footer-top').count(), 0);
-  assert((await page.locator('#footer').textContent()).includes('Website content management'));
-
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(f.env.APP_ORIGIN + '/office.html#/office/projects');
-  await page.waitForSelector('#project-editor');
-  await page.locator('[data-theme-choice="dark"]').click();
-  assert.equal(
-    await page
-      .locator('.project-mode-header')
-      .evaluate((el) => getComputedStyle(el).backgroundColor),
-    'rgb(41, 61, 49)',
-  );
-  assert.equal(
-    await page
-      .locator('.project-manager-browser')
-      .evaluate((el) => getComputedStyle(el).backgroundColor),
-    'rgb(24, 34, 31)',
-  );
-  assert.equal(
-    await page
-      .locator('#project-editor .content-field')
-      .first()
-      .evaluate((el) => getComputedStyle(el).backgroundColor),
-    'rgba(0, 0, 0, 0)',
-  );
-  assert.equal(
-    await page
-      .locator('.managed-project-row')
-      .first()
-      .evaluate((el) => getComputedStyle(el).backgroundColor),
-    'rgb(32, 54, 43)',
-  );
-  assert.equal(
-    await page
-      .locator('.managed-project-actions [data-edit-project]')
-      .first()
-      .evaluate((el) => getComputedStyle(el).color),
-    'rgb(217, 234, 220)',
-  );
-  assert.equal(
-    await page
-      .locator('.office-sector-tabs [aria-pressed="true"]')
-      .evaluate((el) => getComputedStyle(el).backgroundColor),
-    'rgb(51, 94, 69)',
-  );
-  const inactiveStatus = page.locator('.office-status-tabs button[aria-pressed="false"]').first();
-  const statusColors = await inactiveStatus.evaluate((el) => [
-    getComputedStyle(el).backgroundColor,
-    getComputedStyle(el).color,
-  ]);
-  await inactiveStatus.hover();
-  assert.deepEqual(
-    await inactiveStatus.evaluate((el) => [
-      getComputedStyle(el).backgroundColor,
-      getComputedStyle(el).color,
-    ]),
-    statusColors,
-  );
-  await page.locator('#header .office-signout').hover();
-  assert.equal(
-    await page.locator('#header .office-signout').evaluate((el) => getComputedStyle(el).color),
-    'rgb(24, 34, 31)',
-  );
-  await page.screenshot({ path: '/tmp/unified-project-library-dark.png' });
-  assert.equal(
-    await page
-      .locator('.project-photo-manager')
-      .evaluate((el) => getComputedStyle(el).backgroundColor),
-    'rgb(41, 61, 49)',
-  );
-  await page.locator('[data-theme-choice="light"]').click();
+  await page.waitForSelector('.managed-project-list [data-edit-project]');
+  await chooseLook('night');
+  await page.waitForSelector('.managed-project-list [data-edit-project]');
+  await nightCards('.managed-project-list');
+  await page.locator('[data-new-project]').click();
+  await nightCards('#project-editor');
+  await page.locator('#main .office-back:visible').click();
+  await chooseLook('afternoon');
+  await page.locator('.managed-project-list [data-edit-project]').first().waitFor();
+  await page.locator('[data-new-project]').click();
+  const projectStep = (id) => page.locator(`#project-editor [data-step="${id}"]`).click();
+  await projectStep('basics');
   await page.locator('#project-editor input[name="title"]').fill('Unsaved project regression');
-  page.once('dialog', (dialog) => dialog.dismiss());
-  await page.locator('.project-browser-heading [data-new-project]').click();
+  await Promise.all([
+    page.waitForEvent('dialog').then((dialog) => dialog.dismiss()),
+    page.locator('#main .office-back:visible').click(),
+  ]);
   assert.equal(
     await page.locator('#project-editor input[name="title"]').inputValue(),
     'Unsaved project regression',
   );
-  page.once('dialog', (dialog) => dialog.accept());
-  await page.locator('.project-browser-heading [data-new-project]').click();
-  assert.equal(await page.locator('#project-editor input[name="title"]').inputValue(), '');
+  await Promise.all([
+    page.waitForEvent('dialog').then((dialog) => dialog.accept()),
+    page.locator('#main .office-back:visible').click(),
+  ]);
   await page.locator('[data-edit-project="theme-project"]').click();
+  await page.waitForFunction(
+    () => document.querySelector('#project-editor [name="projectId"]')?.value === 'theme-project',
+  );
   const projectDetails = {
     system: 'Grid-tied solar',
     monthlySavings: '₱18,000',
@@ -432,18 +361,28 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
     engineeringChallenges: 'Designed mounting around existing roof penetrations.',
     clientFeedback: 'Clear communication throughout the project.',
   };
-  for (const [name, value] of Object.entries(projectDetails))
-    await page.locator(`#project-editor [name="${name}"]`).fill(value);
+  for (const [name, value] of Object.entries(projectDetails)) {
+    const field = page.locator(`#project-editor [name="${name}"]`);
+    if (!(await field.isVisible()))
+      await projectStep(
+        await field.evaluate((el) => el.closest('[data-step-panel]').dataset.stepPanel),
+      );
+    await field.fill(value);
+  }
   const projectSave = page.waitForResponse(
     (response) =>
       response.url().includes('/api/admin/content') && response.request().method() === 'PUT',
   );
-  await page.locator('#project-editor button[type="submit"]').click();
+  await page.locator('[data-publish-project]').click();
   assert.equal((await projectSave).status(), 200);
   await page.waitForFunction(
-    () => document.querySelector('#project-editor input[name="projectId"]')?.value === '',
+    () => document.querySelector('[data-view-note]')?.textContent.endsWith('All changes saved.'),
   );
+  await page.locator('#main .office-back:visible').click();
   await page.locator('[data-edit-project="theme-project"]').click();
+  await page.waitForFunction(
+    () => document.querySelector('#project-editor [name="projectId"]')?.value === 'theme-project',
+  );
   for (const [name, value] of Object.entries(projectDetails))
     assert.equal(await page.locator(`#project-editor [name="${name}"]`).inputValue(), value);
   const storedProject = JSON.parse(
@@ -456,31 +395,13 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   const portfolioText = await page.locator('#project-detail-dialog').textContent();
   for (const value of Object.values(projectDetails)) assert(portfolioText.includes(value));
   await page.getByRole('button', { name: 'Close project details' }).click();
-  await page.goto(f.env.APP_ORIGIN + '/office.html#/office/customizer');
+  await page.goto(f.env.APP_ORIGIN + '/office.html#/office/customizer/homepage');
   await page.waitForSelector('#website-customizer');
-  await page.locator('[data-theme-choice="dark"]').click();
-  assert.equal(
-    await page
-      .locator('.banner-preview-panel')
-      .evaluate((el) => getComputedStyle(el).backgroundColor),
-    'rgb(34, 49, 42)',
-  );
-  assert.equal(
-    await page.locator('.preview-toolbar').evaluate((el) => getComputedStyle(el).backgroundColor),
-    'rgb(34, 49, 42)',
-  );
-  assert.equal(
-    await page.locator('.preview-help').evaluate((el) => getComputedStyle(el).color),
-    'rgb(186, 201, 189)',
-  );
-  assert.equal(
-    await page
-      .locator('.banner-image-selector button')
-      .last()
-      .evaluate((el) => getComputedStyle(el).color),
-    'rgb(231, 238, 232)',
-  );
-  await page.locator('[data-theme-choice="light"]').click();
+  await chooseLook('night');
+  await page.waitForSelector('#website-customizer');
+  await nightCards('#website-customizer .of-card');
+  await chooseLook('afternoon');
+  await page.waitForSelector('#website-customizer');
   assert.equal(
     await page
       .locator(
@@ -583,7 +504,8 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
     document.querySelector('#content-status').textContent.includes('saved online'),
   );
   // Solar calculator rate: staff update Meralco's monthly rate in the customizer.
-  await page.locator('[data-customizer-section="solar-rate"]').click();
+  await page.goto(f.env.APP_ORIGIN + '/office.html#/office/customizer/solar');
+  await page.locator('[data-customizer-section="solar-rate"]:visible').click();
   await page.locator('input[name="electricityRate"]').fill('15.551');
   await page.locator('input[name="electricityRateNote"]').fill('Meralco, November 2026');
   // Refer & Earn commission sits in the same section; 3% is the default.
@@ -605,6 +527,7 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
       closedDivisions: ['development'],
     },
   );
+  await page.goto(f.env.APP_ORIGIN + '/office.html#/office/customizer/homepage');
   await page.locator('[data-customizer-section="opening"]').click();
   // Review actions wait for the server; a rejected save keeps the draft and dialog open.
   await page.locator('textarea[name=".landing-kicker"]').fill('Saved through the changes review');
@@ -620,10 +543,10 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   assert.equal((await rejected).status(), 409);
   await page.waitForFunction(() => !document.querySelector('[data-save-leave]').disabled);
   assert.equal(await page.locator('#draft-review-dialog[open]').count(), 1);
-  assert.ok(page.url().endsWith('#/office/customizer'));
+  assert.ok(page.url().endsWith('#/office/customizer/homepage'));
   await page.locator('[data-save-leave]').click();
   await page.waitForURL('**/office.html#/office/projects');
-  await page.waitForSelector('#project-editor');
+  await page.waitForSelector('.managed-project-list');
   assert.equal(
     JSON.parse(f.db.prepare('SELECT body FROM content WHERE id=1').get().body).text[
       '.landing-kicker'
@@ -670,7 +593,7 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
     location.hash = '/office';
   });
   await page.waitForURL('**/office.html#/office');
-  await page.waitForSelector('.admin-tabs', { state: 'attached' });
+  await page.waitForSelector('.office-menu-nav');
   assert.equal(await page.locator('.previous-page-snapshot').count(), 0);
   for (const route of [
     '/about',
@@ -771,7 +694,7 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   await page.getByRole('button', { name: 'Close project details' }).click();
   await page.goto(f.env.APP_ORIGIN + '/#/office');
   await page.waitForURL('**/office.html#/office');
-  await page.waitForSelector('.admin-tabs', { state: 'attached' });
+  await page.waitForSelector('.office-menu-nav');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({
     path: '/tmp/techouse-restored-office-mobile.png',
@@ -784,30 +707,33 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   );
   for (const width of [390, 1299]) {
     await page.setViewportSize({ width, height: 844 });
-    for (const theme of ['light', 'dark', 'grey']) {
+    for (const look of ['afternoon', 'night']) {
+      await chooseLook(look);
       for (const section of [
         'office',
         'office/posts',
         'office/new',
         'office/projects',
+        'office/calendar',
+        'office/settings',
         'office/customizer',
+        'office/customizer/homepage',
+        'office/customizer/solar',
         'office/inquiries',
         'office/traffic',
         'office/products',
       ]) {
         await page.goto(f.env.APP_ORIGIN + '/office.html#/' + section);
         await page.waitForSelector('.admin-shell');
-        if (width === 390) await officeMenu.click();
-        await page.locator('[data-theme-choice="' + theme + '"]').click();
         assert(
           await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
-          'Overflow: ' + section + ' ' + theme + ' ' + width,
+          'Overflow: ' + section + ' ' + look + ' ' + width,
         );
-        if (width === 390) await officeMenu.click();
       }
     }
   }
-  await page.locator('.office-menu-nav').getByRole('link', { name: 'Account security' }).click();
+  await page.goto(f.env.APP_ORIGIN + '/office.html#/office/settings');
+  await page.locator('#main a[href*="admin#security"]').first().click();
   await page.waitForSelector('#account-security');
   await page.setViewportSize({ width: 1440, height: 1100 });
   const settings = page.getByRole('tablist', { name: 'Account security settings' });
@@ -818,8 +744,8 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   await page.getByRole('tabpanel', { name: 'Email notifications' }).waitFor();
   await settings.getByRole('tab', { name: 'Email notifications' }).press('End');
   await page.getByRole('tabpanel', { name: 'Team accounts' }).waitFor();
-  await settings.getByRole('tab', { name: 'Quote verification' }).click();
-  await page.getByRole('tabpanel', { name: 'Quote verification' }).waitFor();
+  await settings.getByRole('tab', { name: 'Customer emails' }).click();
+  await page.getByRole('tabpanel', { name: 'Customer emails' }).waitFor();
   assert.equal(await page.getByRole('tabpanel').count(), 1);
   const verification = page.locator('#inquiry-verification-settings');
   const required = verification.getByRole('checkbox');
@@ -838,10 +764,10 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
   await verification.locator('[name="password"]').fill(credentials.password);
   await verification.getByRole('button', { name: 'Save verification setting' }).click();
   await page.waitForFunction(() => document.querySelector('#inquiry-verification-result').textContent.startsWith('Saved.'));
-  await page.getByRole('link', { name: 'Back to overview' }).click();
+  await page.locator('.office-menu-nav [data-tab="dashboard"]').click();
   await page.waitForURL('**/office.html#/office');
   await page.goto(f.env.APP_ORIGIN + '/admin#security');
-  await settings.getByRole('tab', { name: 'Quote verification' }).click();
+  await settings.getByRole('tab', { name: 'Customer emails' }).click();
   await page.waitForFunction(() => document.querySelector('#inquiry-verification-settings [name="required"]').checked);
   assert.match(await verificationResult.textContent(), /Email codes are required/);
   const deliveries = [];

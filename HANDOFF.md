@@ -1,5 +1,16 @@
 # Current handoff
 
+## New back office (25 December 2026)
+
+- **What:** Dex approved the canvas design "full back office, left menu". Every office screen now shares one frame (`site/office-shell.js`, `site/office-shell.css`): a left menu (icon strip up to 1160px, bottom bar up to 900px), a nature view at the top that keeps about three quarters of its height while scrolling, and looks for morning, afternoon and night (`site/office-theme.js`; chosen in Settings, Automatic by default, applied when a page opens). Six sections: Home, Inquiries, Visits, Website (Pages, Projects, Products, Updates), Reports, Settings. All editors work in steps with Save draft and Publish in the same place.
+- **New routes:** `/office/settings`, `/office/customizer/<page>`, and `/admin#security-<email|verification|accounts|password|authenticator>`.
+- **Screen styles:** `office-home.css`, `office-pages.css`, `office-catalogue.css`, `office-settings.css`. View photos: `site/assets/office/`.
+- **Changed behaviour:** team notes save by themselves; the visit calendar starts on Sunday; desktop Inquiries opens on the list; Light/Dark/Grey became the three looks (a saved Dark becomes night); visitor numbers live in Reports only; Enter never publishes; taking a published item off the website, discarding and undoing all ask first.
+- **Judge:** a fresh Claude Opus said "not ready" on the first pass (1 blocker, 4 major). All of those are fixed, plus two minor ones. Left open: Projects and Products still ask with the browser's own box when leaving.
+- **Checks:** the browser tests for the office (`round3-browser`, `staff-helper`, `leave-guard`, `solar-products`, `project-photos-browser`, `account-security`, `settings-lock`, `calendar-view`) and the related unit tests. Layout, contrast and touch size at 360, 390, 1024 and 1440px. The full suite was not run.
+- **Not done:** the sign-in form keeps its look. The view photos are about 1200px wide; sharper originals and the right to reuse them need confirming. Old `.ix-*` and project CSS that nothing uses any more is still in the files. No database change is needed.
+- **Status:** branch `dex/project-thread-15mi89`, draft pull request, not merged or deployed. Going live needs Dex's approval.
+
 ## 100x skills for cloud sessions (25 December 2026)
 
 - **What:** Dex asked for the 100x skill suite (DeadInternetStudios/100x-engineer-skill, pinned release 0.2.0) in every cloud Claude Code session. The skills are copied into `.claude/skills` (`100x`, its modes and `unslop-text`). `.claude/settings.json` runs `.claude/hooks/install-100x.sh` at session start, in cloud sessions only; it checks the release's SHA-256 before installing the `100x` command. `CLAUDE.md` imports `AGENTS.md` and holds the 100x rules.
