@@ -205,7 +205,7 @@ test('browser: system admin sees Team accounts tab and 30 personalized greetings
   await sys.page.goto(f.env.APP_ORIGIN + '/office.html#/office');
   await sys.page.waitForSelector('#office-overview-live h1');
   const dexHeading = await sys.page.locator('#office-overview-live h1').textContent();
-  assert.match(dexHeading, /Dex/, `Expected Dex in overview greeting, got: ${dexHeading}`);
+  assert.match(dexHeading, /^Good (morning|afternoon|evening), Dex$/, `Expected a greeting for Dex, got: ${dexHeading}`);
 
   const greetingCount = await sys.page.evaluate(() => {
     const all = Object.values(window.TechouseGreetings.bands).flat();
@@ -250,6 +250,6 @@ test('browser: system admin sees Team accounts tab and 30 personalized greetings
   await staff.page.goto(f.env.APP_ORIGIN + '/office.html#/office');
   await staff.page.waitForSelector('#office-overview-live h1');
   const staffHeading = await staff.page.locator('#office-overview-live h1').textContent();
-  assert.match(staffHeading, /Techouse/, `Expected Techouse in overview greeting, got: ${staffHeading}`);
+  assert.match(staffHeading, /^Good (morning|afternoon|evening), Techouse$/, `Expected a greeting for Techouse, got: ${staffHeading}`);
   await staff.context.close();
 });

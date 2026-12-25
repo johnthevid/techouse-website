@@ -962,30 +962,14 @@ function adminDashboard() {
       hourCycle: 'h23',
     }).format(new Date()),
   );
-  const greeting = officeGreeting(window.TechouseAdmin?.name || 'Techouse', hour);
-  const projects = window.TechouseContent.snapshot().projects;
-  const published = projects.filter((p) => p.status === 'published').length;
-  const tasks = [
-    [
-      'Inquiries',
-      'Read new requests, set where each one stands and download them as a spreadsheet.',
-      '/office/inquiries',
-      'info',
-    ],
-    [
-      'Traffic & leads',
-      'See how many people visit, where they come from and which posts or ads bring inquiries.',
-      '/office/traffic',
-      'arrow_outward',
-    ],
-    [
-      'Projects',
-      `Add and publish project stories for all five divisions. ${published} published now.`,
-      '/office/projects',
-      'solar_power',
-    ],
+  const name = window.TechouseAdmin?.name || 'Techouse';
+  const part = hour >= 5 && hour < 12 ? 'morning' : hour >= 12 && hour < 18 ? 'afternoon' : 'evening';
+  const start = [
+    ['add', 'Add a project', '/office/projects'],
+    ['edit_note', 'Write an update', '/office/new'],
+    ['web', 'Edit the homepage', '/office/customizer'],
   ];
-  return `<section class="container admin-shell office-dashboard" id="office-overview-live">${adminTop(greeting, 'Here’s what’s happening on your website this week.')}${adminTabs('dashboard')}<div class="office-dashboard-grid"><section class="office-recent-inquiries"><div class="office-section-heading"><h2>Latest inquiries</h2><a class="text-link" href="#/office/inquiries">All inquiries ${arrow}</a></div><div class="ix-latest"></div></section><div class="office-overview-stats office-stats-four"><a href="#/office/traffic"><span>Visitors, last 7 days</span><strong data-stat="visitors">…</strong><small data-stat="visitors-note"></small></a><a href="#/office/inquiries"><span>Inquiries, last 7 days</span><strong data-stat="recent">…</strong><small>Spam excluded</small></a><a href="#/office/inquiries"><span>Not opened yet</span><strong data-stat="awaiting">…</strong><small>Open to mark as seen</small></a><a href="#/office/projects"><span>Published projects</span><strong>${published}</strong><small>${posts.filter((p) => p.status === 'draft').length} draft updates</small></a></div></div>${window.TechouseAdmin ? '' : '<p class="office-delivery-note">Local workspace: inquiry counts cover demo requests saved in this browser.</p>'}<div class="office-tool-grid office-three-tasks">${tasks.map(([title, description, path, icon]) => `<article class="office-tool-card">${window.TechouseIcons.icon(icon)}<h2>${esc(title)}</h2><p>${description}</p><div class="office-task-actions"><a class="button outline" href="#${path}"><span class="office-task-action-label">Open ${esc(title.toLowerCase())}</span> ${arrow}</a></div></article>`).join('')}</div></section>`;
+  return `<section class="container admin-shell" id="office-overview-live" data-greeting="${esc(officeGreeting(name, hour))}">${adminTop(`Good ${part}, ${esc(name)}`, 'Looking for what needs you.', '', { home: true })}${adminTabs('dashboard')}<div class="of-split"><div class="of-stack"><section class="of-card of-pad oh-first" data-home-first><p class="oh-lead" role="status">Loading inquiries…</p></section><section class="of-card" data-home-after hidden></section></div><section class="of-card oh-start"><h2 class="of-title">Start something</h2>${start.map(([icon, label, path]) => `<a class="of-link" href="#${path}">${window.TechouseIcons.icon(icon)}${label}</a>`).join('')}</section></div>${window.TechouseAdmin ? '' : '<p class="of-muted">Local workspace: this page reads demo requests saved in this browser.</p>'}</section>`;
 }
 function adminPosts() {
   return `<section class="container admin-shell">${adminTop('Website posts', 'Create a post, choose a division, and publish it to Updates. You can edit or remove it at any time.', `<a class="button" href="#/office/new">+ Create a post</a>`)}${adminTabs('posts')}<div class="admin-tools"><div class="filter-buttons" aria-label="Filter posts"><button class="active" data-post-filter="all" aria-pressed="true">All posts (${posts.length})</button><button data-post-filter="published" aria-pressed="false">Published (${publishedPosts().length})</button><button data-post-filter="draft" aria-pressed="false">Drafts (${posts.filter((p) => p.status === 'draft').length})</button></div><input class="search-input" id="post-search" type="search" placeholder="Search posts…" aria-label="Search posts"></div><div class="post-table"><div class="table-heading"><span>Post</span><span>Status</span><span>Updated</span><span style="text-align:right">Actions</span></div><div id="post-rows">${
@@ -1012,7 +996,7 @@ function editorPage(id) {
   return `<section class="container admin-shell"><a class="back-link" href="#/office/posts">← Back to posts</a><div style="height:24px"></div>${adminTop(p ? 'Edit website post' : 'Create a website post', 'Write in plain text, choose a cover, and save a draft or publish to the website.')}<form id="post-form" data-id="${esc(id || '')}"><div class="editor-layout"><div class="form-card"><div class="field"><label for="post-title">Post title *</label><input id="post-title" name="title" required maxlength="120" placeholder="Give your update a clear title" value="${esc(draft.title)}"></div><div class="field"><label for="post-summary">Short introduction *</label><textarea id="post-summary" name="summary" required maxlength="220" rows="3" placeholder="A short summary for the Updates page">${esc(draft.summary)}</textarea></div><div class="field"><label for="post-body">Post content *</label><textarea class="editor-body" id="post-body" name="body" required maxlength="12000" placeholder="Write your update here. Separate paragraphs with a blank line.">${esc(draft.body)}</textarea></div><div class="field"><label for="post-example">Content label</label><select id="post-example" name="sample"><option value="false" ${!draft.sample ? 'selected' : ''}>Regular post</option><option value="true" ${draft.sample ? 'selected' : ''}>Example / presentation content</option></select></div></div><aside class="editor-aside"><h3>Post settings</h3><div class="field"><label for="post-division">Division *</label><select id="post-division" name="division" required>${divisionOptions(draft.division, true)}</select></div><div class="field"><label for="post-date">Post date</label><input id="post-date" name="date" type="date" required value="${esc(manilaDay(draft.createdAt || Date.now()))}"><small>Shown with the post and in the homepage news.</small></div><div class="field"><label for="post-cover">Cover image</label><select id="post-cover" name="cover">${covers.map((name, i) => `<option value="${name}" ${draft.cover === name ? 'selected' : ''}>${['Architecture', 'Solar panels', 'Construction site', 'Building facade'][i]} · illustrative</option>`).join('')}</select></div><img class="editor-cover" id="cover-preview" src="${coverURL(draft.cover)}" alt="Selected illustrative cover"><button class="button" type="submit" name="action" value="published"${p?.status === 'published' ? ' data-leave-save-button' : ''}>${p?.status === 'published' ? 'Update published post' : 'Publish post'} ${arrow}</button><button class="button outline" type="submit" name="action" value="draft"${p?.status === 'published' ? '' : ' data-leave-save-button'}>Save as draft</button><p>Published posts appear in the website’s Updates section. A draft stays in this back office.<br><br>${window.TechouseAdmin ? 'Saved changes publish to the shared website.' : 'Changes save in this browser.'}</p></aside></div></form></section>`;
 }
 function adminInquiries() {
-  return `<section class="container admin-shell office-wide">${adminTop('Inquiries', 'Every request sent from the website. Open one to contact the person, set its status and keep notes for the team.')}${adminTabs('inquiries')}<div id="office-inquiries" class="ix"></div></section>`;
+  return `<section class="container admin-shell office-wide">${adminTop('Inquiries', 'Requests from the website, newest first.')}${adminTabs('inquiries')}<div id="office-inquiries" class="oh-inbox"></div></section>`;
 }
 function adminProducts() {
   return `<section class="container admin-shell office-wide">${adminTop('Solar products', 'The Skyworth panels, inverters and batteries on the solar equipment pages. Edit details, swap images and datasheets, set the order, or keep a product as a draft.')}${adminTabs('products')}<div id="office-products" class="ix"></div></section>`;
@@ -1198,7 +1182,7 @@ function render() {
     title = posts.find((x) => x.id === id)?.title || 'Update unavailable';
     html = postPage(id);
   } else if (path === '/office') {
-    title = 'Overview · Back office';
+    title = 'Home · Back office';
     html = adminDashboard();
   } else if (path === '/office/posts') {
     title = 'Website posts · Back office';
@@ -1230,8 +1214,8 @@ function render() {
     title = 'Bug report · Back office';
     html = adminBugReport();
   } else if (path === '/office/calendar') {
-    title = 'Visit calendar · Back office';
-    html = `<section class="container admin-shell office-wide">${adminTop('Visit calendar', 'Review pending requests and approved site visits in Philippine time.')}${adminTabs('calendar')}<div id="office-visit-calendar" class="ix"></div></section>`;
+    title = 'Visits · Back office';
+    html = `<section class="container admin-shell office-wide">${adminTop('Visits', 'Site visits customers asked for.')}${adminTabs('calendar')}<div id="office-visit-calendar" class="oh-visits"></div></section>`;
   } else if (path === '/office/products') {
     title = 'Solar products · Back office';
     html = adminProducts();

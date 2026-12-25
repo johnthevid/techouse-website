@@ -37,8 +37,8 @@ test('office forms ask to save, discard or keep editing before leaving', async (
   await unlock();
   await phone.click();
   // Untouched forms never ask.
-  await page.locator('a[href="#/office/projects"]').first().click();
-  await page.waitForURL('**#/office/projects');
+  await page.locator('a[href="#/office/customizer"]').first().click();
+  await page.waitForURL('**#/office/customizer');
   assert.equal(await open().count(), 0);
 
   await page.goto(f.env.APP_ORIGIN + '/office.html#/office/contact');
@@ -59,9 +59,34 @@ test('office forms ask to save, discard or keep editing before leaving', async (
   await page.goto(f.env.APP_ORIGIN + '/office.html#/office/bug-report');
   await page.locator('#bug-title').click();
   await page.locator('#bug-title').fill('Something broke');
-  await page.locator('a[href="#/office/projects"]').first().click();
+  await page.locator('a[href="#/office/customizer"]').first().click();
   await open().waitFor();
   await page.locator('[data-leave-discard]').click();
-  await page.waitForURL('**#/office/projects');
+  await page.waitForURL('**#/office/customizer');
+
+  // Team notes save by themselves after a pause, and leaving before that still asks.
+  f.db
+    .prepare(
+      'INSERT INTO inquiries(id,created,updated,status,division,name,email,location,requirements) VALUES(?,?,?,?,?,?,?,?,?)',
+    )
+    .run('TH-NOTE-1', Date.now(), Date.now(), 'new', 'solar', 'Note client', 'note@example.test', 'Makati', 'Quote');
+  const stored = () => f.db.prepare("SELECT note FROM inquiries WHERE id='TH-NOTE-1'").get().note || '';
+  await page.goto(f.env.APP_ORIGIN + '/office.html#/office/inquiries');
+  await page.reload();
+  await page.locator('.oh-rows [data-select-inquiry="TH-NOTE-1"]').click();
+  await page.waitForFunction(() => !document.querySelector('.oh-rows [data-fresh]'));
+  const note = page.locator('#ix-note-text');
+  await note.fill('Called at noon.');
+  await page.waitForFunction(() => document.querySelector('.ix-save-state')?.textContent === 'Note saved.');
+  assert.equal(stored(), 'Called at noon.');
+  await note.fill('Do not keep this.');
+  await page.locator('a[href="#/office/calendar"]').first().click();
+  await open().waitFor();
+  await page.waitForTimeout(1300);
+  assert.equal(stored(), 'Called at noon.', 'nothing is saved while the question is open');
+  await page.locator('[data-leave-discard]').click();
+  await page.waitForURL('**#/office/calendar');
+  await page.waitForTimeout(1300);
+  assert.equal(stored(), 'Called at noon.');
   assert.deepEqual(errors, []);
 });
