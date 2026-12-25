@@ -190,16 +190,6 @@ window.TechouseInsights = (() => {
     const value = (part / whole) * 100;
     return (value > 0 && value < 1 ? value.toFixed(1) : Math.round(value)) + '%';
   }
-  function delta(now, before, label) {
-    if (!before && !now) return `<span class="ix-delta">No change from the ${label}</span>`;
-    if (!before) return `<span class="ix-delta">New this period · none in the ${label}</span>`;
-    const change = Math.round(((now - before) / before) * 100);
-    const dir = change > 0 ? 'up' : change < 0 ? 'down' : 'flat';
-    return `<span class="ix-delta" data-direction="${dir}">${dir === 'flat' ? '' : icon(dir === 'up' ? 'arrow_upward' : 'arrow_downward')}${change > 0 ? '+' : ''}${change}% vs the ${label}</span>`;
-  }
-  function panel(title, note, body, extra = '') {
-    return `<section class="ix-panel${extra}"><header><h2>${title}</h2>${note ? `<p>${note}</p>` : ''}</header>${body}</section>`;
-  }
 
   // ---------- Words shared by Home, Inquiries and Visits ----------
   const shell = () => window.TechouseOfficeShell;
@@ -799,15 +789,16 @@ window.TechouseInsights = (() => {
     });
   }
 
-  // ---------- Traffic & leads ----------
-  const channelHelp = {
-    Direct: 'Typed address, bookmark or an app that hides the link',
-    Search: 'Google, Bing and other search engines',
-    Social: 'Facebook, TikTok, LinkedIn and other social links',
-    Referral: 'Links on other websites',
-    Paid: 'Ads tagged as paid (cpc, paid, ads)',
-    Email: 'Newsletters and email links',
-    Campaign: 'Other tagged links, such as flyers or QR codes',
+  // ---------- Reports ----------
+  // What each source is called in the report, with a short hint where the name alone is unclear.
+  const channelNames = {
+    Direct: ['Typed the address', 'Or a bookmark, or an app that hides the link'],
+    Search: ['Google and other search', ''],
+    Social: ['Facebook and other social', ''],
+    Referral: ['Other websites', ''],
+    Paid: ['Paid ads', ''],
+    Email: ['Email links', ''],
+    Campaign: ['Other tracked links', 'Such as flyers and QR codes'],
   };
   const eventLabels = [
     ['call', 'Tapped a phone number'],
@@ -908,7 +899,7 @@ window.TechouseInsights = (() => {
     const band = plot / points.length;
     const barWidth = Math.max(1, Math.min(24, band - 2));
     const y = (v) => top + (height - top - bottom) * (1 - v / ceiling);
-    const radius = Math.min(4, barWidth / 2);
+    const radius = 0;
     const bar = (p, i) => {
       const v = p[key];
       if (!v) return '';
@@ -1035,7 +1026,7 @@ window.TechouseInsights = (() => {
   function trendSection(data) {
     const { points, weekly } = chart(data);
     const unit = weekly ? 'week' : 'day';
-    return `<section class="ix-panel ix-panel-wide ix-trend-panel"><header><h2>Visitors and inquiries per ${unit}</h2><p>Visitors are counted once a ${weekly ? 'day and summed by week' : 'day'}. Hover or use the arrow keys for each ${unit}.</p></header><figure class="ix-trend"><div class="ix-series-label"><span class="ix-key" data-tone="visitors"></span>Visitors</div><div data-series="visitors" class="ix-series"></div><div class="ix-series-label"><span class="ix-key" data-tone="inquiries"></span>Inquiries</div><div data-series="inquiries" class="ix-series"></div><div class="ix-x-axis" aria-hidden="true"></div><div class="ix-hit" tabindex="0" role="slider" aria-label="Choose a ${unit}" aria-valuemin="1" aria-valuemax="${points.length}" aria-valuenow="${points.length}"></div><div class="ix-tip" role="status" hidden></div></figure><details class="ix-table-view"><summary>Show as a table</summary><div class="ix-table-scroll"><table><thead><tr><th scope="col">${weekly ? 'Week starting' : 'Date'}</th><th scope="col">Visitors</th><th scope="col">Page views</th><th scope="col">Inquiries</th></tr></thead><tbody>${[
+    return `<p class="of-muted">Visitors are counted once a ${weekly ? 'day and summed by week' : 'day'}. Hover or use the arrow keys for each ${unit}.</p><figure class="ix-trend"><div class="ix-series-label"><span class="ix-key" data-tone="visitors"></span>Visitors</div><div data-series="visitors" class="ix-series"></div><div class="ix-series-label"><span class="ix-key" data-tone="inquiries"></span>Inquiries</div><div data-series="inquiries" class="ix-series"></div><div class="ix-x-axis" aria-hidden="true"></div><div class="ix-hit" tabindex="0" role="slider" aria-label="Choose a ${unit}" aria-valuemin="1" aria-valuemax="${points.length}" aria-valuenow="${points.length}"></div><div class="ix-tip" role="status" hidden></div></figure><details class="ix-table-view"><summary>Show as a table</summary><div class="ix-table-scroll"><table><thead><tr><th scope="col">${weekly ? 'Week starting' : 'Date'}</th><th scope="col">Visitors</th><th scope="col">Page views</th><th scope="col">Inquiries</th></tr></thead><tbody>${[
       ...points,
     ]
       .reverse()
@@ -1043,10 +1034,10 @@ window.TechouseInsights = (() => {
         (p) =>
           `<tr><th scope="row">${esc(fullDate.format(new Date(p.day + 'T12:00:00+08:00')))}</th><td>${number.format(p.visitors)}</td><td>${number.format(p.views)}</td><td>${number.format(p.inquiries)}</td></tr>`,
       )
-      .join('')}</tbody></table></div></details></section>`;
+      .join('')}</tbody></table></div></details>`;
   }
   function linkBuilder() {
-    return `<details class="ix-builder"><summary>Make a tracked link for a post, ad or flyer</summary><form data-link-builder><p>Use one link per post or ad. Visits and inquiries from it then show here under its campaign name.</p><div class="ix-builder-fields"><label>Page<select name="page"><option value="/">Home</option><option value="/divisions/solar">Solar energy</option><option value="/divisions/construction">Construction</option><option value="/divisions/prefabrication">Prefabrication</option><option value="/divisions/development">Real estate development</option><option value="/divisions/elevators">Elevator engineering</option><option value="/inquiry">Start a project</option></select></label><label>Where it is shared<select name="source"><option value="facebook">Facebook</option><option value="tiktok">TikTok</option><option value="linkedin">LinkedIn</option><option value="google">Google</option><option value="viber">Viber</option><option value="flyer">Flyer or QR code</option><option value="newsletter">Email newsletter</option></select></label><label>Type<select name="medium"><option value="social">Free post</option><option value="paid">Paid ad</option><option value="qr">QR code</option><option value="email">Email</option></select></label><label>Campaign name<input name="campaign" required maxlength="40" pattern="[A-Za-z0-9 _.\\-]+" placeholder="november-solar"></label></div><div class="ix-builder-output"><output name="link" aria-live="polite"></output><button type="submit" class="button small">Copy link</button></div></form></details>`;
+    return `<form class="of-fields" data-link-builder><div class="of-fields-2"><label class="of-field">Page<select name="page"><option value="/">Home</option><option value="/divisions/solar">Solar energy</option><option value="/divisions/construction">Construction</option><option value="/divisions/prefabrication">Prefabrication</option><option value="/divisions/development">Real estate development</option><option value="/divisions/elevators">Elevator engineering</option><option value="/inquiry">Start a project</option></select></label><label class="of-field">Where you will post it<select name="source"><option value="facebook">Facebook</option><option value="tiktok">TikTok</option><option value="linkedin">LinkedIn</option><option value="google">Google</option><option value="viber">Viber</option><option value="flyer">Flyer or QR code</option><option value="newsletter">Email newsletter</option></select></label><label class="of-field">Type<select name="medium"><option value="social">Free post</option><option value="paid">Paid ad</option><option value="qr">QR code</option><option value="email">Email</option></select></label><label class="of-field">Name of the post or ad<input name="campaign" required maxlength="40" pattern="[A-Za-z0-9 _.\\-]+" placeholder="december-solar-promo"></label></div><div class="of-field"><span class="of-muted">Your link</span><output name="link" aria-live="polite"></output></div><div class="of-actions"><button type="submit" class="button outline">Copy link</button></div></form>`;
   }
   function builtLink(form) {
     const f = form.elements;
@@ -1064,98 +1055,153 @@ window.TechouseInsights = (() => {
   function trafficBody(ctx) {
     const pages = pageList(ctx);
     if (!live())
-      return `<div class="ix-notice"><h2>Visitor counts start on the hosted website</h2><p>This local workspace has no visitor data. On the hosted website, every page view is counted without cookies, and inquiries are linked to the post, ad or search that brought the visitor.</p></div>${pageStatus(pages, null)}`;
+      return `<div class="of-card of-empty"><h2 class="of-title">Visitor counts start on the hosted website</h2><p>This local workspace has no visitor data. On the hosted website, every page view is counted without cookies, and inquiries are linked to the post, ad or search that brought the visitor.</p></div>${foldCard(fold('pages', 'Page status', 'What each page shows now', pageStatus(pages, null)))}`;
     if (!report)
       return reportError
-        ? `<div class="ix-notice ix-notice-error" role="alert"><h2>Traffic data is unavailable</h2><p>${esc(reportError)}</p><p>If this is the first release with traffic reports, the database update (migration 0002) may not have been applied yet.</p><button type="button" class="button small" data-refresh-report>Try again</button></div>`
-        : '<p class="ix-empty ix-loading">Loading traffic…</p>';
+        ? `<div class="of-card of-empty" role="alert"><h2 class="of-title">The report could not load</h2><p>${esc(reportError)}</p><p>Try again in a moment. If it keeps failing, report it from Settings.</p><button type="button" class="button outline" data-refresh-report>Try again</button></div>`
+        : '<p class="of-card of-empty">Loading the report…</p>';
     const d = report;
-    const period = d.days === 365 ? 'previous 12 months' : `previous ${d.days} days`;
+    const before = d.days === 365 ? '12 months before' : `${d.days} days before`;
     const t = d.totals,
       p = d.previous;
-    const events = Object.fromEntries(d.events.map((e) => [e.name, e]));
     // Headline: the division with the most inquiries in this period.
     const divisionTotal = d.divisions.reduce((sum, x) => sum + x.value, 0);
     const topDivision = [...d.divisions].sort((x, y) => y.value - x.value)[0];
-    const maxChannelVisitors = d.channels.reduce(
-      (max, channel) => Math.max(max, channel.visitors),
-      1,
-    );
-    const noTraffic = !t.views && !p.views;
+    const divisionRows = Object.entries(divisionShort)
+      .map(([id, label]) => ({
+        label,
+        value: d.divisions.find((x) => x.name === id)?.value || 0,
+      }))
+      .sort((x, y) => y.value - x.value);
+    const mostAsked = Math.max(1, ...divisionRows.map((r) => r.value));
+    const headline = (label, value, small, words) =>
+      `<div><span>${label}</span><strong${words ? ' data-words' : ''}>${value}</strong><small>${small}</small></div>`;
+    const events = Object.fromEntries(d.events.map((e) => [e.name, e]));
+    const partners = t.partners
+      ? `, plus ${number.format(t.partners)} partner ${t.partners === 1 ? 'application' : 'applications'}`
+      : '';
     return `${
-      noTraffic
-        ? '<div class="ix-notice"><h2>No visits counted yet</h2><p>Counting starts when this version is live on the hosted website. Visits from signed-in staff, search crawlers and draft previews are never counted.</p></div>'
+      !t.views && !p.views
+        ? '<div class="of-card of-empty"><h2 class="of-title">No visits counted yet</h2><p>Counting starts when this version is live on the hosted website. Visits from signed-in staff, search crawlers and draft previews are never counted.</p></div>'
         : ''
-    }<div class="ix-stats ix-headlines"><div><span>Visits</span><strong>${number.format(t.visitors)}</strong>${delta(t.visitors, p.visitors, period)}<span class="ix-delta">${number.format(t.views)} page ${t.views === 1 ? 'view' : 'views'}</span></div><div><span>Inquiries</span><strong>${number.format(t.inquiries)}</strong>${delta(t.inquiries, p.inquiries, period)}<span class="ix-delta">${t.visitors ? `${pct(t.inquiries, t.visitors)} of visitors sent one` : 'Rate needs visitors'}${t.partners ? ` · plus ${number.format(t.partners)} partner ${t.partners === 1 ? 'application' : 'applications'}` : ''}</span></div><div><span>Top division interest</span>${topDivision ? `<strong>${esc(divisionNames[topDivision.name] || topDivision.name)}</strong><span class="ix-delta">${number.format(topDivision.value)} of ${number.format(divisionTotal)} ${divisionTotal === 1 ? 'inquiry' : 'inquiries'}</span>` : '<strong>None yet</strong><span class="ix-delta">No inquiries in this period</span>'}</div></div>${trendSection(d)}<div class="ix-grid ix-primary">${panel(
-      'Inquiries by division',
-      `Requests received in the ${d.days === 365 ? 'last 12 months' : `last ${d.days} days`}.`,
-      bars(
-        Object.entries(divisionNames).map(([id, label]) => ({
-          label,
-          value: d.divisions.find((x) => x.name === id)?.value || 0,
-        })),
-        { tone: 'inquiries', empty: 'No inquiries in this period.' },
-      ),
-    )}${panel(
-      'Where visitors come from',
-      'Visitors by the site or link that brought them, with the inquiries each source produced.',
+    }<div class="of-card rp-headlines ix-headlines">${headline(
+      'People who visited',
+      number.format(t.visitors),
+      compare(t.visitors, p.visitors, before),
+    )}${headline(
+      'Inquiries',
+      number.format(t.inquiries),
+      (t.inquiries && t.visitors >= t.inquiries * 1.5
+        ? `About 1 in ${number.format(Math.round(t.visitors / t.inquiries))} visitors sent one`
+        : compare(t.inquiries, p.inquiries, before)) + partners,
+    )}${
+      topDivision?.value
+        ? headline(
+            'Most asked about',
+            esc(divisionNames[topDivision.name] || topDivision.name),
+            `${number.format(topDivision.value)} of ${number.format(divisionTotal)} ${divisionTotal === 1 ? 'inquiry' : 'inquiries'}`,
+            true,
+          )
+        : headline('Most asked about', 'None yet', 'No inquiries in this period', true)
+    }</div><div class="rp-pair"><section class="of-card"><div class="of-head"><h2 class="of-title">Inquiries by division</h2><p class="of-muted">What people asked about.</p></div><ol class="rp-bars">${divisionRows
+      .map(
+        (r) =>
+          `<li><span>${esc(r.label)}</span><span class="rp-track"><span style="width:${((r.value / mostAsked) * 100).toFixed(1)}%"></span></span><b>${number.format(r.value)}</b></li>`,
+      )
+      .join('')}</ol></section><section class="of-card"><div class="of-head"><h2 class="of-title">Where they came from</h2><p class="of-muted">The site or link that brought them.</p></div>${
       d.channels.length
-        ? `<table class="ix-table"><thead><tr><th scope="col">Source</th><th scope="col">Visitors</th><th scope="col">Inquiries</th><th scope="col">Rate</th></tr></thead><tbody>${d.channels
-            .map(
-              (c) =>
-                `<tr><th scope="row">${esc(c.name)}<small>${esc(channelHelp[c.name] || '')}</small></th><td><span class="ix-cell-bar" data-tone="visitors" style="--w:${((c.visitors / maxChannelVisitors) * 100).toFixed(1)}%"></span>${number.format(c.visitors)}</td><td>${number.format(c.inquiries)}</td><td>${c.visitors ? pct(c.inquiries, c.visitors) : 'N/A'}</td></tr>`,
-            )
+        ? `<table class="rp-sources"><thead><tr><th scope="col">Source</th><th scope="col">Visitors</th><th scope="col">Inquiries</th><th scope="col">Rate</th></tr></thead><tbody>${d.channels
+            .map((c) => {
+              const [name, hint] = channelNames[c.name] || [c.name, ''];
+              return `<tr><th scope="row">${esc(name)}${hint ? `<small>${esc(hint)}</small>` : ''}</th><td>${number.format(c.visitors)}</td><td>${number.format(c.inquiries)}</td><td>${c.visitors ? pct(c.inquiries, c.visitors) : 'N/A'}</td></tr>`;
+            })
             .join('')}</tbody></table>`
-        : '<p class="ix-empty">No visits in this period.</p>',
-    )}</div><details class="ix-more"><summary><span>More details</span><small>Visit-to-inquiry steps, campaigns and tracked links, referring sites, visitor actions, devices and page status</small></summary><div class="ix-grid">${panel(
-      'From visit to inquiry',
-      'How many visitors reached each step. A big drop shows where people leave.',
-      `<ol class="ix-funnel">${d.funnel
-        .map(
-          (s, i) =>
-            `<li><span class="ix-funnel-step">${esc(s.step)}</span><span class="ix-bar-track"><span class="ix-bar" data-tone="${i === d.funnel.length - 1 ? 'inquiries' : 'visitors'}" style="width:${t.visitors ? Math.max(s.visitors ? 1.5 : 0, (s.visitors / t.visitors) * 100).toFixed(1) : 0}%"></span></span><span class="ix-bar-value">${number.format(s.visitors)}<small>${pct(s.visitors, t.visitors)}</small></span></li>`,
-        )
-        .join('')}</ol>`,
-    )}${panel(
-      'Campaigns',
-      'Visits and inquiries from tracked links.',
-      `${
-        d.campaigns.length
-          ? `<table class="ix-table"><thead><tr><th scope="col">Campaign</th><th scope="col">Visitors</th><th scope="col">Inquiries</th></tr></thead><tbody>${d.campaigns
-              .map(
-                (c) =>
-                  `<tr><th scope="row">${esc(c.name)}</th><td>${number.format(c.visitors)}</td><td>${number.format(c.inquiries)}</td></tr>`,
-              )
-              .join('')}</tbody></table>`
-          : '<p class="ix-empty">No tracked links used yet. Make one below and use it in your next post or ad.</p>'
-      }${linkBuilder()}`,
-    )}${panel(
-      'Referring sites',
-      'Other websites that linked visitors here.',
-      bars(
-        d.referrers.map((r) => ({ label: r.name, value: r.visitors })),
-        { empty: 'No visits from other websites in this period.' },
-      ),
-    )}${panel(
-      'What visitors did',
-      'Actions that show interest, counted once per page view.',
-      `<dl class="ix-actions">${eventLabels
-        .map(
-          ([id, label]) =>
-            `<div><dt>${label}</dt><dd>${number.format(events[id]?.visitors || 0)}<small>${events[id]?.total > (events[id]?.visitors || 0) ? `${number.format(events[id].total)} times` : 'visitors'}</small></dd></div>`,
-        )
-        .join('')}</dl>`,
-    )}${panel(
-      'Devices',
-      'Share of visitors by screen type.',
-      devices(d.devices) +
-        (d.countries.length
-          ? `<p class="ix-countries"><span>Top countries</span>${d.countries
-              .map((c) => `${esc(regionName(c.name))} ${pct(c.visitors, t.visitors)}`)
-              .join(' · ')}</p>`
-          : ''),
-    )}</div>${pageStatus(pages, d)}</details>${resetAnalyticsSection()}`;
+        : '<p class="of-empty">No visits in this period. Try a longer period.</p>'
+    }</section></div>${foldCard(
+      fold(
+        'link',
+        'Make a tracked link',
+        'See which post, ad or flyer brings people in',
+        linkBuilder(),
+      ) +
+        fold(
+          'trend',
+          'Visitors and inquiries over time',
+          `${number.format(t.views)} page ${t.views === 1 ? 'view' : 'views'}. Inquiries: ${compare(t.inquiries, p.inquiries, before).replace(/^[NS]/, (c) => c.toLowerCase())}`,
+          trendSection(d),
+        ) +
+        fold(
+          'funnel',
+          'From visit to inquiry',
+          'The steps people take, and where they leave',
+          `<ol class="ix-funnel">${d.funnel
+            .map(
+              (s, i) =>
+                `<li><span class="ix-funnel-step">${esc(s.step)}</span><span class="ix-bar-track"><span class="ix-bar" data-tone="${i === d.funnel.length - 1 ? 'inquiries' : 'visitors'}" style="width:${t.visitors ? Math.max(s.visitors ? 1.5 : 0, (s.visitors / t.visitors) * 100).toFixed(1) : 0}%"></span></span><span class="ix-bar-value">${number.format(s.visitors)}<small>${pct(s.visitors, t.visitors)}</small></span></li>`,
+            )
+            .join('')}</ol>`,
+        ) +
+        fold(
+          'campaigns',
+          'Campaigns and referring sites',
+          'Tracked links and websites that sent people',
+          `<h3 class="rp-sub">Campaigns</h3>${
+            d.campaigns.length
+              ? `<table class="ix-table"><thead><tr><th scope="col">Campaign</th><th scope="col">Visitors</th><th scope="col">Inquiries</th></tr></thead><tbody>${d.campaigns
+                  .map(
+                    (c) =>
+                      `<tr><th scope="row">${esc(c.name)}</th><td>${number.format(c.visitors)}</td><td>${number.format(c.inquiries)}</td></tr>`,
+                  )
+                  .join('')}</tbody></table>`
+              : '<p class="ix-empty">No tracked links used yet. Make one above and use it in your next post or ad.</p>'
+          }<h3 class="rp-sub">Referring sites</h3>${bars(
+            d.referrers.map((r) => ({ label: r.name, value: r.visitors })),
+            { empty: 'No visits from other websites in this period.' },
+          )}`,
+        ) +
+        fold(
+          'actions',
+          'What visitors did',
+          'Calls, downloads and calculator use',
+          `<dl class="ix-actions">${eventLabels
+            .map(
+              ([id, label]) =>
+                `<div><dt>${label}</dt><dd>${number.format(events[id]?.visitors || 0)}<small>${events[id]?.total > (events[id]?.visitors || 0) ? `${number.format(events[id].total)} times` : 'visitors'}</small></dd></div>`,
+            )
+            .join('')}</dl>`,
+        ) +
+        fold(
+          'devices',
+          'Phones, computers and tablets',
+          'The screens people use, and top countries',
+          devices(d.devices) +
+            (d.countries.length
+              ? `<p class="ix-countries"><span>Top countries</span>${d.countries
+                  .map((c) => `${esc(regionName(c.name))} ${pct(c.visitors, t.visitors)}`)
+                  .join(' · ')}</p>`
+              : ''),
+        ) +
+        fold('pages', 'Page status', 'Visits per page, and any errors', pageStatus(pages, d)),
+    )}${resetAnalyticsSection()}`;
   }
+  // Short names, so the bars line up on phones.
+  const divisionShort = {
+    solar: 'Solar',
+    construction: 'Construction',
+    elevators: 'Elevators',
+    prefabrication: 'Prefabrication',
+    development: 'Real estate',
+  };
+  function compare(now, earlier, before) {
+    if (!earlier) return now ? `None in the ${before}` : `Same as the ${before}`;
+    const change = Math.round(((now - earlier) / earlier) * 100);
+    if (!change) return `Same as the ${before}`;
+    return `${Math.abs(change)}% ${change > 0 ? 'more' : 'fewer'} than the ${before}`;
+  }
+  const fold = (id, title, note, body) =>
+    `<details class="rp-fold" data-fold="${id}"><summary class="of-row"><span class="of-row-text"><strong>${title}</strong><span>${note}</span></span>${icon('chevron_right')}</summary><div class="rp-fold-body">${body}</div></details>`;
+  const foldCard = (folds) =>
+    `<section class="of-card rp-more"><div class="of-head"><h2 class="of-title">More details</h2></div>${folds}</section>`;
   let resetStatusMessage = '';
   let resetFormOpen = false;
   function canResetAnalytics() {
@@ -1165,26 +1211,11 @@ window.TechouseInsights = (() => {
   }
   function resetAnalyticsSection() {
     if (!canResetAnalytics()) return '';
-    return `<section class="ix-panel ix-panel-wide ix-reset-panel">
-      <header>
-        <h2>Reset visitor analytics</h2>
-        <p>Clears all recorded page views and visitor events. Projects, inquiries, updates, solar products, settings and accounts are kept.</p>
-      </header>
-      <div class="ix-reset-controls">
-        ${
-          resetFormOpen
-            ? `<form class="ix-reset-form" data-analytics-reset-form>
-                <label class="ix-reset-field"><span>Confirm with your password</span><input type="password" name="password" autocomplete="current-password" required maxlength="256"></label>
-                <div class="ix-reset-actions">
-                  <button type="submit" class="button small ix-danger">Confirm reset</button>
-                  <button type="button" class="button outline small" data-analytics-reset-cancel>Cancel</button>
-                </div>
-              </form>`
-            : `<button type="button" class="ix-danger-link" data-analytics-reset-open>Reset visitor analytics</button>`
-        }
-        <p class="ix-reset-status" data-analytics-reset-status role="status" aria-live="polite">${esc(resetStatusMessage)}</p>
-      </div>
-    </section>`;
+    return `<section class="rp-clear">${
+      resetFormOpen
+        ? `<form class="of-card of-pad of-fields" data-analytics-reset-form><div><h2 class="of-title">Clear all visitor numbers?</h2><p class="of-muted">This cannot be undone. Inquiries and website content stay.</p></div><label class="of-field">Your password<input type="password" name="password" autocomplete="current-password" required maxlength="256"></label><div class="of-actions"><button type="submit" class="button outline rp-danger">Clear visitor numbers</button><button type="button" class="of-link" data-analytics-reset-cancel>Cancel</button></div></form>`
+        : `<button type="button" class="of-link of-danger" data-analytics-reset-open>${icon('delete')}Clear all visitor numbers</button><p class="of-muted">Asks for your password first. Inquiries and website content stay.</p>`
+    }<p class="of-muted" data-analytics-reset-status role="status" aria-live="polite">${esc(resetStatusMessage)}</p></section>`;
   }
   function regionName(code) {
     try {
@@ -1227,7 +1258,7 @@ window.TechouseInsights = (() => {
         ? `<span class="ix-health" data-health="ok">${icon('check')} No errors reported</span>`
         : '<span class="ix-health">No visits in this period</span>';
     };
-    return `<section class="ix-panel ix-panel-wide ix-pages"><header><h2>Page status</h2><p>Every public page with its visits, what it currently shows and any script errors visitors hit. Use Check files to confirm datasheets and key images still load.</p></header><div class="ix-table-scroll"><table class="ix-table"><thead><tr><th scope="col">Page</th>${d ? '<th scope="col">Views</th><th scope="col">Visitors</th><th scope="col">Last visit</th>' : ''}<th scope="col">Content</th><th scope="col">Health</th></tr></thead><tbody>${pages
+    return `<div class="ix-pages"><p class="of-muted">Every public page with its visits, what it shows now and any errors visitors hit. Check files confirms that datasheets and key images still load.</p><div class="ix-table-scroll"><table class="ix-table"><thead><tr><th scope="col">Page</th>${d ? '<th scope="col">Views</th><th scope="col">Visitors</th><th scope="col">Last visit</th>' : ''}<th scope="col">Content</th><th scope="col">Health</th></tr></thead><tbody>${pages
       .map(([path, label, content]) => {
         const s = stats.get(path);
         return `<tr><th scope="row"><a href="/#${path}" target="_blank" rel="noopener">${esc(label)}</a><small>${esc(path)}</small></th>${d ? `<td>${number.format(s?.views || 0)}</td><td>${number.format(s?.visitors || 0)}</td><td>${last.get(path) ? esc(ago(last.get(path))) : 'Never'}</td>` : ''}<td${content.warn ? ' class="ix-warn-text"' : ''}>${content.warn ? icon('info') + ' ' : ''}${esc(content.text)}</td><td>${health(path)}</td></tr>`;
@@ -1245,7 +1276,7 @@ window.TechouseInsights = (() => {
             )
             .join('')}</tbody></table></div>`
         : ''
-    }</section>`;
+    }</div>`;
   }
   async function checkFiles(root, ctx) {
     const result = root.querySelector('.ix-check-result'),
@@ -1284,13 +1315,13 @@ window.TechouseInsights = (() => {
   function traffic(ctx) {
     const root = document.querySelector('#office-traffic');
     if (!root) return;
-    const controls = document.querySelector('.ix-range');
+    const controls = document.querySelector('.rp-range');
     function draw() {
       if (!root.isConnected) return;
-      const openBuilder = root.querySelector('.ix-builder')?.open;
+      const openFolds = [...root.querySelectorAll('.rp-fold[open]')].map((f) => f.dataset.fold);
       root.innerHTML = trafficBody(ctx);
       root.classList.remove('is-refreshing');
-      if (openBuilder) root.querySelector('.ix-builder').open = true;
+      root.querySelectorAll('.rp-fold').forEach((f) => (f.open = openFolds.includes(f.dataset.fold)));
       if (report) mountChart(root, report);
       const builder = root.querySelector('[data-link-builder]');
       if (builder) builder.elements.link.value = builtLink(builder);
@@ -1342,14 +1373,14 @@ window.TechouseInsights = (() => {
         const password = resetForm.elements.password.value;
         if (submit.disabled) return;
         submit.disabled = true;
-        if (statusEl) statusEl.textContent = 'Resetting visitor analytics…';
+        if (statusEl) statusEl.textContent = 'Clearing visitor numbers…';
         try {
           await api('admin/analytics/reset', {
             method: 'POST',
             body: JSON.stringify({ password }),
           });
           resetFormOpen = false;
-          resetStatusMessage = 'Visitor analytics reset. Projects, inquiries and site content were kept.';
+          resetStatusMessage = 'Visitor numbers cleared. Inquiries and website content were kept.';
           await refresh(reportDays);
         } catch (error) {
           resetForm.elements.password.value = '';
@@ -1380,7 +1411,7 @@ window.TechouseInsights = (() => {
   }
   function rangeControls() {
     if (!live()) return '';
-    return `<div class="ix-range-bar"><div class="ix-range" role="group" aria-label="Report period">${[
+    return `<div class="rp-range"><div><p id="rp-range-label">Show the last</p><div class="of-chips" role="group" aria-labelledby="rp-range-label">${[
       [7, '7 days'],
       [30, '30 days'],
       [90, '90 days'],
@@ -1388,11 +1419,11 @@ window.TechouseInsights = (() => {
     ]
       .map(
         ([days, label]) =>
-          `<button type="button" data-report-days="${days}" aria-pressed="${days === reportDays}">${label}</button>`,
+          `<button type="button" class="of-chip" data-report-days="${days}" aria-pressed="${days === reportDays}">${label}</button>`,
       )
       .join(
         '',
-      )}<button type="button" class="ix-refresh" data-refresh-report>Refresh</button></div><span class="ix-updated" aria-live="polite"></span></div>`;
+      )}</div></div><div class="rp-updated"><span class="ix-updated" aria-live="polite"></span><button type="button" class="of-link" data-refresh-report>Refresh</button></div></div>`;
   }
   // The Inquiries tab shows how many requests nobody has opened yet.
   function syncTab() {
@@ -1651,7 +1682,7 @@ window.TechouseInsights = (() => {
     let cursor = null;
     let loadVersion = 0;
     let currentRecipient = 'dex@dexite.dev';
-    const setupMessage = 'Email delivery is not configured yet. Connect an email provider in Account security before sending.';
+    const setupMessage = 'Email delivery is not configured yet. Connect an email provider in Settings, Email notifications, before sending.';
 
     async function loadHistory(append = false) {
       const version = ++loadVersion;

@@ -10,6 +10,9 @@
       tab.tabIndex = selected ? 0 : -1;
       document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected;
     }
+    // On phones the row of tabs scrolls sideways; keep the open one in sight.
+    securityTabList.scrollLeft =
+      selectedTab.offsetLeft - (securityTabList.clientWidth - selectedTab.offsetWidth) / 2;
   }
   securityTabList.addEventListener('click', (event) => {
     const tab = event.target.closest('[role="tab"]');
@@ -31,6 +34,56 @@
     selectSecurityTab(visibleTabs[next]);
     visibleTabs[next].focus();
   });
+  // Settings links open one tab: /admin#security-email, -verification, -accounts, -password, -authenticator.
+  const securityHash = () => /^#security(?:-([a-z]+))?$/.exec(location.hash);
+  function openLinkedTab() {
+    const tab = securityTabs.find((t) => t.id === 'security-tab-' + (securityHash()?.[1] || 'password'));
+    if (tab && !tab.hidden) selectSecurityTab(tab);
+  }
+  window.addEventListener('hashchange', () => {
+    if (framed && securityHash()) openLinkedTab();
+  });
+  // Signed in, this page uses the back office's own menu and view; the sign-in page keeps its header.
+  const mainArea = $('main');
+  const signInHeader = document.createElement('div');
+  signInHeader.hidden = true;
+  let framed = false;
+  function showFrame(session) {
+    if (framed) return;
+    framed = true;
+    // The menu's links are relative to /admin, without a slash at the end.
+    if (location.pathname.endsWith('/'))
+      history.replaceState(null, '', location.pathname.slice(0, -1) + location.hash);
+    window.TechouseAdmin = session;
+    signInHeader.append(...$('#header').childNodes);
+    document.body.append(signInHeader);
+    mainArea.id = 'main';
+    mainArea.classList.remove('account-container', 'account-main');
+    const section = $('#account-security');
+    section.classList.add('office-frame');
+    section.insertAdjacentHTML(
+      'afterbegin',
+      window.TechouseOfficeShell.top('Account security', 'Your sign-in and inquiry emails.', '', {
+        back: ['Settings', '/office/settings'],
+      }),
+    );
+    section.querySelector('.office-bar').after($('#notice'));
+    window.TechouseOfficeShell.mount('security', 'hills');
+  }
+  function hideFrame() {
+    $('#account-security').hidden = true;
+    if (!framed) return;
+    framed = false;
+    window.TechouseOfficeShell.unmount();
+    delete window.TechouseAdmin;
+    $('#header').replaceChildren(...signInHeader.childNodes);
+    signInHeader.remove();
+    mainArea.prepend($('#notice'));
+    mainArea.removeAttribute('id');
+    mainArea.classList.add('account-container', 'account-main');
+    $('#account-security').classList.remove('office-frame');
+    $('#account-security').querySelectorAll('.office-view, .office-bar').forEach((el) => el.remove());
+  }
   let csrf = '';
   let currentRole = 'staff';
   const notice = (s) => ($('#notice').textContent = s);
@@ -46,11 +99,13 @@
     const value = await response.json();
     if (!response.ok) {
       if (response.status === 401 && path.startsWith('admin/')) {
+        hideFrame();
+        $('#logout').hidden = true;
         $('#auth').hidden = false;
         $('#login').hidden = false;
         $('#mfa').hidden = true;
       }
-      throw Error(value.error || 'Request failed');
+      throw Object.assign(Error(value.error || 'Request failed'), { status: response.status });
     }
     return value;
   }
@@ -456,14 +511,20 @@
     $('#recovery').hidden = true;
     await load().catch((e) => notice(e.message));
   };
-  $('#logout').onclick = async () => {
+  async function signOut() {
     try {
       await api('auth/logout', { method: 'POST', body: '{}' });
       location.reload();
     } catch (e) {
-      notice(e.message);
+      // The session has already ended, so show the sign-in page.
+      if (e.status === 401) location.reload();
+      else notice(e.message);
     }
-  };
+  }
+  $('#logout').onclick = signOut;
+  document.addEventListener('click', (event) => {
+    if (event.target.closest('[data-secure-signout]')) signOut();
+  });
   const accountsTab = $('#security-tab-accounts');
   const registerForm = $('#register-account-form');
   const inviteLinkBox = $('#invite-link-box');
@@ -509,7 +570,7 @@
           if (row.querySelector('.team-remove-confirm')) return;
           const confirmForm = document.createElement('form');
           confirmForm.className = 'team-remove-confirm';
-          confirmForm.innerHTML = `<input type="password" name="password" autocomplete="current-password" placeholder="Your current password" required /><button class="button small account-sensitive-action" type="submit">Confirm remove</button><button class="button outline small" type="button" data-cancel-remove>Cancel</button>`;
+          confirmForm.innerHTML = `<input type="password" name="password" autocomplete="current-password" placeholder="Your current password" aria-label="Your current password" required /><button class="button small account-sensitive-action" type="submit">Confirm remove</button><button class="button outline small" type="button" data-cancel-remove>Cancel</button>`;
           confirmForm.querySelector('[data-cancel-remove]').onclick = () => confirmForm.remove();
           confirmForm.onsubmit = async (event) => {
             event.preventDefault();
@@ -613,18 +674,22 @@
   };
 
   async function load() {
-    if (location.hash !== '#security') {
+    if (!securityHash()) {
       location.replace('/office.html#/office');
       return;
     }
     $('#auth').hidden = true;
     $('#logout').hidden = false;
-    $('#account-security').hidden = false;
+    let session = {};
     try {
-      const s = await api('auth/session');
-      csrf = s.csrf;
-      currentRole = s.role || 'staff';
+      session = await api('auth/session');
+      csrf = session.csrf;
+      currentRole = session.role || 'staff';
     } catch {}
+    showFrame(session);
+    accountsTab.hidden = currentRole !== 'system_admin';
+    $('#account-security').hidden = false;
+    openLinkedTab();
     void loadInquiryVerification();
     void loadTeamAccounts();
     loadMail().catch(() => {
@@ -652,7 +717,7 @@
         currentRole = 'staff';
         accountsTab.hidden = true;
         authStage('login');
-        $('#account-security').hidden = true;
+        hideFrame();
         $('#logout').hidden = true;
         $('#auth').hidden = false;
         $('#login').hidden = false;

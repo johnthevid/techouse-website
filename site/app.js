@@ -1002,7 +1002,63 @@ function adminProducts() {
   return `<section class="container admin-shell office-wide">${adminTop('Solar products', 'The Skyworth panels, inverters and batteries on the solar equipment pages. Edit details, swap images and datasheets, set the order, or keep a product as a draft.')}${adminTabs('products')}<div id="office-products" class="ix"></div></section>`;
 }
 function adminTraffic() {
-  return `<section class="container admin-shell office-wide">${adminTop('Traffic & leads', 'How many people visit, where they come from, and which sources turn into inquiries. Counted without cookies; staff visits are left out.', window.TechouseInsights.rangeControls())}${adminTabs('traffic')}<div id="office-traffic" class="ix"></div></section>`;
+  return `<section class="container admin-shell">${adminTop('Reports', 'Who visits, and what brings in inquiries.')}${adminTabs('traffic')}${window.TechouseInsights.rangeControls()}<div id="office-traffic" class="ix"></div></section>`;
+}
+function adminSettings() {
+  const live = !!window.TechouseAdmin;
+  const role = window.TechouseAdmin?.role;
+  const icon = window.TechouseIcons.icon;
+  const row = (title, note, href, lock = false) =>
+    `<a class="of-row" href="${href}"><span class="of-row-text"><strong>${title}</strong><span>${note}</span></span>${lock ? `<span class="st-lock">${icon('lock')}<span class="visually-hidden">Locked</span></span>` : ''}${icon('chevron_right')}</a>`;
+  const card = (title, body) =>
+    `<section class="of-card"><div class="of-head"><h2 class="of-title">${title}</h2></div>${body}</section>`;
+  const rate =
+    window.TechouseContent.snapshot().settings?.electricityRate ??
+    window.TechouseSolarCalculator?.DEFAULTS.rate ??
+    16;
+  const look = window.TechouseLook?.preference?.() || 'auto';
+  const looks = [
+    ['auto', 'Follow the time of day'],
+    ['morning', 'Always morning'],
+    ['afternoon', 'Always afternoon'],
+    ['night', 'Always night'],
+  ];
+  return `<section class="container admin-shell">${adminTop('Settings', 'A lock means your password first.')}
+    <div class="of-card st-reports">${row('Reports', 'Visitors and inquiries', '#/office/traffic')}</div>
+    <div class="st-columns"><div class="of-stack">${card(
+      'Company',
+      (live ? row('Contact details', 'Email, phone, address, social links', '#/office/contact', true) : '') +
+        row('Electricity rate', `₱${esc(+rate)} per kWh, used by the solar calculator`, '#/office/customizer/solar') +
+        row('Refer &amp; Earn commission', esc(window.TechouseContent.commissionText()), '#/office/customizer/solar') +
+        row('Maps and booking', 'Booking page and map keys', '#/office/customizer/maps', live),
+    )}${
+      live
+        ? card(
+            'Inquiries',
+            row('Email notifications', 'Who hears about new inquiries', '/admin#security-email', true) +
+              row('Check customer emails', 'Send a code before a quote request', '/admin#security-verification', true),
+          )
+        : ''
+    }</div><div class="of-stack">${
+      live
+        ? card(
+            'People and sign-in',
+            (role === 'system_admin'
+              ? row('Team accounts', 'Add or remove staff', '/admin#security-accounts', true)
+              : '') +
+              row('Your password', 'Change it any time', '/admin#security-password', true) +
+              row('Authenticator app', 'Your second step when signing in', '/admin#security-authenticator', true),
+          )
+        : ''
+    }${card(
+      'This back office',
+      `<div class="st-look"><h3 id="look-label">Look of the back office</h3><div class="of-chips" role="group" aria-labelledby="look-label">${looks
+        .map(
+          ([id, label]) =>
+            `<button type="button" class="of-chip" data-look-choice="${id}" aria-pressed="${id === look}">${label}</button>`,
+        )
+        .join('')}</div><p class="of-muted">Morning from 5 AM, afternoon from 12 noon, night from 6 PM.</p></div>${live ? row('Report a problem', 'Send it to the developer', '#/office/bug-report') : ''}`,
+    )}</div></div>${buildStamp(true)}</section>`;
 }
 function adminContact() {
   const details = window.TechouseContent.contact();
@@ -1014,32 +1070,30 @@ function adminContact() {
     ['tiktok', 'TikTok', 'url', 500],
     ['linkedin', 'LinkedIn', 'url', 500],
   ];
-  return `<section class="container admin-shell">${adminTop('Contact details', 'Update the public contact details shown across the website.')}${adminTabs('contact')}
-    <form class="form-card office-contact-form" id="office-contact-form">
-      ${(window.TechouseSettingsLock?.wrap || ((html) => html))(`<div class="field-grid">${fields.map(([key, label, type, limit]) => `<div class="field${key === 'address' ? ' full' : ''}"><label for="public-contact-${key}">${label}${type === 'url' ? ' <small>(optional)</small>' : ''}</label><input id="public-contact-${key}" name="${key}" type="${type}" maxlength="${limit}" value="${esc(details[key])}"${type === 'url' ? '' : ' required'}>${key === 'phone' ? '<small>Include the country code, for example +63. This number also powers the call and Viber QR codes.</small>' : key === 'address' ? '<small>The office map uses this address.</small>' : ''}</div>`).join('')}</div>
-      <p>Leave a social link blank to remove it from the footer.</p>`, 'Contact details')}
+  return `<section class="container admin-shell">${adminTop('Contact details', 'How customers reach you.', '', { back: ['Settings', '/office/settings'] })}${adminTabs('contact')}
+    <form class="of-card of-pad st-form" id="office-contact-form">
+      ${(window.TechouseSettingsLock?.wrap || ((html) => html))(`<div class="of-fields-2">${fields.map(([key, label, type, limit]) => `<div class="of-field${key === 'address' ? ' st-full' : ''}"><label for="public-contact-${key}">${label}${type === 'url' ? ' <small>(optional)</small>' : ''}</label><input id="public-contact-${key}" name="${key}" type="${type}" maxlength="${limit}" value="${esc(details[key])}"${type === 'url' ? '' : ' required'}>${key === 'phone' ? '<small>Start with the country code, like +63. The call and Viber QR codes use it too.</small>' : key === 'address' ? '<small>The office map uses this address.</small>' : ''}</div>`).join('')}</div>
+      <p class="of-muted">Leave a social link blank to remove it from the footer.</p>`, 'Contact details')}
       <button class="button" type="submit" data-sensitive-save${window.TechouseSettingsLock?.enabled() ? ' hidden' : ''}>Save contact details</button>
       <p class="office-bug-status" role="status"></p>
     </form>
   </section>`;
 }
 function adminBugReport() {
-  return `<section class="container admin-shell">${adminTop('Bug report', 'Send a website issue directly to the developer.', '<button class="button outline small" type="button" data-bug-history-jump>Sent reports</button>')}${adminTabs('bug-report')}
-    <div class="office-bug-layout">
-      <form id="office-bug-report" class="form-card">
-        <div class="office-bug-destination" data-bug-destination><span>Sending to</span> <strong>dex@dexite.dev</strong></div>
-        <fieldset class="office-bug-fields">
-          <div class="field"><label for="bug-title">Title</label><input id="bug-title" name="title" required maxlength="120" placeholder="Short summary of the issue"></div>
-          <div class="field"><label for="bug-page">Page or screen <small>(optional)</small></label><input id="bug-page" name="page" maxlength="300" placeholder="e.g. Solar page, Inquiries, Projects"></div>
-          <div class="field office-bug-details"><label for="bug-actual">What happened?</label><textarea id="bug-actual" name="actual" rows="4" required maxlength="2000" placeholder="Describe what went wrong and what you were doing."></textarea></div>
-          <div class="office-bug-submit"><div class="field"><label for="bug-attachment">Screenshot or file <small>(optional)</small></label><input id="bug-attachment" name="attachment" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf" aria-describedby="bug-file-help"><small id="bug-file-help">One PNG, JPEG, WebP or PDF, up to 2 MB.</small></div>
-          <button class="button" type="submit">Send bug report ${arrow}</button></div>
-        </fieldset>
-        <p class="office-bug-status" role="status"></p>
-      </form>
-    </div>
-    <section class="office-bug-history" id="office-bug-history" tabindex="-1">
-      <h2>Sent reports</h2>
+  return `<section class="container admin-shell">${adminTop('Report a problem', 'Send it to the developer.', '', { back: ['Settings', '/office/settings'] })}${adminTabs('bug-report')}
+    <form id="office-bug-report" class="of-card of-pad st-form">
+      <p class="st-to" data-bug-destination><span>Sending to</span> <strong>dex@dexite.dev</strong></p>
+      <fieldset class="st-fields of-fields">
+        <div class="of-fields-2"><div class="of-field"><label for="bug-title">Title</label><input id="bug-title" name="title" required maxlength="120" placeholder="A few words about the problem"></div>
+        <div class="of-field"><label for="bug-page">Page or screen <small>(optional)</small></label><input id="bug-page" name="page" maxlength="300" placeholder="Solar page, Inquiries, Projects"></div></div>
+        <div class="of-field"><label for="bug-actual">What happened?</label><textarea id="bug-actual" name="actual" rows="4" required maxlength="2000" placeholder="What went wrong, and what you were doing."></textarea></div>
+        <div class="of-field"><label for="bug-attachment">Screenshot or file <small>(optional)</small></label><input id="bug-attachment" name="attachment" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf" aria-describedby="bug-file-help"><small id="bug-file-help">One PNG, JPEG, WebP or PDF, up to 2 MB.</small></div>
+        <div class="of-actions"><button class="button" type="submit">Send report</button><button class="of-link" type="button" data-bug-history-jump>Sent reports</button></div>
+      </fieldset>
+      <p class="office-bug-status" role="status"></p>
+    </form>
+    <section class="of-card of-pad st-form st-history" id="office-bug-history" tabindex="-1">
+      <h2 class="of-title">Sent reports</h2>
       <p data-bug-history-status role="status"></p>
       <div data-bug-history-list></div>
       <button class="button outline small" type="button" data-bug-history-more hidden>Load older reports</button>
@@ -1211,8 +1265,11 @@ function render() {
     title = 'Contact details · Back office';
     html = adminContact();
   } else if (path === '/office/bug-report' && window.TechouseAdmin) {
-    title = 'Bug report · Back office';
+    title = 'Report a problem · Back office';
     html = adminBugReport();
+  } else if (path === '/office/settings') {
+    title = 'Settings · Back office';
+    html = adminSettings();
   } else if (path === '/office/calendar') {
     title = 'Visits · Back office';
     html = `<section class="container admin-shell office-wide">${adminTop('Visits', 'Site visits customers asked for.')}${adminTabs('calendar')}<div id="office-visit-calendar" class="oh-visits"></div></section>`;
@@ -1220,7 +1277,7 @@ function render() {
     title = 'Solar products · Back office';
     html = adminProducts();
   } else if (path === '/office/traffic') {
-    title = 'Traffic & leads · Back office';
+    title = 'Reports · Back office';
     html = adminTraffic();
   } else {
     title = 'Page unavailable';
