@@ -76,7 +76,7 @@ html[data-office-look='night'] body.office-shell {
   --of-red: #ffb3a5;
   --of-focus: #f0c98a;
   --of-wash: linear-gradient(90deg, rgb(12 24 42 / 62%), rgb(12 24 42 / 0%) 70%);
-  --of-lake: url('assets/office/lake-night.7ce75bc0847d.jpg');
+  --of-lake: url('assets/office/lake-night.59a09dc0b177.jpg');
   --of-hills: url('assets/office/hills-night.0988fb4ab759.jpg');
 }
 

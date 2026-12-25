@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { fixture } from './helpers.mjs';
+import { credentials, fixture } from './helpers.mjs';
 import worker from '../worker.mjs';
 const require = createRequire(process.env.PLAYWRIGHT_MODULE || import.meta.url);
 const { chromium } = require('playwright');
@@ -226,5 +226,63 @@ test('an inquiry and a visit request from the website arrive in the back office'
   await entry.getByRole('button', { name: 'Free up this time' }).click();
   await entry.waitFor({ state: 'detached' });
   assert.ok((await offered()).includes(booked.time));
+  assert.deepEqual(errors, []);
+});
+
+test('contact details and panel photos reach visitors, and time running out keeps typed words', async (t) => {
+  const f = await fixture(t);
+  const { staff, visitor, errors, office, visit } = await twoBrowsers(t, f);
+  await staff.clock.install();
+  await office('/office/contact');
+  const unlock = async () => {
+    await staff.locator('[data-settings-unlock]').click();
+    await staff.locator('#settings-unlock-password').fill(credentials.password);
+    await staff.getByRole('button', { name: 'Unlock', exact: true }).click();
+    await staff.locator('#settings-unlock-dialog').waitFor({ state: 'hidden' });
+  };
+  const phone = staff.locator('#public-contact-phone');
+  await unlock();
+  await phone.fill('+63 900 000 0042');
+  await staff.clock.fastForward(601000);
+  await staff.getByText('Your 10 minutes are up.').waitFor();
+  assert.equal(await phone.isDisabled(), true);
+  assert.equal(await phone.inputValue(), '+63 900 000 0042');
+  await staff.clock.setSystemTime(Date.now());
+  await unlock();
+  assert.equal(await phone.inputValue(), '+63 900 000 0042');
+  await Promise.all([
+    staff.waitForResponse((r) => r.request().method() === 'PUT' && r.ok()),
+    staff.getByRole('button', { name: 'Save contact details' }).click(),
+  ]);
+  await visit('/about');
+  assert.ok(await visitor.locator('a[href="tel:+639000000042"]').count());
+
+  await office('/office/customizer/solar');
+  await staff.locator('[data-customizer-section="banners"]').click();
+  const before = JSON.parse(f.db.prepare('SELECT body FROM content WHERE id=1').get().body).images
+    ?.solar;
+  const photo = Buffer.from(
+    await staff.evaluate(() => {
+      const canvas = Object.assign(document.createElement('canvas'), { width: 800, height: 600 });
+      canvas.getContext('2d').fillRect(0, 0, 800, 600);
+      return canvas.toDataURL('image/jpeg').split(',')[1];
+    }),
+    'base64',
+  );
+  await staff
+    .locator('[data-banner-upload="solar"]')
+    .setInputFiles({ name: 'panel.jpg', mimeType: 'image/jpeg', buffer: photo });
+  await staff.getByText('Not saved yet.').waitFor();
+  await Promise.all([
+    staff.waitForResponse((r) => r.request().method() === 'PUT' && r.ok()),
+    staff.locator('button[form="website-customizer"][type="submit"]').click(),
+  ]);
+  const image = JSON.parse(f.db.prepare('SELECT body FROM content WHERE id=1').get().body).images
+    .solar;
+  assert.notEqual(image, before);
+  await visit('/');
+  const shown = visitor.locator('[data-banner="solar"] img').first();
+  await shown.waitFor({ state: 'attached' });
+  assert.ok((await shown.getAttribute('src')).endsWith(image));
   assert.deepEqual(errors, []);
 });

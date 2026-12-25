@@ -1,6 +1,7 @@
 /**
  * Company settings (contact details, booking page and map keys) are read-only until staff confirm
  * their password. Unlocking lasts ten minutes or until the next save, then the fields lock again.
+ * When the ten minutes run out, typed changes stay in the locked fields until staff unlock and save.
  * The server refuses changes to these settings without the unlock, so this is not only cosmetic.
  */
 window.TechouseSettingsLock = (() => {
@@ -13,7 +14,10 @@ window.TechouseSettingsLock = (() => {
   }
   const icon = (name) => window.TechouseIcons?.icon(name) || '';
   const groups = () => [...document.querySelectorAll('[data-sensitive-fields]')];
-  function setLocked(locked, { restore = false } = {}) {
+  const values = (fields) =>
+    JSON.stringify([...fields.querySelectorAll('[name]')].map((input) => [input.name, input.value]));
+  const changed = (fields) => Boolean(fields.dataset.saved && fields.dataset.saved !== values(fields));
+  function setLocked(locked, { restore = false, expired = false } = {}) {
     for (const fields of groups()) {
       const bar = fields.previousElementSibling;
       if (!bar?.matches('[data-settings-lock]')) continue;
@@ -22,15 +26,18 @@ window.TechouseSettingsLock = (() => {
           const input = fields.querySelector(`[name="${CSS.escape(name)}"]`);
           if (input) input.value = value;
         }
-      if (!locked)
-        fields.dataset.saved = JSON.stringify(
-          [...fields.querySelectorAll('[name]')].map((input) => [input.name, input.value]),
-        );
+      const waiting = locked && expired && changed(fields);
+      // Unlocking again after time ran out: Cancel still goes back to what was saved.
+      if (!locked && !fields.dataset.waiting) fields.dataset.saved = values(fields);
+      if (waiting) fields.dataset.waiting = 'true';
+      else if (locked) delete fields.dataset.waiting;
       fields.disabled = locked;
       bar.dataset.locked = String(locked);
       bar.querySelector('[data-settings-unlock]').hidden = !locked;
       bar.querySelector('[data-settings-relock]').hidden = locked;
-      bar.querySelector('.settings-lock-state span').textContent = locked
+      bar.querySelector('.settings-lock-state span').textContent = waiting
+        ? 'Your 10 minutes are up. Your changes are still here, but not saved. Choose Edit and enter your password to go on.'
+        : locked
         ? `${fields.dataset.what} are locked. Editing needs your password.`
         : 'Unlocked for 10 minutes. Saving locks them again.';
       fields.closest('form')?.querySelectorAll('[data-sensitive-save]').forEach((b) => (b.hidden = locked));
@@ -38,10 +45,10 @@ window.TechouseSettingsLock = (() => {
       if (restore) fields.dispatchEvent(new Event('input', { bubbles: true }));
     }
   }
-  function lock({ restore = false } = {}) {
+  function lock(options = {}) {
     clearTimeout(timer);
     window.TechousePlatform?.lockSettings?.();
-    if (enabled()) setLocked(true, { restore });
+    if (enabled()) setLocked(true, options);
   }
   function dialog() {
     let modal = document.querySelector('#settings-unlock-dialog');
@@ -70,7 +77,7 @@ window.TechouseSettingsLock = (() => {
         modal.close();
         setLocked(false);
         clearTimeout(timer);
-        timer = setTimeout(() => lock({ restore: true }), Math.max(0, expires - Date.now()));
+        timer = setTimeout(() => lock({ expired: true }), Math.max(0, expires - Date.now()));
         document.querySelector('[data-sensitive-fields] input')?.focus();
       } catch (problem) {
         error.textContent = problem.message;
@@ -84,7 +91,11 @@ window.TechouseSettingsLock = (() => {
   }
   document.addEventListener('click', (event) => {
     if (event.target.closest('[data-settings-unlock]')) ask();
-    if (event.target.closest('[data-settings-relock]')) lock({ restore: true });
+    if (
+      event.target.closest('[data-settings-relock]') &&
+      (!groups().some(changed) || confirm('Discard the changes you made to these settings?'))
+    )
+      lock({ restore: true });
   });
   // Leaving the page locks the settings again.
   window.addEventListener('hashchange', () => lock());

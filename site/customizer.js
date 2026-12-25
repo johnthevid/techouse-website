@@ -692,6 +692,12 @@ window.TechouseContent = (() => {
           data.images[uploadInput.dataset.bannerUpload] ||
           image.dataset.defaultImage;
     }
+    // The website never shows an empty text, so an emptied box goes back to its original words.
+    if (input.matches('#website-customizer textarea[data-default]') && !input.value.trim()) {
+      input.value = input.dataset.default;
+      updateCustomizer(input.form, 'Empty text goes back to the original words.');
+      return;
+    }
     if (!input.matches('[data-banner-upload],[data-project-upload],[data-post-upload]')) return;
     const form = input.closest('form'),
       // form.elements also holds the header buttons tied to this form.
