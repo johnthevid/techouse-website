@@ -42,14 +42,17 @@ window.TechouseVisits = (() => {
       try {
         records = JSON.parse(localStorage.getItem(key) || '[]');
       } catch {
-        throw Error('Your saved visit requests could not be read. Please try again.');
+        // Hosted site: the team keeps the request, so this browser's copy is optional.
+        if (!window.TechousePlatformMode)
+          throw Error('Your saved visit requests could not be read. Please try again.');
+        records = [];
       }
       if (!Array.isArray(records)) throw Error('Your saved visit requests could not be read.');
       let reserved;
       if (window.TechousePlatformMode) {
-        let sent;
+        let sent = currentInquiry?.id === inquiryId ? currentInquiry : null;
         try {
-          sent = JSON.parse(localStorage.getItem('techouse.sample.inquiries.v1') || '[]').find(
+          sent ||= JSON.parse(localStorage.getItem('techouse.sample.inquiries.v1') || '[]').find(
             (q) => q?.id === inquiryId,
           );
         } catch {}

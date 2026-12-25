@@ -214,7 +214,7 @@ function readStore(key, fallback) {
 }
 let posts = readStore(postKey, seeds),
   inquiries = readStore(inquiryKey, []);
-async function saveStore(key, data) {
+async function saveStore(key, data, quiet = false) {
   if (window.TechouseAdmin && key === postKey) {
     try {
       await window.TechousePlatform.savePosts(data);
@@ -229,7 +229,7 @@ async function saveStore(key, data) {
     storageAvailable = true;
     return true;
   } catch {
-    showToast('Could not save. Browser storage may be blocked or full.');
+    if (!quiet) showToast('Could not save. Browser storage may be blocked or full.');
     return false;
   }
 }
@@ -722,6 +722,34 @@ window.TechouseInquiry = { showSavedInquiry, showInquiryOverview };
 const isPartnerApplication = (q) => q?.topic === 'partnership';
 // Other pages (the partner application) use the same store. On the hosted site the record is sent
 // to the team first; the visitor keeps a copy in this browser.
+// The same answers sent again carry the same key, so a retry after a lost reply returns the first
+// reference instead of saving a second inquiry. Changed answers are a new inquiry.
+let lastSubmission = {};
+function submissionKey(answers) {
+  const text = JSON.stringify(answers);
+  if (lastSubmission.text !== text) {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    lastSubmission = {
+      text,
+      key: [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join(''),
+    };
+  }
+  return lastSubmission.key;
+}
+/** Keeps the visitor's own copy. An inquiry the team already has never fails because of it. */
+async function keepInquiry(q) {
+  const next = [...inquiries, q];
+  const saved = await saveStore(inquiryKey, next, Boolean(q.token));
+  if (!saved && !q.token) return false;
+  inquiries = next;
+  lastSubmission = {};
+  return true;
+}
+/** A success without a reference is a reply that was cut off. Sending again returns the reference. */
+function requireReference(value) {
+  if (!value.id || !value.token)
+    throw Error('We could not confirm your request. Please send it again. It will not be saved twice.');
+}
 window.TechouseInquiries = {
   async add(record) {
     const q = { ...record, id: uid('DEMO').toUpperCase(), createdAt: new Date().toISOString() };
@@ -732,12 +760,14 @@ window.TechouseInquiries = {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             ...record,
+            key: submissionKey(record),
             attribution: window.TechouseAnalytics?.attribution() || undefined,
           }),
         });
         const value = await response.json().catch(() => ({}));
         if (!response.ok)
           throw Error(value.error || 'We could not send this. Please try again, or call the team.');
+        requireReference(value);
         Object.assign(q, { id: value.id, createdAt: value.createdAt, token: value.token });
       } catch (failure) {
         showToast(
@@ -748,10 +778,7 @@ window.TechouseInquiries = {
         return null;
       }
     }
-    const next = [...inquiries, q];
-    if (!(await saveStore(inquiryKey, next))) return null;
-    inquiries = next;
-    return q;
+    return (await keepInquiry(q)) ? q : null;
   },
 };
 const pendingInquirySubmissions = new WeakSet();
@@ -1692,7 +1719,7 @@ document.addEventListener('submit', async (event) => {
     // Division questions (roof type, elevator details) travel as one validated object.
     for (const k of Object.keys(data)) if (k.startsWith('detail-')) delete data[k];
     const details = window.TechouseInquiryDetails?.value(form);
-    const q = {
+    const answers = {
       ...data,
       ...(data.division === 'solar' && form.dataset.solarSector
         ? { solarSector: form.dataset.solarSector }
@@ -1702,6 +1729,9 @@ document.addEventListener('submit', async (event) => {
         ? { site: window.TechousePropertyPin.value(form) }
         : {}),
       ...(details ? { details } : {}),
+    };
+    const q = {
+      ...answers,
       id: uid('DEMO').toUpperCase(),
       createdAt: new Date().toISOString(),
     };
@@ -1720,6 +1750,7 @@ document.addEventListener('submit', async (event) => {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             ...q,
+            key: submissionKey(answers),
             website: trap || '',
             ...(emailProof ? { emailProof } : {}),
             attribution: window.TechouseAnalytics?.attribution() || undefined,
@@ -1733,6 +1764,7 @@ document.addEventListener('submit', async (event) => {
               'We could not send your inquiry. Please try again, or call or email the team.',
           );
         }
+        requireReference(value);
         verifiedInquiryEmails.delete(form);
         ticketEmailed = value.ticketEmailed;
         Object.assign(q, { id: value.id, createdAt: value.createdAt, token: value.token });
@@ -1750,9 +1782,7 @@ document.addEventListener('submit', async (event) => {
         pendingInquirySubmissions.delete(form);
       }
     }
-    const next = [...inquiries, q];
-    if (!(await saveStore(inquiryKey, next))) return;
-    inquiries = next;
+    if (!(await keepInquiry(q))) return;
     window.TechouseInquiryDetails?.clear();
     const inquiryParams = new URLSearchParams(TechouseRouter.current().split('?')[1]);
     inquiryParams.delete('new');

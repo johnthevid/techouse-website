@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { access, readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import vm from 'node:vm';
 import { fixture } from './helpers.mjs';
 import worker from '../worker.mjs';
 const require = createRequire(process.env.PLAYWRIGHT_MODULE || import.meta.url);
@@ -78,6 +80,77 @@ test('solar products are validated, saved and kept as drafts away from visitors'
   });
   assert.equal(tooBig.status, 413);
   assert.match(tooBig.value.error, /limit is 1\.1 MB per photo/);
+});
+
+test('saved products keep their details and order; only six old images are replaced', async () => {
+  const site = new URL('../../site/', import.meta.url);
+  const old = 'assets/skyworth-products/';
+  // Deliberately unlike the built-in titles, ratings and order, so a built-in value would show.
+  const saved = [
+    ['builtin-11', 'batteries', 'storage-cabinet.png'],
+    ['builtin-9', 'batteries', 'battery-hv.png'],
+    ['builtin-10', 'batteries', 'battery-hv.png'],
+    ['builtin-5', 'inverters', 'hybrid-lv.png'],
+    ['builtin-8', 'inverters', 'hybrid-hv.png'],
+    ['skyworth-commercial-hybrid-hv', 'inverters', 'hybrid-hv.png'],
+    ['builtin-4', 'inverters', 'hybrid-lv.png'],
+    ['builtin-3', 'panels', 'module-m10.png'],
+    ['builtin-1', 'panels', 'module-g12r.png'],
+    ['builtin-2', 'panels', 'module-g12.png'],
+  ].map(([id, category, image], i) =>
+    product({ id, category, title: `Saved ${id}`, capacity: `${i + 1} saved kW`, image: old + image }),
+  );
+  const window = {
+    TechouseContent: { snapshot: () => ({ products: structuredClone(saved) }) },
+    TechouseIcons: { icon: () => '' },
+    addEventListener() {},
+  };
+  window.parent = window;
+  vm.runInNewContext(await readFile(new URL('catalogue.js', site), 'utf8'), {
+    window,
+    document: { addEventListener() {} },
+    location: { search: '' },
+    URLSearchParams,
+    structuredClone,
+  });
+  const catalogue = window.TechouseCatalogue;
+  const shown = JSON.parse(JSON.stringify(catalogue.all()));
+  const details = ({ id, category, status, title, subtitle, capacity, specs, pdf }) => ({
+    id,
+    category,
+    status,
+    title,
+    subtitle,
+    capacity,
+    specs,
+    pdf,
+  });
+  assert.deepEqual(shown.map(details), saved.map(details));
+  const changed = shown.filter((p, i) => p.image !== saved[i].image);
+  assert.deepEqual(
+    changed.map((p) => p.id).sort(),
+    ['builtin-10', 'builtin-11', 'builtin-3', 'builtin-4', 'builtin-5', 'builtin-9'],
+  );
+  assert.equal(new Set(changed.map((p) => p.image)).size, 6);
+  for (const p of shown) await access(new URL(p.image, site));
+  // The category pages print the same details, in the saved order.
+  for (const category of ['panels', 'inverters', 'batteries']) {
+    const html = catalogue.page(category);
+    const expected = shown.filter((p) => p.category === category);
+    const all = (pattern) => [...html.matchAll(pattern)].map((match) => match[1]);
+    assert.deepEqual(
+      all(/<div class="catalogue-copy"><h2>(.*?)<\/h2>/g),
+      expected.map((p) => p.title),
+    );
+    assert.deepEqual(
+      all(/<strong class="catalogue-capacity"[^>]*>(.*?)<\/strong>/g),
+      expected.map((p) => p.capacity),
+    );
+    assert.deepEqual(
+      all(/<div class="catalogue-image"[^>]*>(?:(?!<\/div>).)*?<img src="(.*?)"/g),
+      expected.map((p) => p.image),
+    );
+  }
 });
 
 test('staff edit a product in the back office and visitors see it on the equipment page', async (t) => {

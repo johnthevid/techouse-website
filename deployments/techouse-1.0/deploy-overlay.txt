@@ -1,7 +1,4 @@
 # Files the production branch (deploy/techouse) keeps its own copy of.
 # The daily release copies everything else from main, then restores these
 # from deploy/techouse. Remove a line here to let main's copy ship again.
-site/catalogue.js
-platform/tests/solar-catalogue-navigation.test.mjs
-platform/tests/solar-products.test.mjs
 deployments/techouse-1.0/wrangler.new.jsonc
