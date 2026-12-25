@@ -62,3 +62,5 @@ The selected icons are distributed under Apache License 2.0. See `assets/icons/L
 On phones (600px and narrower) `mobile-first.css` follows Material 3 patterns without adding the Material Web library, which is in maintenance mode: page sections are elevated cards on a toned page (`--m3-elevation-1`, `--m3-page`, `--m3-card`), the menu is a bottom sheet with a scrim and a drag handle, sheets use the emphasized decelerate/accelerate curves, and pressed controls dim. Corners stay square. A sheet or pop-up always closes on a tap outside it, and the Menu sheet also on a swipe down and the Back button.
 
 On phones the header carries the logo and Call; the bottom bar carries the page's main button and Menu. Groups of related sections that swipe sideways use a row of equal tabs with an indicator line, and their panels share one height.
+
+Cards with a photo stack on phones: photo on top, then the text, then one action line. Nothing overlaps, wraps a short label, or drops below 12px (13px for body text); see "Phone layouts" in `AGENTS.md` and `platform/tests/phone-layout-audit.test.mjs`.

@@ -338,3 +338,561 @@
   }
 }
 
+
+/* Solar page on phones (600px and narrower), December 2026: Dex found the project cards, the
+ * "How solar fits everyday life" pager and the technical reference cramped and overlapping.
+ * - Project examples: one card per row, photo on top, then title, place and size, savings, and a
+ *   plain "View project portfolio" line at the bottom. easy-reading.css gave the old icon-only
+ *   arrow its text back, which then sat on top of the "Techouse project" label.
+ * - Sector tabs: name and count on one line, all three the same height.
+ * - Lesson pager: arrow buttons either side of "1 of 3", which no longer wraps.
+ * - Technical reference: equipment as list rows, the two panel technologies stacked instead of a
+ *   half-hidden side scroll, and the specification list as label/value rows.
+ * - Project details: a long project name no longer runs under the Close button. */
+@media (max-width: 600px) {
+  /* ---- Project examples ---- */
+  #main #projects .portfolio-sectors {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  #main #projects .portfolio-sectors > button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 48px;
+    margin: 0;
+    padding: 6px 8px;
+    font-size: 14px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  #main #projects .portfolio-sectors > button > span {
+    margin: 0;
+    font-size: 13px;
+    opacity: 0.8;
+  }
+  #main #projects .project-tile.portfolio-horizontal {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    grid-template-columns: none;
+    min-height: 0;
+    height: auto;
+    overflow: hidden;
+  }
+  #main #projects .project-tile .project-gallery,
+  #main #projects .project-tile .project-photo-stage {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 10;
+  }
+  #main #projects .project-tile .project-photo-stage img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  #main #projects .project-tile .project-story {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 0;
+    padding: 14px 16px 16px;
+    min-width: 0;
+  }
+  #main #projects .project-tile .project-story > .pill {
+    order: 0;
+    position: static;
+    margin: 0 0 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #64705e;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  #main #projects .project-tile .project-story h3 {
+    order: 1;
+    margin: 0 0 4px;
+    font-size: 19px;
+    line-height: 1.25;
+  }
+  #main #projects .project-tile .project-tile-facts {
+    order: 2;
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  #main #projects .project-tile .project-tile-savings {
+    order: 3;
+    display: block;
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    background: #e8eee0;
+    border-left: 3px solid #ae8a4e;
+  }
+  #main #projects .project-tile .project-tile-savings > span {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 13px;
+  }
+  #main #projects .project-tile .project-tile-savings > strong {
+    display: block;
+    font-size: 24px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  #main #projects .project-tile .project-tile-savings small {
+    font-size: 14px;
+  }
+  #main #projects .project-tile .project-tile-savings small::after {
+    content: none;
+  }
+  #main #projects .project-tile .project-tile-action {
+    order: 4;
+    position: static;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 14px 0 0;
+    padding: 12px 0 0;
+    border: 0;
+    border-top: 1px solid rgba(23, 40, 31, 0.12);
+    color: #244d36;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-decoration: none;
+  }
+  #main #projects .project-tile .project-tile-action .material-icon,
+  #main #projects .project-tile .project-tile-action svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Project details (opened from a card): a long name wraps before the Close button. */
+  .project-dialog-close ~ .solar-project-page .project-portfolio-heading h1 {
+    padding-right: 52px;
+  }
+
+  /* ---- Optional guides: the row's second line reads as one short caption ---- */
+  #main .solar-optional-guide .guide-text small {
+    line-height: 1.35;
+  }
+
+  /* ---- "How solar fits everyday life" pager ---- */
+  #main .learning-controls {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 12px;
+  }
+  #main .learning-controls > [data-prev] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 48px;
+    min-height: 48px;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid rgba(23, 40, 31, 0.24);
+    background: transparent;
+    color: #17281f;
+    font-size: 15px;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  #main .learning-controls > [data-prev]::after {
+    content: none;
+  }
+  #main .learning-controls > [data-prev]:disabled {
+    opacity: 0.35;
+  }
+  #main .learning-controls > span {
+    justify-self: center;
+    font-size: 15px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  #main .learning-controls > [data-forward] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 48px;
+    margin: 0;
+    padding: 0 16px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  /* ---- Technical reference ---- */
+  #main .skyworth-range-card {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    align-items: center;
+    min-height: 88px;
+    height: auto;
+  }
+  #main .skyworth-range-card .skyworth-range-visual {
+    width: 88px;
+    height: 88px;
+    min-height: 0;
+    aspect-ratio: 1;
+  }
+  #main .skyworth-range-card .skyworth-range-visual img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  #main .skyworth-range-card .skyworth-range-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 10px 14px;
+  }
+  #main .skyworth-range-card .skyworth-range-copy h3 {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.25;
+  }
+  #main .skyworth-range-card .skyworth-range-copy .text-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    min-height: 32px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 15px;
+    white-space: nowrap;
+    justify-content: flex-start;
+    text-decoration: none;
+  }
+  #main .skyworth-range-card .skyworth-range-copy .text-link::after {
+    content: none;
+  }
+  #main .skyworth-range-card .skyworth-range-copy .text-link svg {
+    width: 18px;
+    height: 18px;
+  }
+  /* The whole row opens the range, not only its link line. */
+  #main .skyworth-range-card {
+    position: relative;
+  }
+  #main .skyworth-range-card .skyworth-range-copy .text-link::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  #main .solar-panel-tech .construction-project-types.two-up {
+    display: grid;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    overflow: visible;
+    scroll-snap-type: none;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  #main .solar-panel-tech .construction-project-types.two-up > .construction-type {
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    flex: none;
+    min-height: 0;
+    padding: 16px;
+  }
+  #main .solar-panel-tech .construction-type h3 {
+    margin: 10px 0 6px;
+    font-size: 22px;
+  }
+  #main .solar-panel-tech .construction-type p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  #main .solar-panel-tech .division-specs {
+    display: block;
+    margin: 20px 0 0;
+    border: 1px solid rgba(23, 40, 31, 0.12);
+    background: #fffdf7;
+  }
+  #main .solar-panel-tech .division-specs > div {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 12px;
+    margin: 0;
+    padding: 12px 14px;
+    border: 0;
+    border-top: 1px solid rgba(23, 40, 31, 0.1);
+  }
+  #main .solar-panel-tech .division-specs > div:first-child {
+    border-top: 0;
+  }
+  #main .solar-panel-tech .division-specs dt {
+    margin: 0;
+    color: #5b6a57;
+    font-size: 14px;
+    line-height: 1.35;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  #main .solar-panel-tech .division-specs dd {
+    margin: 0;
+    color: #17281f;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  #main #solar-technical .catalogue-note {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  #main .solar-panel-tech .division-note {
+    margin-top: 14px;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+}
+
+/* Phone sweep across every public page, December 2026 (Dex: "check other pages and sections for
+ * similar visual issues"). Found with platform/tests/phone-layout-check.mjs and screenshots at
+ * 320px and 390px.
+ * - Narrow phones (under 375px): sector tabs put the count under the name, and the lesson pager's
+ *   Previous button keeps only its arrow, so neither runs into its neighbour.
+ * - News cards stack like the project cards: photo on top, then the text at a readable size.
+ * - Small print that had shrunk to 9-12px (news summaries, photo credits, product details and
+ *   footnotes, form step names) is at least 12px, and body text at least 13px. */
+@media (max-width: 374px) {
+  #main .portfolio-sectors > button {
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 4px;
+    font-size: 13px;
+  }
+  #main .learning-controls > [data-prev] {
+    width: 48px;
+    padding: 0;
+    font-size: 0;
+  }
+  #main .learning-controls > [data-prev] svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+@media (max-width: 600px) {
+  /* ---- News and updates ---- */
+  #main .post-card {
+    display: flex;
+    flex-direction: column;
+    grid-template-columns: none;
+    min-height: 0;
+  }
+  #main .post-card > img {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+  }
+  #main .post-card-content {
+    padding: 16px;
+  }
+  #main .post-card h3 {
+    font-size: 19px;
+    line-height: 1.25;
+  }
+  #main .post-card p {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  #main .post-meta {
+    font-size: 13px;
+  }
+  #main .visual-note {
+    font-size: 13px;
+  }
+
+  /* ---- Small print ---- */
+  #main .learning-visual > small {
+    font-size: 12px;
+  }
+  #main .model-specifications li {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  #main .catalogue-image-reference,
+  #main .catalogue-footnote p {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  #main .partner-apply-steps li {
+    font-size: 13px;
+  }
+}
+
+/* Product pages (panels, inverters, batteries) on phones, December 2026 (Dex: "collapse them as a
+ * box"): each product is a compact card. A small photo sits beside the name, range and capacity;
+ * the technical details are a closed box that opens on tap; the two actions share one row. */
+@media (max-width: 600px) {
+  #main .catalogue-refined .catalogue-product {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-areas:
+      'photo name'
+      'photo kicker'
+      'photo capacity'
+      'specs specs'
+      'actions actions';
+    grid-template-rows: auto auto 1fr auto auto;
+    column-gap: 14px;
+    min-height: 0;
+    padding: 14px;
+  }
+  #main .catalogue-refined .catalogue-product > .catalogue-copy {
+    display: contents;
+  }
+  #main .catalogue-refined .catalogue-product-figure {
+    grid-area: photo;
+    align-self: start;
+    margin: 0;
+  }
+  #main .catalogue-refined .catalogue-image {
+    width: 96px;
+    height: 96px;
+    min-height: 0;
+    padding: 6px;
+    border: 1px solid #edf0e7;
+    background: #fff;
+  }
+  #main .catalogue-refined .catalogue-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  #main .catalogue-refined .catalogue-copy h2 {
+    grid-area: name;
+    margin: 0 0 2px;
+    font-size: 18px;
+    line-height: 1.25;
+    overflow-wrap: normal;
+  }
+  #main .catalogue-refined .catalogue-product-kicker {
+    grid-area: kicker;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  #main .catalogue-refined .catalogue-capacity {
+    grid-area: capacity;
+    align-self: start;
+    margin: 4px 0 0;
+    font-size: 17px;
+  }
+  #main .catalogue-refined .model-specifications {
+    grid-area: specs;
+    margin: 14px 0 0;
+    padding: 0;
+    border: 1px solid #dce0d5;
+    background: #fbfaf5;
+  }
+  #main .catalogue-refined .model-specifications > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 0 14px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #17281f;
+    list-style: none;
+    cursor: pointer;
+  }
+  #main .catalogue-refined .model-specifications > summary::-webkit-details-marker {
+    display: none;
+  }
+  #main .catalogue-refined .model-specifications > summary::after {
+    content: '';
+    position: static;
+    inset: auto;
+    width: 8px;
+    height: 8px;
+    margin: -4px 4px 0 12px;
+    border-right: 2px solid #173b30;
+    border-bottom: 2px solid #173b30;
+    transform: rotate(45deg);
+  }
+  #main .catalogue-refined .model-specifications[open] > summary::after {
+    margin-top: 4px;
+    transform: rotate(-135deg);
+  }
+  #main .catalogue-refined .model-specifications[open] > summary {
+    border-bottom: 1px solid #e4e7de;
+  }
+  #main .catalogue-refined .model-specifications > .catalogue-image-reference {
+    margin: 10px 14px 0;
+  }
+  #main .catalogue-refined .model-specifications > ul {
+    margin: 8px 0 12px;
+    padding: 0 14px 0 32px;
+  }
+  #main .catalogue-refined .catalogue-actions {
+    grid-area: actions;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+    margin: 12px 0 0;
+  }
+  #main .catalogue-refined .catalogue-actions > :only-child {
+    grid-column: 1 / -1;
+  }
+  #main .catalogue-refined .catalogue-actions .button,
+  #main .catalogue-refined .catalogue-actions .text-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 48px;
+    margin: 0;
+    padding: 0 10px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  #main .catalogue-refined .catalogue-actions .text-link {
+    border: 1px solid #173b30;
+    text-decoration: none;
+  }
+  #main .catalogue-refined .catalogue-actions .text-link::after {
+    content: none;
+  }
+}
+@media (max-width: 374px) {
+  /* Partnership "The deal": "Independent" was wider than its half of a 320px screen. */
+  #main .partner-termsheet dd > strong {
+    font-size: 22px;
+    overflow-wrap: anywhere;
+  }
+  #main .catalogue-refined .catalogue-actions {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+  }
+  #main .catalogue-refined .catalogue-actions .button,
+  #main .catalogue-refined .catalogue-actions .text-link {
+    gap: 4px;
+    padding: 0 6px;
+    font-size: 14px;
+  }
+}

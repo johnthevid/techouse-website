@@ -9,6 +9,13 @@
 - Respect reduced motion and maintain keyboard access.
 - On the hosted platform, inquiries and site-visit preferences are stored for staff (`platform/insights.mjs`); the static demo keeps them browser-local and must say so. No email alert is connected: do not imply one, or completed projects, until implemented/approved.
 - Visitor counting (`analytics.js`) is cookieless and skips staff, crawlers and draft previews. Do not add cookies, IP storage or third-party trackers without the user’s approval.
+- Phone layouts (Dex, 21 Dec 2026): every page and section is designed for phones, not squeezed from desktop. Before pushing any change to public pages, check it at 320px and 390px wide with folded sections open, and look at the screenshots:
+  - No text on top of other text, no text cut off, and no sideways scroll outside an intended swipe row.
+  - Cards with a photo stack on phones (photo on top, then title, facts and one clear action line); no side-by-side photo/text cards that squeeze the text.
+  - Short labels such as "1 / 3", tab names with counts and button text stay on one line; on narrow phones drop the less important word, never let it wrap or collide.
+  - Readable print: body text, list items and values at least 13px (aim for 14-16px), captions and labels at least 12px.
+  - Long real-world content (long project names, every optional field filled) must still fit.
+  - `platform/tests/phone-layout-audit.test.mjs` checks every public page for these at both widths with `platform/tests/phone-layout-check.mjs`; add new public pages to its PAGES list and keep it passing. Put phone-only fixes in `phone-polish.css` (loaded last) under a comment that says why.
 - Format edited files with the existing Prettier configuration; do not reorder stylesheet/script layers casually.
 
 - The homepage intro text animation is user-approved. Do not change its typography interpolation, timing, easing, or choreography without an explicit user instruction to change the animation. Requested skip controls/progress may be edited independently.
