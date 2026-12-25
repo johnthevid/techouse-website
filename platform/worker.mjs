@@ -71,6 +71,11 @@ const emailSettingsRole = 'Only a system administrator can change email settings
 const companySettingsRole =
   'Only a system administrator can change contact details, the booking page and map keys.';
 
+/** The permission check below compares with this version, so no other version may be saved. */
+function requireCurrentVersion(given, version) {
+  if (Number(given) !== Number(version)) fail(409, 'Content changed elsewhere. Reload before saving.');
+}
+
 /** Changes to company settings need the right role and a recent password confirmation. */
 async function allowSettingsChange(request, env, active) {
   if (ADMIN_ONLY.companySettings) await requireSystemAdmin(request, env, companySettingsRole);
@@ -873,8 +878,8 @@ async function route(request, env, context) {
       const value = await storeMedia(env, validateContent(input.content));
       const { content: current, version } = await getContent(env);
       const changed = sensitiveChanged(current.settings || {}, value.settings);
-      // An older page also differs in settings someone else changed; saveContent explains that.
-      if (changed.length && Number(input.version) === version) await allowSettingsChange(request, env, s);
+      requireCurrentVersion(input.version, version);
+      if (changed.length) await allowSettingsChange(request, env, s);
       const serialized = await saveContent(env, value, input.version);
       await pruneMedia(env, serialized);
       await audit(env, s.email, 'content_saved');
@@ -900,8 +905,8 @@ async function route(request, env, context) {
       const changed =
         section === 'settings' ? sensitiveChanged(current.content.settings || {}, value.settings) : [];
       const expectedVersion = input.version ?? current.version;
-      if (changed.length && Number(expectedVersion) === current.version)
-        await allowSettingsChange(request, env, s);
+      requireCurrentVersion(expectedVersion, current.version);
+      if (changed.length) await allowSettingsChange(request, env, s);
       const serialized = await saveContent(env, value, expectedVersion);
       await pruneMedia(env, serialized);
       await audit(env, s.email, `cms_${section}_saved`);

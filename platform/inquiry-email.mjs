@@ -34,7 +34,7 @@ export async function inquiryEmailReadiness(env, query) {
     return 'Use a verified Resend sender that can reach customer inboxes before enabling verification.';
   return '';
 }
-// Set for an hour when the email provider itself refuses because its allowance is used up.
+// Set for ten minutes when the email provider itself refuses more emails for now.
 const PROVIDER_FULL = 'inquiry-email-provider-full';
 
 // Codes sent in a day: in total (the email provider's allowance) and to one network.
@@ -135,7 +135,7 @@ export async function inquiryEmailRoute(request, env, action, { query, rate, bod
   } catch (error) {
     await query(env, 'DELETE FROM inquiry_email_codes WHERE challenge=?', challenge).run();
     if (error.providerStatus === 429) {
-      await rate(env, PROVIDER_FULL, Infinity, 3600);
+      await rate(env, PROVIDER_FULL, Infinity, 600);
       return json({ unverified: true });
     }
     fail(502, 'We could not send the code. Try again in a minute or contact Techouse.');

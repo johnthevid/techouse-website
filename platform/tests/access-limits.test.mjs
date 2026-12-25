@@ -219,6 +219,22 @@ test('staff cannot delete inquiries or change company settings; the system admin
   const stale = await f.request('/api/admin/content', 'PUT', { content: next, version: version - 1 });
   assert.equal(stale.status, 409);
 
+  // Saves landing at the same moment do not get around the check, on either route.
+  const other = content('Harmless');
+  for (let round = 0; round < 15; round++)
+    for (const route of ['/api/admin/content', '/api/admin/cms/settings']) {
+      const now = (await f.request('/api/admin/content')).value.version;
+      const results = await Promise.all([
+        f.request('/api/admin/content', 'PUT', { content: other, version: now }),
+        ...Array.from({ length: 6 }, () =>
+          f.request(route, 'PUT', { content: next, settings: next.settings, version: now + 1 }),
+        ),
+      ]);
+      assert.ok(results.slice(1).every(({ status }) => status === 403 || status === 409));
+      const stored = JSON.parse(f.db.prepare('SELECT body FROM content WHERE id=1').get().body);
+      assert.notEqual(stored.settings?.contact?.email, 'new@example.test');
+    }
+
   role('system_admin');
   assert.equal((await f.unlockSettings()).status, 200);
   assert.equal((await save(next)).status, 200);
