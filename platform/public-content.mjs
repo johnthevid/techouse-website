@@ -20,7 +20,7 @@ async function keep(env, copy, version) {
   if (fresh) return;
   await edgeCache()?.put(
     cacheKey(env),
-    new Response(JSON.stringify(copy), {
+    new Response(JSON.stringify({ copy, version }), {
       headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${KEEP_SECONDS}` },
     }),
   );
@@ -43,11 +43,13 @@ export async function publicContent(env, context) {
     else await job;
     return { ...live.copy, defaults: false };
   }
-  let copy = copies.get(env.DB)?.copy;
+  // Another instance may have seen a newer version, so the newest copy wins.
+  let last = copies.get(env.DB);
   try {
-    copy ||= await (await edgeCache()?.match(cacheKey(env)))?.json();
+    const shared = await (await edgeCache()?.match(cacheKey(env)))?.json();
+    if (shared?.copy && !(last?.version >= shared.version)) last = shared;
   } catch {}
-  if (copy) return { ...copy, defaults: false };
+  if (last) return { ...last.copy, defaults: false };
   return {
     content: { text: {}, images: {}, projects: [], posts: [], portfolioVersion: 2 },
     otp: true,

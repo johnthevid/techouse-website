@@ -15,6 +15,7 @@
 !/site/
 !/platform/
 !/deployments/
+!/docs/
 !/releases/
 !/deliverables/
 !/.github/

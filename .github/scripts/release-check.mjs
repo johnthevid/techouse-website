@@ -56,7 +56,12 @@ export async function checkSchema({ site, migrations, previous, fetchImpl, sleep
       };
     return { level: 'pass', message: `The production database is ready (${health.schema}).` };
   }
-  const reason = health.problem || 'the site could not read its database';
+  if (!health.problem)
+    return {
+      level: 'fail',
+      message: 'The site could not read its production database, so the release was stopped. Check the database, then run the release again.',
+    };
+  const reason = health.problem;
   const added = migrations.filter((name) => !previous.includes(name));
   if (added.length)
     return {

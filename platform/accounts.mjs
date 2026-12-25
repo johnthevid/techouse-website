@@ -151,9 +151,11 @@ export async function accountsRoute(request, env, path) {
       profilesReady = false;
     }
 
+    // The first account is the owner only while no administrator is stored, as in getUserProfile.
+    const hasAdmin = [...profileMap.values()].some((p) => p.role === 'system_admin');
     const accounts = users.map((u, idx) => {
       const p = profileMap.get(u.email);
-      const role = p?.role || (idx === 0 ? 'system_admin' : 'staff');
+      const role = p?.role || (idx === 0 && !hasAdmin ? 'system_admin' : 'staff');
       const name = p?.name || (role === 'system_admin' ? 'Dex' : 'Techouse');
       return {
         email: u.email,

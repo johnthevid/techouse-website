@@ -6,7 +6,7 @@ Approved by Dex on 25 December. Built on top of PR 56 and PR 58; merge those fir
 
 - **Inquiries:** once the server accepts an inquiry the visitor always sees the confirmation, even when browser storage is full or blocked. The same answers sent again return the first reference. A failed save no longer uses up the email verification.
 - **Public pages:** while the database cannot be read, pages use the last good copy of the published content, then the built-in defaults (`platform/public-content.mjs`). Staff pages still show an error.
-- **Staff side:** an account without a stored role is staff. Removing an account, deleting an inquiry and resetting analytics each happen in one database batch. The inbox reports a failed read instead of showing an inquiry without its pin or answers.
+- **Staff side:** an account without a stored role is staff (the first account stays the owner while no administrator is stored). Removing an account, deleting an inquiry and resetting analytics each happen in one database batch. The inbox reports a failed read instead of showing an inquiry without its pin or answers.
 - **Releases:** `/api/health` reports the database migration and the release. The nightly run stops when production is missing a migration, never applies one, and checks the live site after publishing. The two nightly triggers no longer cancel each other.
 - **Solar:** the public calculator holds sizing and savings only. Production now takes `site/catalogue.js` from `main`; six product photos change to the datasheet pictures.
 - **Production database, done 25 December:** migration 0010 applied (`bug_reports`, `bug_report_updates`), and 0010 to 0012 recorded in `d1_migrations`. Still to do: send one test bug report from the back office.

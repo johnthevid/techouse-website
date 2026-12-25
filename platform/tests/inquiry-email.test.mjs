@@ -148,10 +148,10 @@ test('an authenticated admin can turn inquiry verification on and off', async (t
   assert.equal((await f.request('/api/inquiries', 'POST', quote)).status, 403);
   assert.deepEqual((await change(false)).value, { required: false });
   assert.match((await f.request('/api/bootstrap.js')).value, /TechouseInquiryOtp=false/);
-  assert.equal(
-    (await f.request('/api/inquiry/otp/send', 'POST', { email: quote.email })).status,
-    404,
-  );
+  // A page that still asks for a code is told to send without one.
+  assert.deepEqual((await f.request('/api/inquiry/otp/send', 'POST', { email: quote.email })).value, {
+    unverified: true,
+  });
   assert.equal((await f.request('/api/inquiries', 'POST', quote)).status, 201);
 });
 

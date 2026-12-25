@@ -745,6 +745,11 @@ async function keepInquiry(q) {
   lastSubmission = {};
   return true;
 }
+/** A success without a reference is a reply that was cut off. Sending again returns the reference. */
+function requireReference(value) {
+  if (!value.id || !value.token)
+    throw Error('We could not confirm your request. Please send it again. It will not be saved twice.');
+}
 window.TechouseInquiries = {
   async add(record) {
     const q = { ...record, id: uid('DEMO').toUpperCase(), createdAt: new Date().toISOString() };
@@ -762,6 +767,7 @@ window.TechouseInquiries = {
         const value = await response.json().catch(() => ({}));
         if (!response.ok)
           throw Error(value.error || 'We could not send this. Please try again, or call the team.');
+        requireReference(value);
         Object.assign(q, { id: value.id, createdAt: value.createdAt, token: value.token });
       } catch (failure) {
         showToast(
@@ -1758,6 +1764,7 @@ document.addEventListener('submit', async (event) => {
               'We could not send your inquiry. Please try again, or call or email the team.',
           );
         }
+        requireReference(value);
         verifiedInquiryEmails.delete(form);
         ticketEmailed = value.ticketEmailed;
         Object.assign(q, { id: value.id, createdAt: value.createdAt, token: value.token });

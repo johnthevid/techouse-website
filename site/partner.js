@@ -496,7 +496,7 @@ ${field('location', 'City or province', 'required maxlength="200" placeholder="e
     });
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
-      if (!valid(current)) return;
+      if (submit.disabled || !valid(current)) return;
       const data = new FormData(form);
       const text = (k) => String(data.get(k) || '').trim();
       const audience = data.getAll('audience').join(', ');
@@ -511,7 +511,9 @@ ${field('location', 'City or province', 'required maxlength="200" placeholder="e
         capacity: '',
         requirements: `Partner application\nRole: ${text('role')}\nCould introduce: ${audience || 'Not chosen'}${text('network') ? '\n\n' + text('network') : ''}`,
       };
+      submit.disabled = true;
       const saved = await window.TechouseInquiries?.add(record);
+      submit.disabled = false;
       if (!saved) return;
       const first = esc(record.name.split(/\s+/)[0]);
       const area = document.querySelector('#partner-apply-area');

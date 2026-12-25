@@ -136,6 +136,34 @@ test('a repeated inquiry returns the first reference', async (t) => {
   assert.equal(count(f), 3);
 });
 
+test('the same request sent twice at once is saved once', async (t) => {
+  const f = await fixture(t);
+  const { batch } = f.env.DB;
+  f.env.DB.batch = async (statements) => {
+    await new Promise((done) => setTimeout(done, 20));
+    return batch.call(f.env.DB, statements);
+  };
+  const partner = { ...inquiry, topic: 'partnership', phone: '0917 555 0123', key };
+  const replies = await Promise.all([1, 2, 3].map(() => f.request('/api/inquiries', 'POST', partner)));
+  assert.deepEqual(replies.map((reply) => reply.status).sort(), [200, 200, 201]);
+  assert.equal(new Set(replies.map((reply) => reply.value.id)).size, 1);
+  assert.equal(count(f), 1);
+});
+
+test('during an outage the newest copy wins', async (t) => {
+  quiet(t);
+  const f = await saved(t);
+  await get(f.env, '/');
+  const { version } = (await f.request('/api/admin/content')).value;
+  const copy = { content: content('Newer headline'), otp: false };
+  globalThis.caches = {
+    default: { put: async () => {}, match: async () => Response.json({ copy, version: version + 1 }) },
+  };
+  t.after(() => delete globalThis.caches);
+  outage(f);
+  assert.match((await get(f.env, '/api/bootstrap.js')).text, /Newer headline/);
+});
+
 for (const [name, block] of [
   ['full', () => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; }],
   ['blocked', () => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } })],
@@ -148,7 +176,7 @@ for (const [name, block] of [
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.addInitScript(block);
-    let dropReply = true;
+    let lost = 0;
     await page.route('**/*', async (route) => {
       const request = route.request();
       if (!request.url().startsWith(f.env.APP_ORIGIN)) return route.abort();
@@ -160,11 +188,9 @@ for (const [name, block] of [
         }),
         f.env,
       );
-      // The first inquiry is saved, but its reply never reaches the visitor.
-      if (dropReply && request.url().endsWith('/api/inquiries')) {
-        dropReply = false;
-        return route.abort();
-      }
+      // The inquiry is saved, but its reply is lost the first time and cut off the second time.
+      if (request.url().endsWith('/api/inquiries') && ++lost < 3)
+        return lost === 1 ? route.abort() : route.fulfill({ status: 200, body: '{"id":"TH-' });
       await route.fulfill({
         status: response.status,
         headers: Object.fromEntries(response.headers),
@@ -179,6 +205,8 @@ for (const [name, block] of [
     await submit.click();
     await page.locator('#inquiry-form .form-error:visible').waitFor();
     assert.equal(count(f), 1);
+    await submit.click();
+    await page.getByText('We could not confirm your request').first().waitFor();
     await submit.click();
     await page.locator('.success').first().waitFor();
     const { id } = f.db.prepare('SELECT id FROM inquiries').get();

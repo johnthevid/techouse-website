@@ -33,7 +33,6 @@ test('an unknown production database stops only a release that adds a migration'
     'older release': () => new Response('{"error":"Not found."}', { status: 404 }),
     blocked: () => new Response('<html>', { status: 403 }),
     network: offline,
-    'database down': health({ ok: false, schema: null }),
   };
   for (const [name, answer] of Object.entries(answers)) {
     assert.equal((await schema(answer)).level, 'warn', name);
@@ -41,6 +40,8 @@ test('an unknown production database stops only a release that adds a migration'
     assert.equal(stopped.level, 'fail', name);
     assert.match(stopped.message, /adds 0003\.sql,/, name);
   }
+  const down = await schema(health({ ok: false, schema: null }));
+  assert.equal(down.level, 'fail', 'the site cannot read its database');
 });
 
 // Runs the live check on a fake clock. `answers` are the health answers in order; the last repeats.

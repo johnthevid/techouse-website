@@ -458,16 +458,21 @@ export async function insightsRoute(request, env, path, tools) {
       .filter(Boolean)
       .join(' ');
     const source = attribution(input.attribution, ownHost);
-    // With a verified email, "created" is empty unless the proof is still unused, which refuses the
-    // whole batch: one verification saves one inquiry.
-    const created = proof
-      ? '(SELECT ? WHERE EXISTS (SELECT 1 FROM inquiry_email_codes WHERE email_key=? AND proof=? AND expires>?))'
-      : '?';
+    // "created" is empty, which refuses the whole batch, when this request was saved a moment ago
+    // or its email verification is already used. One key and one verification save one inquiry.
+    const created = `(SELECT ? WHERE NOT EXISTS (SELECT 1 FROM inquiries WHERE created>? AND token=?)${
+      proof
+        ? ' AND EXISTS (SELECT 1 FROM inquiry_email_codes WHERE email_key=? AND proof=? AND expires>?)'
+        : ''
+    })`;
     const saveInquiry = query(
       env,
       `INSERT INTO inquiries(id,created,updated,status,topic,division,name,email,phone,company,location,capacity,requirements,solar_sector,solar_savings,channel,referrer,campaign,landing,visitor,token,note) VALUES(?,${created},?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       id,
-      ...(proof ? [now, ...proof] : [now]),
+      now,
+      now - 86400000,
+      tokenHash,
+      ...(proof || []),
       now,
       status,
       topic,
