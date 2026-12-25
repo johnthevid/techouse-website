@@ -1,0 +1,1170 @@
+/* Phones, new design (phone-design.css): Solar page, solar equipment and an opened solar project. */
+@media not all and (max-width: 600px) {
+  /* The phone picture source must not change the picture's box here. */
+  .catalogue-image > picture {
+    display: contents;
+  }
+}
+@media (max-width: 600px) {
+  /* ---- Solar page: cover without a button, then the calculator card --------------------------- */
+  html body:not(.office-page) #main [data-division-page='solar'] .division-cover .cover-copy.cover-copy > .button {
+    display: none;
+  }
+  html body:not(.office-page) #main .solar-streamlined .division-wrap.division-wrap {
+    padding-bottom: 28px;
+  }
+  html body:not(.office-page) #main .solar-streamlined > .division-next {
+    display: none;
+  }
+  html body:not(.office-page) #main #solar-start.has-solar-app > .section-heading.section-heading.section-heading.section-heading {
+    display: none;
+  }
+  #solar-start.has-solar-app .solar-app-launch {
+    gap: 0;
+    margin: 12px 0 0;
+    padding: 22px 20px 20px;
+    background: var(--pd-card);
+    box-shadow: var(--pd-edge);
+    color: var(--pd-ink);
+  }
+  body:not(.office-page) #main .solar-app-launch > h2 {
+    margin: 0;
+    color: var(--pd-ink);
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 26px;
+    font-weight: 560;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  body:not(.office-page) #main .solar-app-launch > .solar-app-launch-lead {
+    margin: 8px 0 0;
+    color: var(--pd-muted);
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  .solar-app-launch-types {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 18px;
+  }
+  .solar-app-launch-types > button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 92px;
+    padding: 4px;
+    border: 1px solid #b9bcae;
+    border-radius: 0;
+    background: #fff;
+    color: var(--pd-ink);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .solar-app-launch-types > button[aria-pressed='true'] {
+    border-color: var(--pd-green);
+    background: var(--pd-green);
+    color: #fff;
+  }
+  .solar-app-launch-types svg {
+    width: 28px;
+    height: 28px;
+    fill: currentColor;
+  }
+  body:not(.office-page) #main .solar-app-launch > .solar-app-launch-saved {
+    margin: 14px 0 0;
+    color: var(--pd-muted);
+    font-size: 16px;
+  }
+  .solar-app-launch > .solar-app-primary {
+    margin-top: 12px;
+  }
+  .solar-app-launch > .solar-app-restart {
+    margin-bottom: -10px;
+    font-size: 16px;
+  }
+
+  /* ---- Projects: tabs, one large card, then rows. Used by every division's projects section. -- */
+  html body:not(.office-page) #main #projects:not([hidden]) > .section-heading.section-heading > p,
+  html body:not(.office-page) #main #projects .portfolio-section-label {
+    display: none;
+  }
+  body:not(.office-page) #main #projects .portfolio-toolbar {
+    display: block;
+    margin: 0 0 14px;
+    padding: 0;
+    border: 0;
+  }
+  body:not(.office-page) #main #projects .portfolio-sectors {
+    display: flex;
+    gap: 0;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--pd-rule);
+    background: none;
+    overflow: visible;
+  }
+  body:not(.office-page) #main #projects .portfolio-sectors > button {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    min-height: 50px;
+    margin: 0 0 -1px;
+    padding: 0 6px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    box-shadow: none;
+    color: var(--pd-muted);
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.2;
+    text-align: center;
+  }
+  body:not(.office-page) #main #projects .portfolio-sectors > button[aria-selected='true'] {
+    border-bottom-color: var(--pd-gold-line);
+    color: var(--pd-ink);
+  }
+  #projects .portfolio-count {
+    display: none;
+  }
+  body:not(.office-page) #main #projects #portfolio-panel {
+    margin: 0;
+    padding: 0;
+  }
+  body:not(.office-page) #main #projects .portfolio-horizontal-list {
+    display: block;
+    margin: 0;
+    background: var(--pd-card);
+    box-shadow: var(--pd-edge);
+  }
+  body:not(.office-page) #main #projects .portfolio-horizontal-list > .empty-state {
+    margin: 0;
+    padding: 24px 20px;
+  }
+  /* A row: photo, facts, arrow. */
+  body:not(.office-page) #main #projects .project-tile.project-tile {
+    position: relative;
+    display: grid;
+    grid-template-columns: 100px minmax(0, 1fr);
+    min-height: 100px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--pd-ink);
+    transform: none;
+  }
+  body:not(.office-page) #main #projects .project-tile + .project-tile {
+    border-top: 1px solid var(--pd-line);
+  }
+  body:not(.office-page) #main #projects .project-tile:focus-visible {
+    outline: 3px solid #bc6e3a;
+    outline-offset: -3px;
+  }
+  body:not(.office-page) #main #projects .project-tile .project-gallery {
+    position: relative;
+    min-width: 0;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  body:not(.office-page) #main #projects .project-tile .project-photo-stage {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    border: 0;
+  }
+  body:not(.office-page) #main #projects .project-tile .project-slide-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  body:not(.office-page) #main #projects .project-tile > .project-story.project-story {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    min-width: 0;
+    padding: 10px 46px 10px 14px;
+  }
+  body:not(.office-page) #main #projects .project-tile .project-tile-facts.project-tile-facts {
+    display: none;
+  }
+  #projects .project-tile-place {
+    order: 3;
+    color: var(--pd-muted);
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.4;
+  }
+  #projects .project-tile-capacity {
+    order: 1;
+    color: var(--pd-gold-text);
+    font-size: 16px;
+    font-weight: 650;
+  }
+  body:not(.office-page) #main #projects .project-tile .project-story > h3 {
+    order: 2;
+    margin: 0;
+    color: var(--pd-ink);
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+  }
+  body:not(.office-page) #main #projects .project-tile .project-story > .project-tile-savings {
+    order: 4;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--pd-muted);
+  }
+  body:not(.office-page) #main #projects .project-tile-savings > :is(span, strong),
+  body:not(.office-page) #main #projects .project-tile-savings small {
+    color: inherit;
+    font-size: 15px;
+    line-height: 1.4;
+    letter-spacing: 0;
+  }
+  body:not(.office-page) #main #projects .project-tile-savings > strong {
+    color: var(--pd-ink);
+    font-weight: 650;
+  }
+  /* The tag only shows where the line under the list cannot speak for every project. */
+  body:not(.office-page) #main #projects .project-tile .project-story > .pill {
+    order: 5;
+    align-self: flex-start;
+    margin: 4px 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--pd-muted);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  body:not(.office-page) #main #projects [data-credit='line'] .project-story.project-story > .pill {
+    display: none;
+  }
+  /* "View project portfolio" becomes the arrow; its words stay for screen readers. */
+  body:not(.office-page) #main #projects .project-tile .project-tile-action.project-tile-action {
+    position: absolute;
+    top: calc(50% - 10px);
+    right: 16px;
+    display: block;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    color: var(--pd-gold-text);
+    font-size: 0;
+  }
+  #projects .project-tile-action > svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+    transform: rotate(45deg);
+  }
+  /* The first project of a tab is the large one. */
+  body:not(.office-page) #main #projects .project-tile.project-tile:first-child {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 210px auto;
+  }
+  body:not(.office-page) #main #projects .project-tile:first-child > .project-story.project-story {
+    gap: 3px;
+    padding: 16px 54px 18px 20px;
+  }
+  body:not(.office-page) #main #projects .project-tile:first-child .project-story > h3 {
+    font-size: 20px;
+  }
+  #projects .project-tile:first-child .project-tile-place {
+    font-size: 16px;
+  }
+  #projects[data-division='solar'] .project-tile:first-child .project-tile-capacity {
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.045em;
+  }
+  body:not(.office-page) #main #projects .project-tile:first-child .project-tile-action.project-tile-action {
+    top: auto;
+    right: 20px;
+    bottom: 42px;
+  }
+  body:not(.office-page) #main #projects .portfolio-credit {
+    margin: 10px 10px 0;
+    color: var(--pd-muted);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  body:not(.office-page) #main #projects .portfolio-pagination:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 14px 0 0;
+  }
+  #projects .portfolio-pagination > p {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--pd-muted);
+    font-size: 15px;
+    text-align: center;
+  }
+  body:not(.office-page) #main #projects .portfolio-coming-soon {
+    margin: 0;
+    padding: 22px 20px;
+    border: 0;
+    background: var(--pd-card);
+    box-shadow: var(--pd-edge);
+  }
+
+  /* ---- Referral: photo under green, the payout in gold ----------------------------------------- */
+  html body.division-page:not(.office-page) #main .division-wrap > .partner-promo.partner-promo-figure-led {
+    display: block;
+    min-height: 0;
+    margin: 28px 0 8px;
+    padding: 0;
+    border: 0;
+    border-bottom: 3px solid var(--pd-gold-line);
+    background: var(--pd-green);
+    box-shadow: none;
+  }
+  .partner-promo-figure-led > .partner-promo-phone-photo {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+  }
+  body:not(.office-page) #main .partner-promo-figure-led > .partner-promo-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 24px 20px 20px;
+    background: linear-gradient(180deg, rgba(16, 46, 36, 0.86), rgba(16, 46, 36, 0.96));
+  }
+  body:not(.office-page) #main .partner-promo-figure-led h2 {
+    margin: 0;
+    color: #fff;
+    font-size: 24px;
+    font-weight: 560;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+  body:not(.office-page) #main .partner-promo.partner-promo-figure-led .partner-promo-amount {
+    display: block;
+    margin: 0;
+  }
+  body:not(.office-page) #main .partner-promo-figure-led .partner-promo-amount > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  body:not(.office-page) #main .partner-promo-figure-led .partner-promo-amount > strong {
+    color: var(--pd-gold-light);
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 50px;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.045em;
+  }
+  body:not(.office-page) #main .partner-promo.partner-promo-figure-led .partner-promo-terms {
+    max-width: none;
+    margin: 0;
+    color: #fff;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  body:not(.office-page) #main .partner-promo-figure-led .partner-promo-copy > .button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 54px;
+    margin: 12px 0 0;
+    padding: 8px 22px;
+    border: 0;
+    background: var(--pd-gold);
+    color: var(--pd-ink);
+    font-size: 17px;
+    font-weight: 650;
+  }
+
+  /* ---- Two guides side by side; the open one shows full width below the pair ------------------- */
+  .solar-guide-boxes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    scroll-margin-top: 84px;
+  }
+  .solar-guide-boxes > button {
+    text-wrap: balance;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    min-width: 0;
+    min-height: 132px;
+    padding: 16px;
+    border: 0;
+    border-radius: 0;
+    background: var(--pd-card);
+    box-shadow: var(--pd-edge);
+    color: var(--pd-ink);
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 19px;
+    font-weight: 560;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    text-align: left;
+    cursor: pointer;
+  }
+  .solar-guide-boxes svg {
+    width: 32px;
+    height: 32px;
+    fill: currentColor;
+    color: var(--pd-green);
+  }
+  .solar-guide-boxes > button[aria-expanded='true'],
+  .solar-guide-boxes > button[aria-expanded='true'] svg {
+    background: var(--pd-green);
+    color: #fff;
+  }
+  body:not(.office-page) :is(.solar-guide-boxes, .solar-app-launch-types, .catalogue-models, .project-phone-tabs) > button:focus-visible {
+    outline: 3px solid #bc6e3a;
+    outline-offset: -3px;
+  }
+  html body.division-page:not(.office-page) #main .division-wrap > .solar-optional-guide.solar-optional-guide {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--pd-card);
+    box-shadow: none;
+  }
+  html body.division-page:not(.office-page) #main .division-wrap > .solar-optional-guide[open] {
+    margin-top: 8px;
+    box-shadow: var(--pd-edge);
+  }
+  html body:not(.office-page) #main .division-wrap > .solar-optional-guide.solar-optional-guide > summary {
+    display: none;
+  }
+
+  /* Inside the guides: one flat card, tighter headings, square photo. */
+  html body:not(.office-page) #main .solar-optional-guide.solar-optional-guide > .division-section.division-section {
+    padding: 22px 20px;
+  }
+  html body:not(.office-page) #main .solar-optional-guide.solar-optional-guide .section-heading.section-heading {
+    display: block;
+    margin: 0 0 16px;
+    padding: 0;
+  }
+  html body:not(.office-page) #main .solar-optional-guide.solar-optional-guide .section-heading.section-heading h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 650;
+    line-height: 1.15;
+  }
+  html body:not(.office-page) #main .solar-optional-guide .section-heading.section-heading > p {
+    margin: 6px 0 0;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  html body:not(.office-page) #main .solar-optional-guide #solar-options .solar-lesson-card {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  #main .solar-lesson-card .learning-visual,
+  #main .solar-lesson-card .learning-visual img {
+    border-radius: 0;
+  }
+  #main .solar-lesson-card .learning-visual small {
+    font-size: 14px;
+  }
+  body:not(.office-page) #main .solar-lesson-card [data-forward] {
+    border-color: var(--pd-green);
+    background: var(--pd-green);
+  }
+  #main .solar-technical-guide .division-specs dt,
+  #main .solar-technical-guide .partner-identity > :is(span, small) {
+    font-size: 14px;
+  }
+  #main .solar-technical-guide .solar-panel-tech > .division-specs {
+    margin-block: 24px;
+  }
+  html body:not(.office-page) #main .solar-technical-guide > .partner-band.partner-band {
+    margin: 0;
+    padding: 20px;
+    border: 0;
+  }
+
+  /* ---- Solar equipment: heading, tabs, model buttons, then one product ------------------------- */
+  body:not(.office-page) .catalogue-refined.catalogue-refined {
+    padding: 0 0 28px;
+    background: var(--pd-page);
+    /* Switching category keeps the page where it is, whatever the new model's height. */
+    overflow-anchor: none;
+  }
+  body:not(.office-page) #main .catalogue-refined > .container {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0 var(--pd-gutter);
+  }
+  body:not(.office-page) #main .catalogue-refined :is(.breadcrumb, .catalogue-banner-image, .catalogue-banner-shade, .catalogue-intro-copy, .catalogue-tab-count, .model-specifications, .catalogue-partnership) {
+    display: none;
+  }
+  body:not(.office-page) #main .catalogue-refined .catalogue-banner.catalogue-banner {
+    display: block;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 12px 10px 14px;
+    background: none;
+    color: var(--pd-ink);
+  }
+  body:not(.office-page) #main .catalogue-refined .catalogue-banner.catalogue-banner h1 {
+    margin: 0;
+    color: var(--pd-ink);
+    font-size: clamp(32px, 9.8vw, 38px);
+    font-weight: 560;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+  body:not(.office-page) #main .catalogue-refined .catalogue-tabs.catalogue-tabs {
+    display: flex;
+    gap: 24px;
+    margin: 0;
+    padding: 0 10px 16px;
+    border: 0;
+    background: none;
+  }
+  body:not(.office-page) #main .catalogue-refined .catalogue-tabs.catalogue-tabs > a {
+    display: flex;
+    flex: none;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: var(--pd-muted);
+    font-size: 18px;
+    font-weight: 650;
+    text-decoration: none;
+  }
+  body:not(.office-page) #main .catalogue-refined .catalogue-tabs.catalogue-tabs > a[aria-current='page'] {
+    border-bottom-color: var(--pd-gold-line);
+    color: var(--pd-ink);
+  }
+  body:not(.office-page) #main .catalogue-refined .catalogue-products {
+    display: block;
+    margin: 0;
+    padding: 0;
+  }
+  .catalogue-models {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .catalogue-models[data-columns='3'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .catalogue-models > button {
+    min-width: 0;
+    min-height: 50px;
+    padding: 6px 4px;
+    border: 0;
+    border-radius: 0;
+    background: var(--pd-card);
+    color: var(--pd-ink);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.25;
+    text-align: center;
+    text-wrap: balance;
+    cursor: pointer;
+  }
+  .catalogue-models[data-columns='2'] > button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .catalogue-models > button[aria-pressed='true'] {
+    background: var(--pd-green);
+    color: #fff;
+  }
+  body:not(.office-page) #main .catalogue-refined .catalogue-product.catalogue-product:not(.is-chosen) {
+    display: none;
+  }
+
+  /* The stage: green from edge to edge, a sun glow behind the picture, the words on the left. The
+     picture spans five rows; the words sit in the middle three, over its empty half. */
+  body:not(.office-page) #main .catalogue-refined .catalogue-product.is-chosen.is-chosen {
+    --glow-core: #fff0c4;
+    --glow: #e9bd62;
+    --glow-edge: rgba(190, 143, 58, 0.62);
+    display: grid;
+    grid-template-columns: minmax(0, 54fr) minmax(0, 46fr);
+    grid-template-rows: minmax(26px, 1fr) auto auto auto minmax(34px, 1fr);
+    gap: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    box-shadow: none;
+  }
+  body:not(.office-page) #main .catalogue-refined .catalogue-product.light-1.light-1 {
+    --glow-core: #f4f6e6;
+    --glow: #c3d3a8;
+    --glow-edge: rgba(120, 154, 112, 0.62);
+  }
+  body:not(.office-page) #main .catalogue-refined .catalogue-product.light-2.light-2 {
+    --glow-core: #ffe3c2;
+    --glow: #dd9a5b;
+    --glow-edge: rgba(170, 98, 52, 0.6);
+  }
+  body:not(.office-page) #main .catalogue-product.is-chosen > .catalogue-product-figure {
+    grid-area: 1 / 1 / 6 / 3;
+    position: relative;
+    height: 350px;
+    margin: 0 -12px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 78% 42%, var(--glow-core) 0, var(--glow) 66px, var(--glow-edge) 118px, rgba(23, 59, 48, 0) 218px),
+      linear-gradient(168deg, #0c231b 0%, #173b30 52%, #2c5b47 100%);
+  }
+  .catalogue-product.is-chosen > .catalogue-product-figure::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(closest-side, rgba(5, 14, 10, 0.75), rgba(5, 14, 10, 0)) right -6px bottom 16px / 215px 30px no-repeat,
+      linear-gradient(180deg, rgba(9, 23, 18, 0) 0%, rgba(9, 23, 18, 0.62) 100%) bottom / 100% 74px no-repeat;
+  }
+  body:not(.office-page) #main .catalogue-refined .catalogue-product.is-chosen .catalogue-image.catalogue-image {
+    position: absolute;
+    top: 36px;
+    right: 24px;
+    bottom: 44px;
+    left: 54%;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    overflow: visible;
+  }
+  .catalogue-product.is-chosen .catalogue-image > picture {
+    display: contents;
+  }
+  body:not(.office-page) #main .catalogue-refined .catalogue-product.is-chosen .catalogue-image img {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 100%;
+    margin: 0;
+    padding: 0;
+    object-fit: contain;
+    transform: none;
+    filter: drop-shadow(0 14px 18px rgba(5, 14, 10, 0.5));
+  }
+  /* A picture with its own background sits in a frame. */
+  body:not(.office-page) #main .catalogue-refined .catalogue-product.is-chosen.is-framed .catalogue-image img {
+    border: 6px solid var(--pd-card);
+    background: var(--pd-card);
+  }
+  body:not(.office-page) #main .catalogue-product.is-chosen > .catalogue-copy {
+    display: contents;
+  }
+  body:not(.office-page) #main .catalogue-refined .catalogue-product.is-chosen .catalogue-copy > :is(.catalogue-capacity, h2, .catalogue-product-kicker) {
+    position: relative;
+    grid-column: 1;
+    margin: 0;
+    padding: 0 0 0 10px;
+    color: #fff;
+    text-shadow: 0 1px 12px rgba(9, 23, 18, 0.7);
+  }
+  body:not(.office-page) #main .catalogue-refined .catalogue-product.is-chosen .catalogue-copy > .catalogue-capacity {
+    grid-row: 2;
+    font-family: Manrope, Arial, sans-serif;
+    font-size: clamp(42px, 12.8vw, 50px);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.05em;
+    white-space: nowrap;
+  }
+  body:not(.office-page) #main .catalogue-refined .catalogue-product.is-chosen .catalogue-copy > .catalogue-capacity[data-length] {
+    font-size: clamp(26px, 7.9vw, 31px);
+  }
+  body:not(.office-page) #main .catalogue-refined .catalogue-product.is-chosen .catalogue-copy > .catalogue-capacity[data-length='longer'] {
+    font-size: clamp(22px, 6.7vw, 26px);
+    line-height: 1.15;
+    white-space: normal;
+  }
+  .catalogue-capacity > .pd-phone > span,
+  .catalogue-models span:not(.visually-hidden) {
+    white-space: nowrap;
+  }
+  body:not(.office-page) #main .catalogue-refined .catalogue-product.is-chosen.is-chosen .catalogue-copy > h2 {
+    grid-row: 3;
+    padding-top: 10px;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+  body:not(.office-page) #main .catalogue-refined .catalogue-product.is-chosen .catalogue-copy > .catalogue-product-kicker {
+    grid-row: 4;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .catalogue-spec-boxes {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 8px 0 0;
+  }
+  .catalogue-spec-boxes > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 14px 16px;
+    background: var(--pd-card);
+    box-shadow: var(--pd-edge);
+  }
+  .catalogue-spec-boxes > .is-wide {
+    grid-column: 1 / -1;
+  }
+  .catalogue-spec-boxes dt {
+    color: var(--pd-muted);
+    font-size: 16px;
+  }
+  .catalogue-spec-boxes dd {
+    margin: 0;
+    color: var(--pd-ink);
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+  }
+  .catalogue-spec-boxes dd.is-plain {
+    padding: 4px 0;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  .catalogue-spec-boxes dd.is-plain + dd {
+    border-top: 1px solid var(--pd-soft-rule);
+  }
+  body:not(.office-page) #main .catalogue-pictured {
+    grid-column: 1 / -1;
+    margin: 10px 10px 0;
+    color: var(--pd-muted);
+    font-size: 15px;
+  }
+  body:not(.office-page) #main .catalogue-refined .catalogue-product.is-chosen .catalogue-actions.catalogue-actions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin: 16px 0 0;
+    padding: 0;
+    border: 0;
+  }
+  body:not(.office-page) #main .catalogue-refined .catalogue-product.is-chosen .catalogue-actions.catalogue-actions > a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 54px;
+    margin: 0;
+    padding: 8px 22px;
+    border: 1px solid #b9bcae;
+    background: var(--pd-card);
+    color: var(--pd-ink);
+    font-size: 17px;
+    font-weight: 650;
+    text-decoration: none;
+  }
+  body:not(.office-page) #main .catalogue-refined .catalogue-product.is-chosen .catalogue-actions.catalogue-actions > .text-link {
+    order: -1;
+    gap: 5px;
+    padding-inline: 8px;
+    border: 0;
+    background: var(--pd-gold);
+  }
+  .catalogue-product.is-chosen .catalogue-actions > .button > svg {
+    display: none;
+  }
+  .catalogue-product.is-chosen .catalogue-actions > .text-link > svg {
+    width: 22px;
+    height: 22px;
+    margin-left: 5px;
+    transform: rotate(45deg);
+  }
+  body:not(.office-page) #main .catalogue-refined .catalogue-footnote.catalogue-footnote {
+    display: block;
+    margin: 20px 10px 0;
+    padding: 0;
+    border: 0;
+  }
+  body:not(.office-page) #main .catalogue-refined .catalogue-footnote.catalogue-footnote > p {
+    margin: 0 0 4px;
+    color: var(--pd-muted);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  body:not(.office-page) #main .catalogue-refined .back-divisions {
+    min-height: 44px;
+    margin: 8px 10px 0;
+    font-size: 16px;
+  }
+
+  /* ---- An opened project: bar, photo, tabs, facts, and one question at the foot ----------------- */
+  body:not(.office-page) #project-detail-dialog[open] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    width: 100vw;
+    max-width: none;
+    margin: 0;
+    background: var(--pd-page);
+    color: var(--pd-ink);
+    overflow: hidden;
+  }
+  #project-detail-dialog > .project-phone-title {
+    grid-area: 1 / 1 / 2 / 3;
+    color: var(--pd-ink);
+    display: flex;
+    align-items: center;
+    min-height: 66px;
+    margin: 0;
+    padding: 8px 20px;
+    background: var(--pd-card);
+    box-shadow: var(--pd-edge);
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 20px;
+    font-weight: 560;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+  body:not(.office-page) #project-detail-dialog > .project-dialog-close {
+    position: static;
+    grid-area: 1 / 2;
+    z-index: 1;
+    align-self: center;
+    gap: 8px;
+    width: auto;
+    height: 48px;
+    margin: 0 12px 0 0;
+    padding: 0 14px;
+    border: 1px solid #b9bcae;
+    background: var(--pd-card);
+    color: var(--pd-ink);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  body:not(.office-page) #project-detail-dialog > .project-dialog-close:focus-visible {
+    outline: 3px solid #bc6e3a;
+    outline-offset: -3px;
+  }
+  body:not(.office-page) #project-detail-dialog > :is(.solar-project-page, .page-hero) {
+    grid-area: 2 / 1 / 3 / 3;
+    display: flex;
+    flex-direction: column;
+    width: auto;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--pd-page);
+    scroll-padding: 0;
+    overflow: hidden auto;
+  }
+  body:not(.office-page) #project-detail-dialog > .page-hero {
+    gap: 16px;
+    padding: 24px 20px;
+  }
+  body:not(.office-page) #project-detail-dialog .solar-project-page > :is(.project-portfolio-heading, .project-extra-details),
+  body:not(.office-page) #project-detail-dialog .project-portfolio-summary {
+    display: none;
+  }
+  body:not(.office-page) #project-detail-dialog .project-portfolio-layout {
+    display: block;
+    flex: none;
+  }
+  /* More than one photo: swipe across. The credit stays under each. */
+  body:not(.office-page) #project-detail-dialog .project-portfolio-gallery {
+    display: flex;
+    align-items: flex-start;
+    margin: 0;
+    overflow: auto hidden;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  body:not(.office-page) #project-detail-dialog .project-portfolio-gallery > figure {
+    position: relative;
+    flex: 0 0 100%;
+    margin: 0;
+    scroll-snap-align: start;
+  }
+  .project-portfolio-gallery > figure[data-place]::after {
+    content: attr(data-place);
+    position: absolute;
+    top: 238px;
+    right: 12px;
+    padding: 4px 10px;
+    background: rgba(12, 30, 24, 0.82);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  body:not(.office-page) #project-detail-dialog .project-portfolio-gallery img {
+    display: block;
+    width: 100%;
+    height: 280px;
+    max-height: none;
+    object-fit: cover;
+  }
+  body:not(.office-page) #project-detail-dialog .project-portfolio-gallery figcaption {
+    margin: 0;
+    padding: 8px 20px 0;
+    color: var(--pd-muted);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  #project-detail-dialog figcaption svg {
+    width: 14px;
+    height: 14px;
+    vertical-align: -2px;
+  }
+  .project-phone {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: 8px;
+    padding: 6px 12px 24px;
+  }
+  .project-phone-tabs {
+    display: flex;
+    margin: 0 0 6px;
+    border-bottom: 1px solid var(--pd-rule);
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+  .project-phone-tabs > button {
+    flex: 1 0 auto;
+    min-height: 50px;
+    padding: 0 10px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--pd-muted);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 650;
+    text-align: center;
+    cursor: pointer;
+  }
+  .project-phone-tabs > button[aria-pressed='true'] {
+    border-bottom-color: var(--pd-gold-line);
+    color: var(--pd-ink);
+  }
+  .project-phone-card,
+  .project-phone-stories {
+    background: var(--pd-card);
+    box-shadow: var(--pd-edge);
+  }
+  .project-phone-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 20px;
+  }
+  body:not(.office-page) .project-phone-head > h2 {
+    flex: 1 1 130px;
+    min-width: 0;
+    margin: 0;
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 25px;
+    font-weight: 560;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  .project-phone-head > strong {
+    color: var(--pd-gold-text);
+    font-family: Manrope, Arial, sans-serif;
+    font-size: clamp(30px, 10.2vw, 40px);
+    font-weight: 600;
+    line-height: 0.95;
+    letter-spacing: -0.05em;
+    white-space: nowrap;
+  }
+  .project-phone-card dl {
+    margin: 0;
+    padding: 0 20px;
+  }
+  .project-phone-card dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 0;
+    border-top: 1px solid var(--pd-line);
+    font-size: 16px;
+  }
+  .project-phone-card dt {
+    color: var(--pd-muted);
+  }
+  .project-phone-card dd {
+    min-width: 0;
+    margin: 0;
+    font-weight: 650;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .project-phone-card > p {
+    margin: 0 20px;
+    padding: 14px 0 18px;
+    border-top: 1px solid var(--pd-line);
+    color: var(--pd-muted);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .project-phone-stories > details + details {
+    border-top: 1px solid var(--pd-soft-rule);
+  }
+  .project-phone-stories summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 58px;
+    padding: 10px 20px;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.35;
+    list-style: none;
+    cursor: pointer;
+  }
+  .project-phone-stories summary::-webkit-details-marker {
+    display: none;
+  }
+  .project-phone-stories summary > svg {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    fill: currentColor;
+  }
+  .project-phone-stories details[open] > summary > svg {
+    transform: rotate(180deg);
+  }
+  .project-phone-stories p {
+    margin: 0;
+    padding: 0 20px 20px;
+    color: var(--pd-muted);
+    font-size: 16px;
+    line-height: 1.5;
+    white-space: pre-line;
+  }
+  .project-phone-source {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 54px;
+    padding: 8px 22px;
+    border: 1px solid #b9bcae;
+    background: var(--pd-card);
+    color: var(--pd-ink);
+    font-size: 17px;
+    font-weight: 650;
+    text-align: center;
+    text-decoration: none;
+  }
+  .project-phone-ask {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    flex: none;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    background: var(--pd-card);
+    box-shadow: 0 -2px 10px rgba(24, 37, 34, 0.12);
+  }
+  .project-phone-ask > a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 56px;
+    padding: 0 22px;
+    background: var(--pd-green);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 650;
+    text-align: center;
+    text-decoration: none;
+  }
+  #project-detail-dialog :is(summary, a):focus-visible {
+    outline: 3px solid #bc6e3a;
+    outline-offset: -3px;
+  }
+}

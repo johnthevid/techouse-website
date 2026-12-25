@@ -250,7 +250,7 @@ window.TechouseSolarApp = (() => {
   function open(at) {
     if (!dialog) build();
     if (dialog.open) return;
-    step = at || (done() ? STEPS + 1 : 1);
+    step = at || (done() ? STEPS + 1 : answers.sector ? 2 : 1);
     document.documentElement.classList.add('solar-app-open');
     dialog.showModal();
     render();
@@ -327,6 +327,14 @@ window.TechouseSolarApp = (() => {
     const card = document.querySelector('.solar-app-launch');
     if (!card) return;
     const resume = done();
+    card
+      .querySelectorAll('[data-app-type]')
+      .forEach((type) =>
+        type.setAttribute(
+          'aria-pressed',
+          String(type.dataset.appType === (answers.sector || PROPERTY[0][0])),
+        ),
+      );
     let saved = '';
     if (resume) {
       const { chosen } = estimate();
@@ -334,7 +342,7 @@ window.TechouseSolarApp = (() => {
     }
     card.querySelector('[data-app-resume]').hidden = !saved;
     card.querySelector('[data-app-saved]').textContent = saved;
-    card.querySelector('[data-app-open] span').textContent = saved ? 'See my estimate' : 'Start';
+    card.querySelector('[data-app-open] span').textContent = saved ? 'See my estimate' : 'Continue';
     card.querySelector('[data-app-restart]').hidden = !saved;
   }
   function mount() {
@@ -348,9 +356,28 @@ window.TechouseSolarApp = (() => {
     start.classList.add('has-solar-app');
     const card = document.createElement('div');
     card.className = 'solar-app-launch';
-    card.innerHTML = `<ol><li>${icon('home')}Your property</li><li>${icon('electric_bolt')}Your monthly bill</li><li>${icon('routine')}When you use power</li><li>${icon('solar_power')}How much solar covers</li></ol><p class="solar-app-launch-time">4 quick questions · about a minute</p><p class="solar-app-launch-saved" data-app-resume hidden>Your last estimate: <b data-app-saved></b> a month</p><button type="button" class="solar-app-primary" data-app-open><span>Start</span>${icon('arrow_forward')}</button><button type="button" class="solar-app-restart" data-app-restart hidden>Start over</button>`;
+    card.innerHTML = `<h2>How much could you save?</h2><p class="solar-app-launch-lead" id="solar-app-launch-lead">4 quick questions, about a minute. What type of property is this for?</p><div class="solar-app-launch-types" role="group" aria-labelledby="solar-app-launch-lead">${PROPERTY.map(([value, symbol, title]) => `<button type="button" data-app-type="${value}" aria-pressed="false">${icon(symbol)}<span>${title}</span></button>`).join('')}</div><p class="solar-app-launch-saved" data-app-resume hidden>Your last estimate: <b data-app-saved></b> a month</p><button type="button" class="solar-app-primary pd-gold" data-app-open><span>Continue</span>${icon('arrow_forward')}</button><button type="button" class="solar-app-restart" data-app-restart hidden>Start over</button>`;
     start.querySelector('.solar-planning-pages').before(card);
-    card.querySelector('[data-app-open]').addEventListener('click', () => open(), options);
+    card.querySelectorAll('[data-app-type]').forEach((type) =>
+      type.addEventListener(
+        'click',
+        () => {
+          if (answers.sector !== type.dataset.appType) answers.scenario = '';
+          answers.sector = type.dataset.appType;
+          syncLaunch();
+        },
+        options,
+      ),
+    );
+    // The property is answered on the card, so the calculator opens on the bill.
+    card.querySelector('[data-app-open]').addEventListener(
+      'click',
+      () => {
+        answers.sector ||= PROPERTY[0][0];
+        open();
+      },
+      options,
+    );
     card.querySelector('[data-app-restart]').addEventListener(
       'click',
       () => {

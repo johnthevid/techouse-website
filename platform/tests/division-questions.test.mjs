@@ -270,7 +270,7 @@ test('elevator page: types and services share one tabbed section, brands close i
   await page.goto(f.env.APP_ORIGIN + '/#/divisions/elevators');
   await page.waitForSelector('#elevator-range');
   assert.match(
-    await page.locator('#elevator-range h2').textContent(),
+    await page.locator('#elevator-range > .section-heading h2').textContent(),
     /Every elevator,\s*every service\./,
   );
   const typesTab = page.locator('#ev-tab-types');
@@ -310,7 +310,7 @@ test('elevator page: types and services share one tabbed section, brands close i
   // A service slide opens the planner on that service.
   await servicesTab.click();
   await page.locator('[data-ev-slides="services"] [data-slide-go="3"]').click();
-  await page.locator('[data-start-service="parts"]').click();
+  await page.locator('[data-ev-slides="services"] [data-start-service="parts"]').click();
   assert.equal(await page.locator('[data-ev-form="parts"]').isVisible(), true);
   assert.deepEqual(errors, []);
 });
@@ -563,7 +563,7 @@ test('division pages: own call to action in the header and section bar; menu on 
     );
   }
   // Narrow screens: a menu button names the section and opens the links as a list.
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 700, height: 900 });
   await page.goto(f.env.APP_ORIGIN + '/');
   await page.goto(f.env.APP_ORIGIN + '/#/divisions/construction');
   const toggle = page.locator('.division-subnav-toggle');
@@ -574,6 +574,9 @@ test('division pages: own call to action in the header and section bar; menu on 
   assert.equal(await page.locator('.division-subnav-links a').first().isVisible(), true);
   await page.keyboard.press('Escape');
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  // Phones have no section bar: the pages are short and Menu is in the bottom bar.
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.locator('.division-subnav').isVisible(), false);
   for (const id of ['', '/construction', '/elevators']) {
     await page.goto(f.env.APP_ORIGIN + '/#/divisions' + id);
     await page.locator(id ? `[data-division-page="${id.slice(1)}"]` : '.division-directory').waitFor();
@@ -582,20 +585,66 @@ test('division pages: own call to action in the header and section bar; menu on 
     assert.equal(await page.locator('#header .menu-button').isVisible(), false);
     assert.equal(await page.locator('#header .page-header-call').isVisible(), true);
     await page.locator('.page-action-menu').click();
-    const branches = page.locator('.page-menu-sheet .page-menu-fold');
-    await branches.locator('summary').click();
-    assert.equal(await branches.getByRole('link').count(), 6);
-    assert.equal(await branches.locator('[aria-current="page"]').getAttribute('href'), '/divisions' + id);
+    // The four open divisions are photo links; the page being read is marked.
+    const divisions = page.locator('.page-menu-sheet .pm-tile');
+    assert.equal(await divisions.count(), 5);
+    assert.equal(await page.locator('.page-menu-sheet a.pm-tile').count(), 4);
+    assert.deepEqual(
+      await divisions.evaluateAll((tiles) =>
+        tiles.filter((tile) => tile.getAttribute('aria-current') === 'page').map((tile) => tile.getAttribute('href')),
+      ),
+      id ? ['/divisions' + id] : [],
+    );
     await page.keyboard.press('Escape');
     await page.locator('.page-menu-sheet').waitFor({ state: 'hidden' });
     if (!id) {
+      // Phones: photo boxes, the icon left of the division name, a closed division says so.
+      const boxes = page.locator('.division-directory > .directory-card');
+      assert.equal(await page.locator('.directory-projects').isVisible(), false);
+      assert.equal(await page.locator('.breadcrumb').isVisible(), false);
+      const seen = await boxes.evaluateAll((cards) =>
+        cards
+          .filter((card) => card.getClientRects().length)
+          .map((card) => {
+            const box = card.getBoundingClientRect();
+            const icon = card.querySelector('.directory-box-copy > svg').getBoundingClientRect();
+            const name = card.querySelector('.directory-box-copy strong').getBoundingClientRect();
+            const photo = card.querySelector('.directory-image img').getBoundingClientRect();
+            return {
+              href: card.getAttribute('href'),
+              top: box.top,
+              left: box.left,
+              text: card.querySelector('.directory-box-copy').textContent.trim(),
+              wide: box.width > 300,
+              iconLeft: icon.right <= name.left && icon.top < name.bottom && icon.bottom > name.top,
+              filled: photo.width === box.width && photo.height === box.height,
+            };
+          })
+          .sort((x, y) => x.top - y.top || x.left - y.left),
+      );
+      assert.deepEqual(
+        seen.map(({ href, wide }) => [href, wide]),
+        [
+          ['/divisions/solar', true],
+          ['/divisions/construction', false],
+          ['/divisions/prefabrication', false],
+          ['/divisions/elevators', true],
+          ['/divisions/development', false],
+          ['/partnership', false],
+        ],
+      );
+      assert.ok(seen.every(({ iconLeft, filled }) => iconLeft && filled));
+      assert.match(seen[4].text, /Coming soon/);
+      assert.match(seen[5].text, /Refer and earn 3%/);
+      // Larger screens keep the solar projects card.
+      await page.setViewportSize({ width: 1000, height: 900 });
       const solarProjects = page.locator('.directory-projects');
+      assert.equal(await solarProjects.isVisible(), true);
+      assert.equal(await page.locator('.directory-refer').isVisible(), false);
       assert.equal(await solarProjects.getAttribute('href'), '/divisions/solar?section=projects');
       assert.equal(await solarProjects.locator('.directory-projects-intro svg').count(), 1);
       assert.equal(await solarProjects.locator('.directory-projects-intro').textContent(), '');
-      const image = await page.locator('.directory-image').first().boundingBox();
-      const copy = await page.locator('.directory-copy').first().boundingBox();
-      assert.ok(image.x < copy.x && image.y === copy.y, 'mobile directory image and copy share a row');
+      await page.setViewportSize({ width: 390, height: 844 });
     }
   }
   assert.deepEqual(errors, []);
@@ -627,32 +676,53 @@ test('prefab shows the supplier imagery and keeps the interactive module on desk
   assert.equal(await page.locator('.cover-copy h1').evaluate((h) => getComputedStyle(h).fontSize), '84px');
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
-  await page.locator('[data-m3d-stack]').click();
-  assert.equal(await page.locator('[data-m3d-stack]').getAttribute('aria-pressed'), 'false');
-  // Phones: three equal-height panels under a row of tabs; a tab or a swipe changes the panel.
-  const track = page.locator('#prefab-story');
-  const tab = (name) => page.getByRole('tab', { name });
-  await tab('Module').waitFor();
-  assert.equal(await page.getByRole('tab').count(), 3);
-  assert.equal(await tab('Module').getAttribute('aria-selected'), 'true');
-  assert.ok((await page.locator('#prefab-specs').boundingBox()).height < 700);
-  const heights = await track.evaluate((rail) => [...rail.children].map((panel) => panel.offsetHeight));
-  assert.equal(heights.length, 3);
-  assert.ok(heights.every((h) => h === heights[0]), `panels share one height (${heights})`);
-  assert.equal(
-    await track.evaluate((rail) => rail.children[0].getBoundingClientRect().width === rail.clientWidth),
-    true,
+  // Phones: their own drawing keeps the storeys chosen on the larger screen, with a button for each.
+  const storeys = (n) => page.locator(`[data-m3d-storeys="${n}"]`);
+  assert.equal(await page.locator('[data-m3d-stack]').isVisible(), false);
+  assert.equal(await page.locator('.m3d-stage').count(), 1);
+  assert.equal(await storeys(3).getAttribute('aria-pressed'), 'true');
+  const drawing = () => canvas.evaluate((c) => c.toDataURL());
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForTimeout(100);
+  const three = await drawing();
+  await page.waitForTimeout(300);
+  assert.equal(await drawing(), three, 'no automatic turning under reduced motion');
+  await storeys(1).click();
+  assert.equal(await storeys(1).getAttribute('aria-pressed'), 'true');
+  assert.equal(await storeys(3).getAttribute('aria-pressed'), 'false');
+  const one = await drawing();
+  assert.notEqual(one, three);
+  await canvas.press('ArrowRight');
+  const keyed = await drawing();
+  assert.notEqual(keyed, one, 'arrow keys turn the model');
+  await canvas.scrollIntoViewIfNeeded();
+  const at = await canvas.boundingBox();
+  await page.mouse.move(at.x + 100, at.y + 100);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 200, at.y + 100, { steps: 4 });
+  await page.mouse.up();
+  assert.notEqual(await drawing(), keyed, 'a drag turns the model');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await canvas.scrollIntoViewIfNeeded();
+  const before = await drawing();
+  await page.waitForTimeout(500);
+  assert.notEqual(await drawing(), before, 'the model turns by itself');
+  // One page without tabs: every part follows the one before, and nothing is inert.
+  assert.equal(await page.getByRole('tab').count(), 0);
+  const tops = await page.evaluate(() =>
+    ['#prefab-specs', '#prefab-made', '#prefab-uses', '#prefab-delivery', '.construction-brief', '.division-next'].map(
+      (part) => document.querySelector(part).getBoundingClientRect(),
+    ).map(({ top, left, width }) => ({ top, left, width })),
   );
-  await track.evaluate((rail) => {
-    rail.scrollLeft = rail.children[1].offsetLeft - rail.children[0].offsetLeft;
-  });
-  await page.waitForFunction(() => document.querySelector('#prefab-made-tab').getAttribute('aria-selected') === 'true');
-  assert.equal(await page.locator('#prefab-specs').evaluate((panel) => panel.inert), true);
-  await tab('Applications').click();
-  await page.waitForFunction(() => document.querySelector('#prefab-uses-tab').getAttribute('aria-selected') === 'true');
-  assert.equal(await page.locator('#prefab-uses').evaluate((panel) => panel.inert), false);
-  await page.keyboard.press('ArrowRight');
-  await page.waitForFunction(() => document.querySelector('#prefab-specs-tab').getAttribute('aria-selected') === 'true');
+  assert.ok(tops.every(({ top }, i) => !i || top > tops[i - 1].top), 'sections run down the page');
+  assert.ok(tops.every(({ left, width }) => left >= 0 && left + width <= 390));
+  assert.equal(await page.locator('.prefab-content [inert]').count(), 0);
+  assert.equal(await page.locator('.division-cover .cover-copy > .button').isVisible(), false);
+  // The page foot: a photo tile per other division, its icon left of the name.
+  const tiles = page.locator('.division-next > div > a');
+  assert.equal(await tiles.count(), 4);
+  assert.ok(await tiles.evaluateAll((links) => links.every((a) => a.querySelector('img').getBoundingClientRect().width === a.getBoundingClientRect().width)));
+  assert.equal(await page.locator('.division-next .back-divisions').isVisible(), false);
   await page.locator('.page-action-main').click();
   await page.waitForURL('**/inquiry?division=prefabrication');
   assert.deepEqual(errors, []);

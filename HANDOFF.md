@@ -1,5 +1,15 @@
 # Current handoff
 
+## New phone design on every public page (25 December 2026)
+
+- **What:** Dex approved the "Middle" phone design (canvas "Techouse redesign: now, middle and new", pages M1 to M16, homepage buttons L2). Phones only, 600px and narrower; desktop and tablet are unchanged.
+- **Where:** `site/phone-design.css` holds the shared parts (tokens `--pd-*`, header, footer, bottom bar, photo tops, headings, boxes, tabs, question rows). Page layouts are in `phone-home.css`, `phone-build.css`, `phone-solar.css`, `phone-elevators.css` and `phone-company.css`, loaded last. `.pd-phone` and `.pd-wide` mark the few pieces that differ between phones and larger screens.
+- **Homepage:** the full-photo opening, swipe and approved intro are kept; the buttons under the photo are one joined bar (five equal tabs, then Call us and the division's button). That bar and menu also show on phones held sideways, as before.
+- **Removed on phones:** the section bar, breadcrumbs, prefab tabs and the bottom call-to-action bands, as in the approved drawings. Legal and scope notes are kept as small text.
+- **3D module:** phones draw an improved turning isometric model with 1, 2 or 3 storeys; larger screens keep the earlier one.
+- **Checks:** quick tests, 21 browser test files for the public pages, screenshots at 320, 360, 390 and 430px against the drawings, and pixel comparison with `main` at 1440 and 768px. Not checked: a real phone, and the live Google map (blocked in the cloud session).
+- **Open:** draft pull request for Dex to review; not merged or deployed. Pull requests 52, 55 and 56 touch some of the same files, so whichever merges later needs its conflicts resolved.
+
 ## 100x skills for cloud sessions (25 December 2026)
 
 - **What:** Dex asked for the 100x skill suite (DeadInternetStudios/100x-engineer-skill, pinned release 0.2.0) in every cloud Claude Code session. The skills are copied into `.claude/skills` (`100x`, its modes and `unslop-text`). `.claude/settings.json` runs `.claude/hooks/install-100x.sh` at session start, in cloud sessions only; it checks the release's SHA-256 before installing the `100x` command. `CLAUDE.md` imports `AGENTS.md` and holds the 100x rules.

@@ -1,0 +1,582 @@
+/* Phones, new design (phone-design.css): Elevators and About pages. Pieces that only a phone shows
+ * carry ev-phone or about-phone; ev-wide and about-wide mark what it leaves out. */
+@media (max-width: 600px) {
+  #main :is(.ev-wide, .about-wide) {
+    display: none;
+  }
+  /* Question rows: plus, or minus while open. */
+  html body:not(.office-page) #main :is(.ev-page, .about-beliefs) .pd-folds > details > summary {
+    min-height: 60px;
+    font-size: 18px;
+    font-weight: 650;
+    line-height: 1.3;
+  }
+  #main :is(.ev-page, .about-beliefs) .pd-folds summary > svg {
+    flex: none;
+    width: 24px;
+    height: 24px;
+  }
+  #main :is(.ev-page, .about-beliefs) .pd-folds > details[open] > summary > svg:first-of-type,
+  #main :is(.ev-page, .about-beliefs) .pd-folds > details:not([open]) > summary > svg:last-of-type {
+    display: none;
+  }
+
+  /* ---- Elevators: "What can we help with?" --------------------------------------------------- */
+  /* Step 1 is four photo boxes under their own heading; the section's title is kept for screen
+     readers and shows from step 2. */
+  #main .ev-page .ev-plan.ev-plan,
+  #main .ev-page .ev-plan[data-step='1'] .ev-step {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  #main .ev-page .ev-plan > .ev-progress {
+    display: none;
+  }
+  html body:not(.office-page) #main .ev-page.division-wrap.division-wrap > .ev-planner:not(#projects) > .section-heading > p {
+    display: none;
+  }
+  html body:not(.office-page) #main .ev-page.division-wrap.division-wrap > .ev-planner:not(#projects):has(.ev-plan[data-step='1']) > .section-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #main .ev-page [data-step='1'] .ev-step-title {
+    margin: 0;
+    padding: 36px 10px 16px;
+    font-size: 28px;
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+  #main .ev-page .ev-services {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  #main .ev-page .ev-service {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0 0 15px;
+    border: 0;
+    background: var(--pd-card);
+    box-shadow: var(--pd-edge);
+    color: var(--pd-ink);
+  }
+  #main .ev-page .ev-service:is(:first-child, :last-child) {
+    grid-column: 1 / -1;
+  }
+  #main .ev-page .ev-service-photo {
+    --photo: 116px;
+    display: block;
+    width: 100%;
+    height: var(--photo);
+    margin-bottom: 9px;
+    object-fit: cover;
+  }
+  #main .ev-page .ev-service:first-child .ev-service-photo {
+    --photo: 170px;
+  }
+  #main .ev-page .ev-service:last-child .ev-service-photo {
+    --photo: 120px;
+  }
+  #main .ev-page .ev-service-icon {
+    display: none;
+  }
+  #main .ev-page .ev-service strong {
+    padding: 0 40px 0 14px;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.18;
+    letter-spacing: -0.03em;
+  }
+  #main .ev-page .ev-service:first-child strong {
+    font-size: 23px;
+  }
+  #main .ev-page .ev-service:last-child strong {
+    font-size: 20px;
+  }
+  #main .ev-page .ev-service > span:not(.ev-service-go) {
+    padding: 0 14px;
+    color: var(--pd-muted);
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  #main .ev-page .ev-service .ev-service-go {
+    top: 129px;
+    right: 14px;
+    bottom: auto;
+    width: 20px;
+    height: 20px;
+    border: 0;
+    background: none;
+    color: var(--pd-gold-text);
+  }
+  #main .ev-page .ev-service:first-child .ev-service-go {
+    top: 185px;
+  }
+  #main .ev-page .ev-service:last-child .ev-service-go {
+    top: 134px;
+  }
+  /* The service chosen before coming back to step 1. */
+  #main .ev-page .ev-service[aria-pressed='true'] {
+    box-shadow: 0 0 0 2px var(--pd-green);
+  }
+
+  /* Step 2: the questions on one card, the summary below them. */
+  #main .ev-page .ev-plan[data-step='2'] {
+    scroll-margin-top: 88px;
+  }
+  #main .ev-page .ev-step-2:not([hidden]) {
+    gap: 8px;
+    padding: 0;
+  }
+  #main .ev-page .ev-step-main {
+    padding: 20px 16px 4px;
+    background: var(--pd-card);
+    box-shadow: var(--pd-edge);
+  }
+  #main .ev-page .ev-step-2 .ev-step-title {
+    font-size: 23px;
+    font-weight: 600;
+  }
+  #main .ev-page .ev-step-head .text-link {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  #main .ev-page .ev-mode button {
+    min-height: 48px;
+    font-size: 16px;
+  }
+  #main .ev-page .ev-plan .ev-form-intro,
+  #main .ev-page .ev-choices strong {
+    font-size: 16px;
+  }
+  #main .ev-page .ev-form {
+    border-bottom: 0;
+  }
+  #main .ev-page :is(.ev-q-hint, .ev-choices small, .ev-tip-text, .ev-summary dt, .ev-summary p) {
+    font-size: 15px;
+  }
+  #main .ev-page .ev-tip-button {
+    width: 44px;
+    height: 44px;
+    margin: -12px 0;
+  }
+  #main .ev-page .ev-summary {
+    padding: 20px;
+    background: var(--pd-green);
+  }
+  #main .ev-page .ev-summary .button {
+    justify-content: center;
+    min-height: 54px;
+    border: 0;
+    background: var(--pd-gold);
+    box-shadow: none;
+    color: var(--pd-ink);
+    font-size: 17px;
+    font-weight: 650;
+  }
+
+  /* ---- Elevators: types to swipe through, services, brands ------------------------------------- */
+  #main #elevator-range.division-section {
+    display: flex;
+    flex-direction: column;
+  }
+  html body:not(.office-page) #main .ev-page.division-wrap.division-wrap > #elevator-range > .section-heading,
+  #main #elevator-range > :is(.ev-tabs, .ev-tabpanels) {
+    display: none;
+  }
+  #main .ev-swipe {
+    display: flex;
+    gap: 8px;
+    margin: 0 calc(0px - var(--pd-gutter));
+    padding: 0 var(--pd-gutter) 6px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 0 var(--pd-gutter);
+    list-style: none;
+    position: relative;
+  }
+  #main .ev-swipe:focus-visible {
+    outline: 3px solid #bc6e3a;
+    outline-offset: -3px;
+  }
+  #main .ev-swipe > li {
+    flex: 0 0 82%;
+    box-sizing: border-box;
+    border: 1px solid var(--pd-line);
+    background: var(--pd-card);
+    scroll-snap-align: start;
+  }
+  #main .ev-swipe .ev-slide-photo {
+    display: block;
+    height: 300px;
+  }
+  #main .ev-swipe > li > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 18px 18px 20px;
+  }
+  #main .ev-swipe h3 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 560;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+  #main .ev-swipe p {
+    margin: 0;
+    color: var(--pd-ink);
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  #main .ev-swipe .ev-swipe-size {
+    color: var(--pd-gold-text);
+    font-size: 16px;
+    font-weight: 650;
+  }
+  #main .ev-swipe-note {
+    margin: 10px 10px 0;
+    color: var(--pd-muted);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  #main .about-beliefs .pd-folds {
+    box-shadow: none;
+  }
+  #main .ev-page .pd-folds details p {
+    margin: 0;
+    font-size: 16px;
+  }
+  #main #elevator-range .pd-folds .ev-slide-action {
+    min-height: 44px;
+    margin: 6px 0 -10px;
+    padding: 0;
+    color: var(--pd-ink);
+    font-weight: 600;
+    text-align: left;
+  }
+  #main #elevator-range .ev-brands {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  #main #elevator-range .ev-brands-head {
+    padding: 36px 10px 16px;
+  }
+  #main #elevator-range .ev-brands-head h3 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  #main #elevator-range .ev-brands-head p {
+    display: none;
+  }
+  #main #elevator-range .ev-brand-list {
+    display: block;
+    padding: 4px 20px;
+    background: var(--pd-card);
+    box-shadow: var(--pd-edge);
+  }
+  #main #elevator-range .ev-brand {
+    padding: 16px 0;
+  }
+  #main #elevator-range .ev-brand + .ev-brand {
+    border-top: 1px solid var(--pd-line);
+  }
+  #main #elevator-range .ev-brand-name {
+    margin-bottom: 4px;
+    font-size: 21px;
+    font-weight: 560;
+    line-height: 1.1;
+  }
+  #main #elevator-range .ev-brand p {
+    color: var(--pd-muted);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  #main #elevator-range > .ev-note {
+    order: 1;
+    margin: 14px 10px 0;
+    color: var(--pd-muted);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  /* ---- About ---------------------------------------------------------------------------------- */
+  #main:has(> .about-chapters) > :is(.breadcrumb, .cta-band),
+  #main:has(> .about-chapters) .partner-promo {
+    display: none;
+  }
+  body:not(.office-page) #main > .about-introduction.container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 12px 22px 20px;
+    border: 0;
+    background: none;
+    color: var(--pd-ink);
+  }
+  #main > .about-introduction h1 {
+    max-width: none;
+    font-size: clamp(32px, 9.75vw, 38px);
+    font-weight: 680;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  #main > .about-introduction > :is(p, .about-short) {
+    align-self: auto;
+    margin: 0;
+    color: var(--pd-muted);
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  /* The short line stands in for the default introduction, never for one staff wrote. */
+  #main > .about-introduction > p:has(> .about-wide),
+  #main > .about-introduction > p:not(:has(> .about-wide)) + .about-short,
+  #main .about-prologue > div > :has(> .about-wide) {
+    display: none;
+  }
+  #main > .about-prologue.container {
+    margin: 0;
+    width: auto;
+    padding: 0 22px;
+    background: none;
+    box-shadow: none;
+  }
+  #main .about-prologue > div {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  #main .about-prologue p {
+    color: var(--pd-muted);
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  #main > :is(.about-chapters, .about-beliefs, .about-meet).container {
+    width: auto;
+    margin: 0;
+    padding: 0 var(--pd-gutter);
+    background: none;
+    box-shadow: none;
+  }
+  #main .about-chapters > .section-heading {
+    display: block;
+    margin: 0;
+    padding: 36px 10px 16px;
+  }
+  #main .about-chapters > .section-heading h2,
+  #main .about-meet .about-people-panel > h2 {
+    max-width: none;
+    margin: 0;
+    font-size: 28px;
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  #main .about-chapters > .section-heading :is(p, br) {
+    display: none;
+  }
+
+  /* The story: four colour blocks, each with its drawing at the foot. */
+  #main .about-timeline {
+    gap: 8px;
+  }
+  #main .about-timeline::before,
+  #main .about-chapter > :is(.about-chapter-photo, .about-chapter-divisions),
+  #main .about-chapter .text-link {
+    display: none;
+  }
+  #main .about-chapter {
+    display: block;
+    box-sizing: border-box;
+    min-height: 172px;
+    padding: 20px;
+    overflow: hidden;
+    background: #182522;
+    color: #fff;
+  }
+  #main .about-chapter:nth-child(2) {
+    background: #cfd8c4;
+    color: var(--pd-ink);
+  }
+  #main .about-chapter:nth-child(3) {
+    background: #d9a94a;
+    color: var(--pd-ink);
+  }
+  #main .about-chapter:nth-child(4) {
+    background: var(--pd-green);
+  }
+  #main .about-chapter-mark {
+    display: block;
+    width: auto;
+    height: auto;
+    margin-bottom: 6px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  #main .about-chapter-copy {
+    width: 56%;
+    padding: 0;
+  }
+  #main .about-chapter-copy h3 {
+    margin: 0 0 6px;
+    font-size: 22px;
+    font-weight: 680;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  #main .about-chapter-copy p {
+    margin: 0;
+    color: inherit;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  #main .about-drawing {
+    position: absolute;
+    right: 12px;
+    bottom: 0;
+    display: block;
+    width: 33%;
+  }
+  #main .about-chapter:nth-child(1) .about-drawing {
+    width: auto;
+    max-width: 34%;
+    height: 124px;
+  }
+  #main .about-chapter:nth-child(3) .about-drawing {
+    right: 0;
+    width: 36%;
+  }
+  #main .about-chapter:nth-child(4) .about-drawing {
+    right: 16px;
+    width: auto;
+    max-width: 36%;
+    height: 128px;
+  }
+  #main .about-beliefs > :is(.section-heading, dl) {
+    display: none;
+  }
+
+  /* People, leadership and office: tabs over one sand-coloured block. */
+  #main .about-meet .about-people-panel {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  #main .about-meet .about-people-panel > h2 {
+    padding: 36px 10px 16px;
+  }
+  #main .about-meet .about-people-tabs {
+    gap: 0;
+    margin: 0 0 14px;
+    border-color: var(--pd-rule);
+  }
+  #main .about-meet .about-people-tabs > button[aria-selected='true'] {
+    border-color: var(--pd-green);
+  }
+  #main .about-meet [role='tabpanel']:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    box-sizing: border-box;
+    min-height: 190px;
+    padding: 20px;
+    background: #e5dcc6;
+  }
+  #main .about-meet .about-leader {
+    padding: 0;
+  }
+  #main .about-meet .about-people-panel h3 {
+    margin: 0 0 6px;
+    font-size: 21px;
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+  }
+  #main .about-meet .about-people-panel :is(p, address) {
+    margin: 0;
+    color: var(--pd-ink);
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  #main .about-meet .about-people-panel .scope-label {
+    color: var(--pd-muted);
+    font-size: 15px;
+  }
+  #main .about-meet .about-people-panel .about-profile-pending {
+    margin-top: 6px;
+    color: var(--pd-muted);
+    font-size: 16px;
+  }
+  #main .about-meet .about-office-visuals {
+    margin: 14px 0 0;
+  }
+  #main .about-meet .about-office-visuals iframe {
+    height: 240px;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+  #main .about-meet .about-people-panel .text-link {
+    display: flex;
+    justify-content: space-between;
+    min-height: 48px;
+    align-items: center;
+    font-size: 16px;
+  }
+  #main .about-partner {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 28px 0;
+    padding: 22px 20px 20px;
+    background: #d9a94a;
+    color: var(--pd-ink);
+  }
+  #main .about-partner h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 680;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  #main .about-partner p {
+    margin: 0;
+    color: inherit;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  #main .about-partner .button {
+    justify-content: center;
+    width: 100%;
+    min-height: 54px;
+    margin-top: 12px;
+    border: 0;
+    background: #182522;
+    color: #fffdf6;
+    font-size: 17px;
+    font-weight: 650;
+  }
+}

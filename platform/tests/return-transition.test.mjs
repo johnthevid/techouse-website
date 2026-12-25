@@ -29,8 +29,11 @@ test('Return transition preserves current styling without duplicate live IDs', a
       });
     });
 
-    await page.goto(f.env.APP_ORIGIN + '/#/divisions/solar');
-    await page.waitForSelector('.solar-streamlined');
+    // On phones the solar photo has no button (the calculator card is right under it), so the
+    // button check uses the construction page there.
+    const division = width === 390 ? 'construction' : 'solar';
+    await page.goto(f.env.APP_ORIGIN + '/#/divisions/' + division);
+    await page.waitForSelector(`[data-division-page="${division}"]`);
     const read = (el) => ({
       left: el.getBoundingClientRect().left,
       font: getComputedStyle(el.querySelector('h1')).fontSize,
@@ -44,7 +47,10 @@ test('Return transition preserves current styling without duplicate live IDs', a
         .evaluate((el) => getComputedStyle(el).backgroundImage),
       original.bg,
     );
-    await page.locator('.back-divisions').first().click();
+    // Phones have no "All divisions" link on the photo; the logo leads home there.
+    const back = page.locator('.back-divisions').first();
+    if (await back.isVisible()) await back.click();
+    else await page.locator('#header a[href="/"]').first().click();
     await page.waitForSelector('body.landing');
     assert.deepEqual(
       await page.locator('.previous-page-snapshot .cover-copy').evaluate(read),

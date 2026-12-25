@@ -16,3 +16,7 @@ The solar products page now shows these exact datasheet images where one exists:
 - Commercial & Industrial Storage: commercial-storage.png, the SWS 261 kWh cabinet in `EN_C&I PV & Battery-202604.pdf`.
 
 QM210RTHCD and QM210NTHCD keep the official G12R and G12 series renders (same 210R and 210 mm cell families). The SWH50–100KH-T1-G2 entries keep the SVH 29–50KH-T1 render until an exact image is supplied. model-8/9/10.jpg are brochure crops with background and logos and are not used.
+
+## Phone cut-outs (`assets/solar-phone/`), 25 December 2026
+
+Trimmed copies of the pictures above for the green product stage on phones; `site/catalogue.js` lists which picture each one stands for. Only empty edges were cropped. swr-low.webp also has the white background and the solid black shadow of the original masked away; the product itself is untouched. model-5.jpg has no clean cut-out (a badge covers its corner), so it shows in a frame.

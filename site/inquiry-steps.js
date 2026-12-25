@@ -8,13 +8,37 @@
  */
 (() => {
   const STAGES = [
-    ['About you', 'About you'],
-    ['Your project', 'Your project'],
+    ['You', 'About you'],
+    ['Project', 'Your project'],
     ['Details', 'Project details'],
   ];
   const ABOUT = ['name', 'company', 'email', 'phone'];
   const phone = matchMedia('(max-width: 600px)');
   const icon = (name) => window.TechouseIcons?.icon(name) || '';
+
+  // "Prefer to talk?": the phone number and email as two large cards. They copy the links beside
+  // the form, so they follow the contact details set in the back office.
+  function contactCards(aside) {
+    if (!aside) return null;
+    const cards = document.createElement('div');
+    cards.className = 'inquiry-talk';
+    const heading = document.createElement('h2');
+    heading.textContent = 'Prefer to talk?';
+    cards.append(heading);
+    for (const [scheme, name, text] of [
+      ['tel:', 'call', 'Call the team directly.'],
+      ['mailto:', 'mail', 'Send plans, photos or a short brief.'],
+    ]) {
+      const link = aside.querySelector(`a[href^="${scheme}"]`);
+      if (!link) continue;
+      const card = document.createElement('a');
+      card.href = link.getAttribute('href');
+      card.innerHTML = `<i aria-hidden="true">${icon(name)}</i><span><b></b><small>${text}</small></span>${icon('arrow_forward')}`;
+      card.querySelector('b').textContent = link.textContent;
+      cards.append(card);
+    }
+    return { aside, cards };
+  }
 
   function mount(form) {
     const area = form?.closest('#inquiry-form-area');
@@ -32,6 +56,7 @@
     const actions = document.createElement('div');
     actions.className = 'partner-apply-actions inquiry-step-actions';
     actions.innerHTML = `<button type="button" class="partner-apply-back" aria-label="Back">${icon('arrow_back')}<span>Back</span></button><button type="button" class="button" data-inquiry-next>Continue ${icon('arrow_forward')}</button>`;
+    const talk = contactCards(area.parentElement.querySelector('.contact-aside'));
     const [back, next] = actions.children;
     const home = submit.parentElement;
     const last = STAGES.length - 1;
@@ -91,6 +116,7 @@
       area.prepend(marks, title);
       form.append(actions);
       actions.append(submit);
+      talk?.aside.append(talk.cards);
       go(0, false);
     };
     const stop = () => {
@@ -100,6 +126,7 @@
       title.remove();
       home.prepend(submit);
       actions.remove();
+      talk?.cards.remove();
       submit.hidden = false;
       form.querySelectorAll('.inquiry-step-off').forEach((node) => node.classList.remove('inquiry-step-off'));
     };

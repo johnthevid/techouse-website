@@ -17,28 +17,6 @@
     margin-top: 8px;
   }
 }
-.solar-app-launch ol {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.solar-app-launch li {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 48px;
-  font-size: 16px;
-  color: #1c352a;
-  border-bottom: 1px solid #e3e6dc;
-}
-.solar-app-launch li .material-icon {
-  width: 22px;
-  height: 22px;
-  fill: #596752;
-}
-.solar-app-launch-time,
 .solar-app-launch-saved {
   margin: 0;
   font-size: 15px;

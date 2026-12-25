@@ -965,8 +965,7 @@ body #header .nav-menu-desktop .nav-actions > :is(.header-call, .button, .menu-b
   }
 }
 
-#site-nav.open > .division-menu-branch summary,
-.mh-menu-list > .division-menu-branch summary {
+#site-nav.open > .division-menu-branch summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -976,14 +975,8 @@ body #header .nav-menu-desktop .nav-actions > :is(.header-call, .button, .menu-b
   list-style: none;
 }
 
-#site-nav .division-menu-branch summary::-webkit-details-marker,
-.mh-menu-list .division-menu-branch summary::-webkit-details-marker {
+#site-nav .division-menu-branch summary::-webkit-details-marker {
   display: none;
-}
-
-.mh-menu-list > .division-menu-branch {
-  display: block;
-  padding-block: 8px;
 }
 
 #site-nav .division-menu-branch summary {

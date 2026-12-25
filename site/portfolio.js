@@ -27,7 +27,7 @@ window.TechousePortfolio = (() => {
       fact: 'System capacity',
       factHint: 'For example, 10.5 kWp',
       kicker: 'Project stories',
-      heading: 'They went solar.<br>Check their savings.',
+      heading: 'They went solar<span class="pd-wide">.<br>Check their savings.</span>',
       intro: 'Example systems and their monthly savings.',
       noun: 'solar',
     },
@@ -119,6 +119,20 @@ window.TechousePortfolio = (() => {
     if (amount === null) return '';
     return `<div class="project-savings"><span>Monthly savings</span><strong>₱${amount.toLocaleString('en-PH')}<small> / month</small></strong></div>`;
   }
+  // Phones: one line of credit under the list, built from the projects it shows. When every one is
+  // an online reference it replaces the tag on each card; a mixed list keeps the tags.
+  const allReferences = (list) => list.length > 0 && list.every((p) => p.reference);
+  function creditLine(list, note) {
+    if (!allReferences(list)) return note;
+    const providers = [...new Set(list.map((p) => p.provider).filter(Boolean))];
+    const by = providers.length
+      ? ` By ${providers.length > 1 ? providers.slice(0, -1).join(', ') + ' and ' : ''}${providers.at(-1)}.`
+      : '';
+    const savings = list.some((p) => monthlySavings(p) !== null)
+      ? ' Savings are estimates, not verified customer results.'
+      : '';
+    return `Online references, not Techouse projects.${by}${savings}`;
+  }
   function gallery(project) {
     return project.gallery?.length
       ? project.gallery
@@ -163,12 +177,13 @@ window.TechousePortfolio = (() => {
       cleanup = () => {};
       return;
     }
+    section.dataset.division = division;
     section.innerHTML = `${heading}<div class="portfolio-toolbar"><div class="portfolio-sectors" role="tablist" aria-label="Project sectors">${Object.entries(
       sectors,
     )
       .map(
         ([id, label]) =>
-          `<button type="button" id="portfolio-tab-${id}" role="tab" aria-controls="portfolio-panel" data-sector="${id}">${label} <span>${projects.filter((p) => sectorOf(p) === id).length}</span></button>`,
+          `<button type="button" id="portfolio-tab-${id}" role="tab" aria-controls="portfolio-panel" data-sector="${id}">${label} <span class="portfolio-count">${projects.filter((p) => sectorOf(p) === id).length}</span></button>`,
       )
       .join(
         '',
@@ -185,16 +200,18 @@ window.TechousePortfolio = (() => {
         tab.tabIndex = active ? 0 : -1;
       });
       panel.setAttribute('aria-labelledby', `portfolio-tab-${sector}`);
+      const shown = list.slice(start, start + pageSize);
+      const credit = creditLine(shown, note);
+      panel.dataset.credit = allReferences(shown) ? 'line' : 'tags';
       panel.innerHTML = `<div class="portfolio-section-label"><h3>${sectors[sector]}${solar ? ' solar' : ''}</h3><span>${list.length} ${list.length === 1 ? 'project' : 'projects'}</span></div><div class="portfolio-horizontal-list">${
-        list
-          .slice(start, start + pageSize)
+        shown
           .map((p) => {
             const photos = gallery(p);
             const savings = solar ? monthlySavings(p) : null;
-            return `<a class="portfolio-card portfolio-horizontal project-tile" data-project="${esc(p.id)}" href="${projectHref(p)}"><div class="project-gallery"><div class="project-photo-stage"><img class="project-slide-image" src="${imageURL(photos[0].src)}" alt="${esc(photos[0].caption || p.title)}" loading="lazy" width="1200" height="800"></div></div><div class="project-story"><span class="pill">${p.reference ? 'Online reference' : p.sample ? 'Illustrative sample' : 'Techouse project'}</span><h3>${esc(p.title)}</h3><p class="project-tile-facts">${esc(p.location)} <span aria-hidden="true">·</span> ${esc(p.capacity)}</p>${savings === null ? '' : `<div class="project-tile-savings"><span>Monthly savings</span><strong>₱${savings.toLocaleString('en-PH')}<small> / month</small></strong></div>`}<span class="project-tile-action">View project portfolio ${window.TechouseIcons.icon('arrow_outward')}</span></div></a>`;
+            return `<a class="portfolio-card portfolio-horizontal project-tile" data-project="${esc(p.id)}" href="${projectHref(p)}"><div class="project-gallery"><div class="project-photo-stage"><img class="project-slide-image" src="${imageURL(photos[0].src)}" alt="${esc(photos[0].caption || p.title)}" loading="lazy" width="1200" height="800"></div></div><div class="project-story"><span class="pill">${p.reference ? 'Online reference' : p.sample ? 'Illustrative sample' : 'Techouse project'}</span><h3>${esc(p.title)}</h3><p class="project-tile-facts">${esc(p.location)} <span aria-hidden="true">·</span> ${esc(p.capacity)}</p><strong class="project-tile-capacity pd-phone">${esc(p.capacity)}</strong><span class="project-tile-place pd-phone">${esc(p.location)}</span>${savings === null ? '' : `<div class="project-tile-savings"><span>Monthly savings</span><strong>₱${savings.toLocaleString('en-PH')}<small> / month</small></strong></div>`}<span class="project-tile-action">View project portfolio ${window.TechouseIcons.icon('arrow_outward')}</span></div></a>`;
           })
           .join('') || '<p class="empty-state">No published projects in this sector yet.</p>'
-      }</div>`;
+      }</div>${credit ? `<p class="portfolio-credit pd-phone">${esc(credit)}</p>` : ''}`;
       section.querySelector('#portfolio-page-status').textContent =
         `${list.length ? start + 1 : 0}–${Math.min(start + pageSize, list.length)} of ${list.length} · Page ${pages[sector] + 1} of ${total}`;
       // One page needs no paging controls; the heading already counts the projects.
@@ -277,12 +294,68 @@ window.TechousePortfolio = (() => {
       p,
     )
       .map(
-        (photo) =>
-          `<figure><img src="${imageURL(photo.src)}" alt="${esc(photo.caption || p.title)}" loading="lazy"><figcaption>${esc(photo.caption || p.title)}${safeSource(photo.source) ? ` <a href="${esc(safeSource(photo.source))}" target="_blank" rel="noopener">Photo source ${icon}</a>` : ''}</figcaption></figure>`,
+        (photo, index, photos) =>
+          `<figure${photos.length > 1 ? ` data-place="${index + 1} / ${photos.length}"` : ''}><img src="${imageURL(photo.src)}" alt="${esc(photo.caption || p.title)}" loading="lazy"><figcaption>${esc(photo.caption || p.title)}${safeSource(photo.source) ? ` <a href="${esc(safeSource(photo.source))}" target="_blank" rel="noopener">Photo source ${icon}</a>` : ''}</figcaption></figure>`,
       )
       .join(
         '',
       )}</div><aside class="project-portfolio-summary"><h2>Project overview</h2><dl class="project-facts"><div><dt>Location</dt><dd>${esc(p.location)}</dd></div><div><dt>${solar ? 'Capacity' : esc(kind.fact)}</dt><dd>${esc(p.capacity)}</dd></div><div><dt>${solar ? 'Application' : 'Category'}</dt><dd>${esc(p.system || sectorLabel + (solar ? ' solar' : ''))}</dd></div></dl>${solar ? savingsDetail(p) : ''}<h3>About this project</h3><p>${esc(p.description)}</p>${p.sample ? `<p class="project-sample-note">Illustrative example, not completed Techouse work.</p>` : ''}${safeSource(p.source) ? `<a class="text-link" href="${esc(safeSource(p.source))}" target="_blank" rel="noopener">Reference: ${esc(p.provider)} ${icon}</a>` : ''}</aside></div></article>`;
+  }
+  // Phones: the opened project as one card of facts, with the projects beside it as tabs.
+  // Only facts that are filled in show; the savings row always does, for solar.
+  function phoneProject(project) {
+    const kind = kindOf(project);
+    const division = divisionOf(project);
+    const solar = division === 'solar';
+    const siblings = window.TechouseContent.snapshot().projects.filter(
+      (p) =>
+        p.status !== 'draft' && divisionOf(p) === division && sectorOf(p) === sectorOf(project),
+    );
+    const town = (p) => String(p.location || '').split(',')[0].trim();
+    // Two projects in one town are told apart by their titles.
+    const label = (p) =>
+      town(p) && siblings.filter((other) => town(other) === town(p)).length === 1
+        ? town(p)
+        : p.title;
+    const tabs =
+      siblings.length > 1
+        ? `<div class="project-phone-tabs" role="group" aria-label="${esc(kind.sectors[sectorOf(project)])} projects">${siblings
+            .map(
+              (p) =>
+                `<button type="button" data-open-project="${esc(p.id)}" aria-pressed="${p.id === project.id}">${esc(label(p))}</button>`,
+            )
+            .join('')}</div>`
+        : '';
+    const savings = monthlySavings(project);
+    const rows = [
+      ['Location', project.location],
+      ...(solar ? [] : [[kind.fact, project.capacity]]),
+      [solar ? 'System' : 'Category', project.system || kind.sectors[sectorOf(project)]],
+      ['Installed by', project.reference ? project.provider : ''],
+      ...(solar
+        ? [
+            [
+              'Monthly savings',
+              savings === null ? 'To be confirmed' : `₱${savings.toLocaleString('en-PH')} / month`,
+            ],
+            ['Return on investment / payback', project.roi],
+            ['Roofing type', project.roofType],
+          ]
+        : []),
+    ].filter(([, value]) => value);
+    const status = project.reference
+      ? 'This is an online reference, not a Techouse project.'
+      : project.sample
+        ? 'Illustrative example, not completed Techouse work.'
+        : '';
+    const notes = [status, solar ? project.previewAssumptions : ''].filter(Boolean);
+    const stories = [
+      ['About this project', project.description],
+      ['Engineering challenges & solutions', project.engineeringChallenges],
+      ['Client feedback', project.clientFeedback],
+    ].filter(([, text]) => text);
+    const source = safeSource(project.source);
+    return `<div class="project-phone pd-phone">${tabs}<div class="project-phone-card"><div class="project-phone-head"><h2>${esc(project.title)}</h2>${solar && project.capacity ? `<strong>${esc(project.capacity)}</strong>` : ''}</div><dl>${rows.map(([name, value]) => `<div><dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>${notes.map((text) => `<p>${esc(text)}</p>`).join('')}</div>${stories.length ? `<div class="project-phone-stories">${stories.map(([title, text]) => `<details><summary>${esc(title)}${window.TechouseIcons.icon('expand_more')}</summary><p>${esc(text)}</p></details>`).join('')}</div>` : ''}${source ? `<a class="project-phone-source" href="${esc(source)}" target="_blank" rel="noopener">See the original project</a>` : ''}</div><div class="project-phone-ask pd-phone"><a href="/inquiry?division=${division}">Ask about a ${solar ? 'system' : 'project'} like this</a></div>`;
   }
   function projectDetails(project) {
     const story = `<h3>Engineering challenges & solutions</h3><p>${esc(project.engineeringChallenges || (project.sample ? 'This is a planning example. No completed engineering work is claimed.' : 'Project engineering notes have not been added yet.'))}</p><h3>Client feedback</h3><p>${esc(project.clientFeedback || (project.sample ? 'No client testimonial — this is an illustrative project.' : 'Client feedback has not been published.'))}</p>`;
@@ -321,14 +394,7 @@ window.TechousePortfolio = (() => {
     }
     dialog.close();
   }
-  function openProject(id, origin) {
-    document.querySelector('#project-detail-dialog')?.remove();
-    const dialog = document.createElement('dialog');
-    dialog.id = 'project-detail-dialog';
-    dialog.setAttribute('aria-label', 'Project details');
-    dialog.innerHTML = `<button type="button" class="project-dialog-close" aria-label="Close project details">${window.TechouseIcons.icon('close')}</button>${projectPage(id)}`;
-    const back = dialog.querySelector('.project-portfolio-back');
-    back?.remove();
+  function fillProject(dialog, id) {
     // projectPage handles malformed URL encoding as an unavailable project.
     let decoded;
     try {
@@ -336,14 +402,43 @@ window.TechousePortfolio = (() => {
     } catch {
       decoded = '';
     }
-    const project = findProject(decoded);
+    const record = findProject(decoded);
+    const project = record && presentationProject(record);
+    const title = project ? `${esc(kindOf(project).name)} projects` : 'Projects';
+    dialog.innerHTML = `<p class="project-phone-title pd-phone">${title}</p><button type="button" class="project-dialog-close" aria-label="Close project details">${window.TechouseIcons.icon('close')}<span class="pd-phone">Close</span></button>${projectPage(id)}`;
+    dialog.querySelector('.project-portfolio-back')?.remove();
     if (project)
       dialog
         .querySelector('.solar-project-page')
-        ?.insertAdjacentHTML('beforeend', projectDetails(presentationProject(project)));
+        ?.insertAdjacentHTML('beforeend', projectDetails(project) + phoneProject(project));
+  }
+  // Many projects scroll sideways in the tabs: bring the open one into view.
+  function centreTab(dialog) {
+    const tab = dialog.querySelector('[data-open-project][aria-pressed="true"]');
+    if (!tab) return null;
+    const row = tab.parentElement;
+    const gap = tab.getBoundingClientRect().left - row.getBoundingClientRect().left;
+    row.scrollLeft += gap - (row.clientWidth - tab.offsetWidth) / 2;
+    return tab;
+  }
+  function openProject(id, origin) {
+    document.querySelector('#project-detail-dialog')?.remove();
+    const dialog = document.createElement('dialog');
+    dialog.id = 'project-detail-dialog';
+    dialog.setAttribute('aria-label', 'Project details');
+    fillProject(dialog, id);
+    // Phones: the tabs change the project in place, without closing the dialog.
+    dialog.addEventListener('click', (event) => {
+      if (event.target.closest('.project-dialog-close')) return closeProject();
+      const tab = event.target.closest('[data-open-project]');
+      if (!tab || tab.getAttribute('aria-pressed') === 'true') return;
+      const at = dialog.querySelector('.solar-project-page').scrollTop;
+      fillProject(dialog, encodeURIComponent(tab.dataset.openProject));
+      dialog.querySelector('.solar-project-page').scrollTop = at;
+      centreTab(dialog)?.focus({ preventScroll: true });
+    });
     document.body.append(dialog);
     document.documentElement.classList.add('project-dialog-open');
-    dialog.querySelector('.project-dialog-close').addEventListener('click', closeProject);
     dialog.addEventListener('click', (event) => {
       if (event.target === dialog) {
         const r = dialog.getBoundingClientRect();
@@ -369,6 +464,7 @@ window.TechousePortfolio = (() => {
       { once: true },
     );
     dialog.showModal();
+    centreTab(dialog);
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       dialog.animate([{ transform: 'translateY(100dvh)' }, { transform: 'translateY(0)' }], {
         duration: 520,
