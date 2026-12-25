@@ -444,8 +444,12 @@ export async function insightsRoute(request, env, path, tools) {
         await limited(Promise.reject(Object.assign(Error('Too many requests.'), { status: 429 })), fail);
     const proof = verifyEmail && (await inquiryProof(env, query, record.email, input.emailProof));
     const verified = Boolean(proof);
-    if (verifyEmail && !verified && !(await inquiryCodesUsedUp(request, env)))
+    if (verifyEmail && !verified && !(await inquiryCodesUsedUp(request, env))) {
+      // The first request may have used the verification since the check above.
+      const saved = input.key && (await repeated());
+      if (saved) return saved;
       fail(403, 'Verify your email before sending this inquiry.');
+    }
     await limited(rate(env, 'inquiry-ip:' + address, 6, 3600), fail);
     await limited(rate(env, contact, 4, 3600), fail);
     if (wide) await limited(rate(env, 'inquiry-wide:' + wide, 40, 3600), fail);
