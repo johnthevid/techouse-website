@@ -195,6 +195,12 @@ window.TechouseStaffHelper = (() => {
   };
   // The first topics shown; the rest are a click away.
   const featured = ['projects', 'products-add', 'inquiries', 'posts', 'contact', 'text'];
+  // Staff who are not administrators cannot do these, so TIP does not offer them.
+  if (window.TechouseAdmin?.role === 'staff') {
+    delete guides.contact;
+    delete guides['inquiry-delete'];
+    featured.splice(featured.indexOf('contact'), 1, 'calendar');
+  }
   // Words people use for the same thing, mapped to one form before matching.
   const synonyms = {
     create: 'add', new: 'add', upload: 'add', insert: 'add', put: 'add', make: 'add', publish: 'add', write: 'add',

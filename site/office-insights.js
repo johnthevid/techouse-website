@@ -501,7 +501,9 @@ window.TechouseInsights = (() => {
       .join(
         '',
       )}</select></label><form class="of-field" data-inquiry-note data-id="${esc(q.id)}"><label for="ix-note-text">Team notes</label><textarea id="ix-note-text" name="note" rows="3" maxlength="2000">${esc(q.note)}</textarea><small>Only staff see these. They save by themselves.</small></form><details class="oh-more"><summary>${icon('expand_more')}How they found us</summary><dl class="ix-facts oh-facts">${fact('Received', esc(dateTime.format(new Date(q.createdAt))))}${fact('Reference', esc(q.id))}${fact('Source', esc(q.channel))}${fact('Campaign', esc(q.campaign))}${fact('Referring site', esc(q.referrer))}${fact('First page seen', esc(q.landing))}</dl>${!q.campaign && !q.referrer && q.channel === 'Direct' ? '<p class="of-muted">Direct means a typed address, a bookmark or an app that hides where links come from.</p>' : ''}</details><div class="of-actions oh-foot">${
-      confirming
+      window.TechouseAdmin?.role === 'staff'
+        ? ''
+        : confirming
         ? `<p>Delete this inquiry for good? This cannot be undone.</p><button type="button" class="button outline oh-danger" data-confirm-delete-inquiry>Delete for good</button><button type="button" class="button outline" data-keep-inquiry>Keep it</button>`
         : `<button type="button" class="of-link of-danger" data-delete-stored-inquiry>Delete inquiry</button>`
     }</div></article>`;

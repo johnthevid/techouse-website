@@ -7,9 +7,13 @@
 window.TechouseSettingsLock = (() => {
   let timer;
   const enabled = () => Boolean(window.TechouseAdmin && window.TechousePlatform?.unlockSettings);
+  // Only a system administrator may change these; staff can read them. The server enforces it.
+  const staffOnly = () => window.TechouseAdmin?.role === 'staff';
   // Markup for a locked group. `fields` is the inner HTML; `what` names it for screen readers.
   function wrap(fields, what) {
     const locked = enabled();
+    if (locked && staffOnly())
+      return `<div class="settings-lock" data-locked="true"><p class="settings-lock-state">${icon('lock')}<span>Only a system administrator can change these.</span></p></div><fieldset class="settings-lock-fields" data-what="${what}" disabled>${fields}</fieldset>`;
     return `<div class="settings-lock" data-settings-lock data-locked="${locked}"${locked ? '' : ' hidden'}><p class="settings-lock-state">${icon('lock')}<span aria-live="polite">${locked ? `${what} are locked. Editing needs your password.` : ''}</span></p><button type="button" class="button outline small" data-settings-unlock aria-label="Edit ${what.toLowerCase()}">Edit</button><button type="button" class="button outline small" data-settings-relock hidden>Cancel editing</button></div><fieldset class="settings-lock-fields" data-sensitive-fields data-what="${what}"${locked ? ' disabled' : ''}>${fields}</fieldset>`;
   }
   const icon = (name) => window.TechouseIcons?.icon(name) || '';

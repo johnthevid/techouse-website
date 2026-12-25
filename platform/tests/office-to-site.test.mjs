@@ -146,7 +146,7 @@ test('what staff publish reaches visitors, and drafts do not', async (t) => {
   await staff.locator('[data-product-form] [name="title"]').fill('Visitor test panel');
   await save(staff.locator('[data-publish-product]'));
   await visit('/divisions/solar/products/panels');
-  await visitor.getByText('Visitor test panel').first().waitFor();
+  await visitor.getByText('Visitor test panel').locator('visible=true').first().waitFor();
   await office('/office/products');
   await staff.locator('[data-pick-product="builtin-1"]').click();
   await save(staff.locator('[data-save-product-draft]'));
@@ -379,5 +379,35 @@ test('words typed by staff survive a colleague, a slow photo and an ended sign-i
     .locator('#toast')
     .evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
   assert.deepEqual([ink, page], ['rgb(20, 33, 48)', 'rgb(241, 245, 247)']);
+  assert.deepEqual(errors, []);
+});
+
+test('staff who are not administrators are not offered what only an administrator may do', async (t) => {
+  const f = await fixture(t);
+  const { staff, errors, office } = await twoBrowsers(t, f);
+  f.db
+    .prepare(
+      'INSERT INTO inquiries(id,created,updated,seen,status,division,name,email,location,requirements) VALUES(?,?,?,?,?,?,?,?,?,?)',
+    )
+    .run('TH-ROLE', Date.now(), Date.now(), Date.now(), 'new', 'solar', 'Role test', 'role@example.test', 'Pasig', 'Roof.');
+  const remove = staff.locator('[data-delete-stored-inquiry]');
+  await office('/office/inquiries?id=TH-ROLE');
+  await staff.locator('#ix-detail-name').waitFor();
+  assert.equal(await remove.count(), 1);
+
+  f.db.prepare("UPDATE user_profiles SET role='staff'").run();
+  await office('/office/inquiries?id=TH-ROLE');
+  await staff.locator('#ix-detail-name').waitFor();
+  assert.equal(await remove.count(), 0);
+  for (const route of ['/office/contact', '/office/customizer/maps']) {
+    await office(route);
+    await staff.getByText('Only a system administrator can change these.').waitFor();
+    assert.equal(await staff.locator('[data-settings-unlock]').count(), 0);
+    assert.ok(await staff.locator('.settings-lock-fields input').first().isDisabled());
+  }
+  assert.equal(await staff.locator('[data-sensitive-save]:visible').count(), 0);
+  await staff.locator('[data-ask-tip]').click();
+  await staff.locator('[data-helper="all"]').click();
+  assert.equal(await staff.locator('[data-guide="contact"], [data-guide="inquiry-delete"]').count(), 0);
   assert.deepEqual(errors, []);
 });
