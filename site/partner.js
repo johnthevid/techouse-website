@@ -117,30 +117,43 @@ window.TechousePartner = (() => {
     ['Can I stop being a partner?', 'Yes. Give 15 days’ written notice at any time.'],
   ];
 
+  // Phones: quick choices in place of the sliders. Each one moves its slider, so the sum is the same.
+  const quickValues = [300000, 500000, 1000000];
+  const quickCounts = [1, 2, 5];
+  const shortPeso = (n) => (n >= 1000000 ? `₱${n / 1000000}M` : `₱${n / 1000}k`);
+  const quickRow = (id, title, target, values, label) =>
+    `<p id="${id}">${title}</p><div class="partner-quick-row" role="group" aria-labelledby="${id}">${values.map((v) => `<button type="button" data-quick="${target}" value="${v}" aria-pressed="false">${label(v)}</button>`).join('')}</div>`;
+  // Phones: a card of rows that open one at a time (phone-design.css, .pd-folds).
+  const folds = (name, rows, numbered) =>
+    `<div class="pd-folds">${rows.map(([title, text], i) => `<details name="${name}"><summary>${numbered ? `<b aria-hidden="true">${i + 1}</b>` : ''}<span>${title}</span></summary><p>${text}</p></details>`).join('')}</div>`;
+
   function page() {
     const arrow = icon('arrow_outward', 'arrow');
     const steps = stepList(),
       terms = termList(),
       ours = ourList();
     return `<article class="division-experience partner-page">
-<section class="division-cover partner-cover"><img src="assets/partner/hero.webp" alt="A partner introducing a homeowner to a solar specialist outside a home with rooftop solar panels" fetchpriority="high" width="1800" height="1016"><div class="cover-shade"></div><div class="cover-copy"><a href="/" class="back-divisions">← Home</a><h1>Refer solar.<br>Earn ${pct()}.</h1><p>Know a home or business ready for solar? Introduce them. We handle the rest.</p><a class="button" href="${applyLink}">${icon('handshake')}Become a partner</a></div></section>
+<section class="division-cover partner-cover"><img src="assets/partner/hero.webp" alt="A partner introducing a homeowner to a solar specialist outside a home with rooftop solar panels" fetchpriority="high" width="1800" height="1016"><div class="cover-shade"></div><div class="cover-copy"><a href="/" class="back-divisions">← Home</a><h1>Refer solar.<br>Earn ${pct()}.</h1><p>Know a home or business ready for solar? Introduce them. We handle the rest.</p><a class="button" href="${applyLink}">${icon('handshake')}Become a partner${icon('arrow_forward', 'pd-phone')}</a></div></section>
 <nav class="division-subnav partner-subnav" aria-label="Partner sections"><a href="#partner-earn" data-scroll="partner-earn">Earnings</a><a href="#partner-journey" data-scroll="partner-journey">How it works</a><a href="#partner-terms" data-scroll="partner-terms">The terms</a><a href="#partner-questions" data-scroll="partner-questions">Questions</a></nav>
 <div class="division-wrap partner-content">
 <section id="partner-earn" class="division-section partner-earn"><div class="section-heading"><h2>One introduction.<br> One clear payout.</h2><p>You earn ${pct()} of every solar project you bring in, once the client has paid in full.</p></div>
 <div class="partner-calc" data-partner-calc><div class="partner-calc-result"><span>You could earn</span><output id="partner-total" aria-live="polite">${peso(500000 * rate() * 2)}</output><p id="partner-sum">${pct()} of 2 projects at ${peso(500000)}</p></div>
-<div class="partner-calc-controls"><div class="partner-range"><div><label for="partner-value">Project value</label><output for="partner-value" id="partner-value-out">${peso(500000)}</output></div><input id="partner-value" type="range" min="100000" max="5000000" step="50000" value="500000"><div class="partner-range-scale" aria-hidden="true"><span>₱100k</span><span>₱5M</span></div></div>
+<div class="partner-calc-controls"><div class="partner-quick pd-phone">${quickRow('partner-quick-value', 'Project value', 'partner-value', quickValues, shortPeso)}${quickRow('partner-quick-count', 'Projects you refer', 'partner-count', quickCounts, String)}</div><div class="partner-range"><div><label for="partner-value">Project value</label><output for="partner-value" id="partner-value-out">${peso(500000)}</output></div><input id="partner-value" type="range" min="100000" max="5000000" step="50000" value="500000"><div class="partner-range-scale" aria-hidden="true"><span>₱100k</span><span>₱5M</span></div></div>
 <div class="partner-range"><div><label for="partner-count">Projects referred</label><output for="partner-count" id="partner-count-out">2</output></div><input id="partner-count" type="range" min="1" max="10" step="1" value="2"><div class="partner-range-scale" aria-hidden="true"><span>1</span><span>10</span></div></div>
 <p class="partner-note">Illustration only. Project values vary by property, and your signed agreement sets how commission is calculated.</p></div></div></section>
 <section id="partner-journey" class="division-section partner-journey"><div class="section-heading"><h2>From hello<br> to payout.</h2><p>Seven steps. You make the introduction; our solar team does the rest.</p></div>
+<div class="pd-phone partner-steps">${folds('partner-step', steps, true)}</div>
 <div class="partner-slides" role="region" aria-roledescription="carousel" aria-label="Partner journey, ${steps.length} steps" data-partner-slides>
 <div class="partner-slide-media">${steps.map(([title, , img, alt], i) => `<img src="assets/${img}" alt="${alt}" loading="lazy" width="1200" height="800" data-slide-image="${i}"${i ? ' hidden' : ''}>`).join('')}</div>
 <div class="partner-slide-copy"><p class="partner-count"><strong data-slide-number>1</strong><span>/ ${steps.length}</span></p><div class="partner-progress" role="group" aria-label="Choose a step">${steps.map(([title], i) => `<button type="button" data-slide-go="${i}" aria-label="Step ${i + 1}: ${title}"${i ? '' : ' aria-current="step"'}><span></span></button>`).join('')}</div>
 <ol class="partner-slide-list" aria-live="polite">${steps.map(([title, text], i) => `<li data-slide="${i}"${i ? ' hidden' : ''}><h3>${title}</h3><p>${text}</p></li>`).join('')}</ol>
 <div class="partner-slide-nav"><button type="button" class="partner-prev" data-slide-prev aria-label="Previous step">${icon('arrow_back')}</button><button type="button" class="button partner-next" data-slide-next><span data-next-label>Next step</span>${icon('arrow_forward')}</button></div></div></div></section>
-<section id="partner-terms" class="division-section partner-terms"><div class="section-heading"><h2>The deal,<br>in plain words.</h2><p>Every partner signs the Solar Sales Agency Agreement. These are its key terms.</p></div>
+<section id="partner-terms" class="division-section partner-terms"><div class="section-heading"><h2>The deal, <br>in plain words.</h2><p>Every partner signs the Solar Sales Agency Agreement. These are its key terms.</p></div>
 <dl class="partner-termsheet">${terms.map(([label, value, note]) => `<div><dt>${label}</dt><dd><strong>${value}</strong><span>${note}</span></dd></div>`).join('')}</dl>
-<details class="partner-fine"><summary>Read the fine print ${icon('expand_more')}</summary><dl>${fine.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl><p>This summary is a guide. The signed agreement is what applies.</p></details></section>
-<section id="partner-roles" class="division-section partner-roles"><div class="section-heading"><h2>Clear on<br>both sides.</h2><p>What we expect from you, and what you can expect from us.</p></div>
+<details class="partner-fine"><summary>Read the fine print ${icon('expand_more')}</summary><dl>${fine.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl><p>This summary is a guide. The signed agreement is what applies.</p></details>
+<div class="pd-phone partner-fine-rows"><div class="pd-heading"><h2>The fine print</h2></div>${folds('partner-fine', fine)}<p>This summary is a guide. The signed agreement is what applies.</p></div></section>
+<section id="partner-roles" class="division-section partner-roles"><div class="section-heading"><h2>Clear on <br>both sides.</h2><p>What we expect from you, and what you can expect from us.</p></div>
+<div class="pd-tabs pd-phone" data-partner-roles><button type="button" aria-pressed="true">You</button><button type="button" aria-pressed="false">Techouse</button></div>
 <div class="partner-roles-grid"><div class="partner-role"><h3>You</h3><ul>${yours.map(([t, d]) => `<li>${icon('check')}<span><strong>${t}</strong><small>${d}</small></span></li>`).join('')}</ul></div><div class="partner-role partner-role-ours"><h3>Techouse</h3><ul>${ours.map(([t, d]) => `<li>${icon('check')}<span><strong>${t}</strong><small>${d}</small></span></li>`).join('')}</ul></div></div></section>
 <section id="partner-questions" class="division-section construction-questions partner-questions"><div class="section-heading"><h2>Questions<br> partners ask.</h2></div>${questions.map(([q, a]) => `<details><summary>${q}${icon('expand_more')}</summary><p>${a}</p></details>`).join('')}</section>
 </div>
@@ -160,7 +173,7 @@ window.TechousePartner = (() => {
     };
     if (strips[place]) {
       const [lead, text] = strips[place];
-      return `<aside class="partner-strip partner-strip-${place} container" aria-label="Partner program"><p><strong>${lead}</strong> ${text}</p><a class="text-link" href="/partnership">Become a partner ${arrow}</a></aside>`;
+      return `<aside class="partner-strip partner-strip-${place} container" aria-label="Partner program">${place === 'strip' ? `<p class="pd-phone"><strong>Know someone going solar?</strong> Introduce them. You earn ${pct()} within 7 days of their final payment.</p>` : ''}<p${place === 'strip' ? ' class="pd-wide"' : ''}><strong>${lead}</strong> ${text}</p><a class="text-link" href="/partnership">Become a partner ${arrow}</a></aside>`;
     }
     // Our divisions on phones: a photo box beside the division boxes.
     if (place === 'tile')
@@ -179,7 +192,8 @@ window.TechousePartner = (() => {
       total = root.querySelector('#partner-total'),
       sum = root.querySelector('#partner-sum'),
       valueOut = root.querySelector('#partner-value-out'),
-      countOut = root.querySelector('#partner-count-out');
+      countOut = root.querySelector('#partner-count-out'),
+      quick = [...root.querySelectorAll('[data-quick]')];
     const fill = (input) =>
       input.style.setProperty(
         '--fill',
@@ -221,10 +235,34 @@ window.TechousePartner = (() => {
       value.setAttribute('aria-valuetext', peso(v));
       fill(value);
       fill(count);
+      quick.forEach((button) =>
+        button.setAttribute(
+          'aria-pressed',
+          String(button.value === (button.dataset.quick === 'partner-value' ? value : count).value),
+        ),
+      );
     };
+    quick.forEach((button) =>
+      button.addEventListener('click', () => {
+        (button.dataset.quick === 'partner-value' ? value : count).value = button.value;
+        update();
+      }),
+    );
     value.addEventListener('input', update);
     count.addEventListener('input', update);
     update();
+  }
+
+  // Phones: "You" and "Techouse" are tabs over one card; wider screens show both side by side.
+  function mountRoles() {
+    const tabs = [...document.querySelectorAll('[data-partner-roles] button')];
+    const cards = document.querySelectorAll('.partner-roles-grid > .partner-role');
+    const show = (index) => {
+      tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === index)));
+      cards.forEach((card, i) => card.classList.toggle('is-off', i !== index));
+    };
+    tabs.forEach((tab, i) => tab.addEventListener('click', () => show(i)));
+    show(0);
   }
 
   function mountSlides() {
@@ -367,6 +405,7 @@ window.TechousePartner = (() => {
     if (path === '/partnership/apply') mountApply();
     if (path !== '/partnership') return;
     mountCalc();
+    mountRoles();
     mountSlides();
   }
 
@@ -382,15 +421,16 @@ window.TechousePartner = (() => {
   ];
   const audiences = ['Homeowners', 'Businesses', 'Factories or warehouses'];
   const stages = ['About you', 'Your network', 'Review'];
+  const shortStages = ['You', 'Network', 'Review']; // phones
   function applyPage() {
     const arrow = icon('arrow_forward');
     const field = (id, label, attrs, hint = '') =>
       `<div class="field"><label for="pa-${id}">${label}${hint ? ` <small>${hint}</small>` : ''}</label><input id="pa-${id}" name="${id}" ${attrs}></div>`;
     return `<div class="partner-page partner-apply-wrap"><div class="container breadcrumb"><a href="/">Home</a><span>/</span><a href="/partnership">Be a partner</a><span>/</span><span>Apply</span></div>
-<section class="container page-hero partner-apply-hero"><h1>Apply to be<br>a partner.</h1><p>Three short steps. Nothing is binding until both sides sign the agreement.</p></section>
+<section class="container page-hero partner-apply-hero"><h1>Apply to be <br>a partner.</h1><p>Three short steps. Nothing is binding until both sides sign the agreement.</p></section>
 <div class="container partner-apply">
 <div class="form-card partner-apply-card" id="partner-apply-area">
-<ol class="partner-apply-steps" aria-label="Application progress">${stages.map((name, i) => `<li data-stage="${i}"${i ? '' : ' aria-current="step"'}><span>${i + 1}</span>${name}</li>`).join('')}</ol>
+<ol class="partner-apply-steps" aria-label="Application progress">${stages.map((name, i) => `<li data-stage="${i}"${i ? '' : ' aria-current="step"'}><span>${i + 1}</span><bdi class="pd-wide">${name}</bdi><bdi class="pd-phone">${shortStages[i]}</bdi></li>`).join('')}</ol>
 <form id="partner-apply" novalidate>
 <fieldset data-step="0"><legend tabindex="-1">About you</legend><div class="field-grid">
 ${field('name', 'Full name', 'autocomplete="name" required maxlength="100" placeholder="Your full name"')}
@@ -512,8 +552,8 @@ ${field('location', 'City or province', 'required maxlength="200" placeholder="e
       const area = document.querySelector('#partner-apply-area');
       area.innerHTML = `<div class="success partner-apply-done" tabindex="-1"><div class="success-icon" aria-hidden="true">${icon('check')}</div><h2>Thank you, ${first}.</h2>${saved.token ? `<p>Your application has been sent to the Techouse solar team.</p><p><strong>Reference</strong><br><code>${esc(saved.id)}</code></p><p>We will call you on <strong>${esc(record.phone)}</strong> to talk it through.</p>` : `<p>Your demo application is saved in this browser. It has not been sent to Techouse.</p><p><strong>Demo reference</strong><br><code>${esc(saved.id)}</code></p><p>When applications go live, our solar team will call you on <strong>${esc(record.phone)}</strong> to talk it through.</p>`}<div class="partner-apply-done-links"><a class="button" href="/partnership">Back to Be a partner ${icon('arrow_outward', 'arrow')}</a><a class="text-link" href="/partnership" data-go-terms>Read the terms again</a></div></div>`;
       document.querySelector('.partner-apply-hero h1').innerHTML = saved.token
-        ? 'Application<br>sent.'
-        : 'Application<br>saved.';
+        ? 'Application <br>sent.'
+        : 'Application <br>saved.';
       area.querySelector('.success').focus({ preventScroll: true });
       area.scrollIntoView({ block: 'start', behavior: 'instant' });
     });

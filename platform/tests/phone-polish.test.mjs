@@ -35,7 +35,7 @@ test('phones: section name, readable catalogue print and no Back to top over for
     });
     await page.goto(f.env.APP_ORIGIN + route);
     await page.evaluate(() => document.fonts.ready.then(() => true));
-    await page.waitForSelector('#main *');
+    await page.waitForSelector('#main h1');
     await page.waitForTimeout(400);
     return page;
   };
@@ -108,7 +108,7 @@ test('phones: section name, readable catalogue print and no Back to top over for
   );
 });
 
-// Compact inquiry forms on phones: shorter page, fields still easy to tap and 16px (no iOS zoom).
+// Inquiry forms on phones: a short page, 54px fields and 17px text (16px or more, so iOS never zooms).
 test('phones: inquiry forms are compact and still easy to tap', async (t) => {
   const f = await fixture(t);
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -163,9 +163,9 @@ test('phones: inquiry forms are compact and still easy to tap', async (t) => {
     for (const width of [320, 390]) {
       const page = await open(width, 844, route);
       const m = await measure(page);
-      assert.ok(m.input >= 44 && m.input <= 48, `${route} at ${width}: input is ${m.input}px tall`);
-      assert.ok(m.field <= 74, `${route} at ${width}: a field takes ${m.field}px`);
-      assert.equal(m.font, 16, route + ' keeps 16px text in fields');
+      assert.ok(m.input >= 52 && m.input <= 56, `${route} at ${width}: input is ${m.input}px tall`);
+      assert.ok(m.field <= 86, `${route} at ${width}: a field takes ${m.field}px`);
+      assert.equal(m.font, 17, route + ' has 17px text in fields');
       assert.equal(m.wide, width, route + ' does not scroll sideways');
       if (width === 390) assert.ok(m.page <= tallest, `${route}: page is ${m.page}px tall`);
     }
