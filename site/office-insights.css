@@ -1162,14 +1162,6 @@ body.office-page .admin-shell.office-wide {
   height: 1px;
   overflow: hidden;
 }
-.form-error {
-  margin: 0 0 12px;
-  padding: 12px 14px;
-  border: 1px solid #a2391f;
-  background: #fbeee8;
-  color: #7d2a14;
-  font-size: 15px;
-}
 
 /* The site-wide <header> rule (sticky, tinted) is for the page header only. */
 #main .ix header,

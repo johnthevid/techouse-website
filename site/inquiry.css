@@ -1335,3 +1335,13 @@ html.inquiry-prompt-open {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* A failed send must look like an error, not a note. */
+.form-error {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid #a2391f;
+  background: #fbeee8;
+  color: #7d2a14;
+  font-size: 15px;
+}

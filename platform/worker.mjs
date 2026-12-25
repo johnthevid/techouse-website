@@ -58,7 +58,10 @@ import {
   accountsRoute,
   applyInvitationProfile,
   getUserProfile,
+  requireSystemAdmin,
 } from './accounts.mjs';
+
+const emailSettingsRole = 'Only a system administrator can change email settings.';
 
 export {
   MEDIA_LIMIT,
@@ -277,7 +280,7 @@ async function route(request, env, context) {
     return json({ ok: true }, 200, { 'Set-Cookie': cookie(env, '', 0) });
   }
   if (path === '/api/admin/inquiry-verification') {
-    const active = await session(request, env, 'admin');
+    const { active } = await requireSystemAdmin(request, env, emailSettingsRole);
     const settings = await inquiryEmailSettings(env, query);
     if (request.method === 'GET') {
       const blockedReason = !settings.available
@@ -471,7 +474,7 @@ async function route(request, env, context) {
     return json({ reference, recipient }, 201);
   }
   if (path === '/api/admin/mail' || path === '/api/admin/mail/test') {
-    const active = await session(request, env, 'admin');
+    const { active } = await requireSystemAdmin(request, env, emailSettingsRole);
     if (path.endsWith('/test') && request.method === 'POST') {
       csrf(request, active);
       await rate(env, 'mail-test:' + active.email, 3, 3600);
@@ -909,6 +912,8 @@ async function route(request, env, context) {
     equal,
     verifyPassword,
     getUserProfile,
+    // Runs after the answer is sent, so a slow email provider never holds up the visitor.
+    later: async (job) => (context?.waitUntil ? context.waitUntil(job) : job),
   });
   if (insight) return insight;
   if (path.startsWith('/api/')) fail(404, 'Not found.');
