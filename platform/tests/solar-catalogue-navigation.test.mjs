@@ -146,23 +146,60 @@ test('Solar equipment navigation, official imagery and responsive catalogue', as
       await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
       false,
     );
+    // Phones show one model at a time, chosen by its buttons, with every fact from its record.
+    const chips = page.locator('.catalogue-models button');
+    assert.equal(await chips.count(), count);
+    for (let i = 0; i < count; i++) {
+      await chips.nth(i).click();
+      assert.equal(await chips.nth(i).getAttribute('aria-pressed'), 'true');
+      const shown = page.locator('.catalogue-product:visible');
+      assert.equal(await shown.count(), 1);
+      assert.equal(
+        await shown.locator('h2').innerText(),
+        await page.locator('.catalogue-product h2').nth(i).textContent(),
+      );
+      const { specs, boxes } = await shown.evaluate((el) => ({
+        specs: [...el.querySelectorAll('.model-specifications li')].map((li) => li.textContent),
+        boxes: [...el.querySelectorAll('.catalogue-spec-boxes dd')].map((dd) => dd.textContent),
+      }));
+      assert.equal(boxes.length, specs.length);
+      for (const value of boxes) assert.ok(specs.some((spec) => spec.includes(value)), value);
+      await shown.locator('img').evaluate((img) => {
+        img.loading = 'eager';
+        return img.decode();
+      });
+      assert.equal(await shown.getByText('View datasheet').isVisible(), true);
+    }
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+      false,
+    );
     await page.screenshot({ path: '/tmp/refined-mobile-' + category + '.png' });
     await page.setViewportSize({ width: 1440, height: 900 });
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(f.env.APP_ORIGIN + '/#/divisions/solar');
-  // Phone: the section links sit behind one menu button that names the section in view.
-  await page.waitForSelector('.solar-subnav-toggle');
-  assert.equal(await page.locator('.solar-subnav-links a').first().isVisible(), false);
-  assert.equal(
-    await page.locator('.division-subnav').evaluate((el) => el.getBoundingClientRect().height),
-    56,
+  // Phone: no section bar. Two boxes side by side open the guides full width below them, one at a
+  // time.
+  await page.waitForSelector('.solar-guide-boxes');
+  assert.equal(await page.locator('.division-subnav').isVisible(), false);
+  const boxes = page.locator('.solar-guide-boxes button');
+  assert.deepEqual(await boxes.allInnerTexts(), ['Understand your options', 'See the equipment']);
+  const [left, right] = [await boxes.nth(0).boundingBox(), await boxes.nth(1).boundingBox()];
+  assert.ok(left.y === right.y && left.x + left.width < right.x, 'The boxes sit side by side');
+  await boxes.nth(0).click();
+  assert.equal(await boxes.nth(0).getAttribute('aria-expanded'), 'true');
+  assert.equal(await page.locator('#solar-options').isVisible(), true);
+  await boxes.nth(1).click();
+  await page.waitForFunction(
+    () => document.querySelector('.solar-guide-boxes button').getAttribute('aria-expanded') === 'false',
   );
-  await page.locator('.solar-subnav-toggle').click();
-  assert.equal(await page.locator('.solar-subnav-toggle').getAttribute('aria-expanded'), 'true');
-  await page.locator('[data-scroll="solar-technical"]').click();
-  assert.equal(await page.locator('.solar-subnav-toggle').getAttribute('aria-expanded'), 'false');
-  await page.waitForFunction(() => document.querySelector('#solar-technical').open);
+  assert.equal(await boxes.nth(1).getAttribute('aria-expanded'), 'true');
+  assert.equal(await page.locator('#solar-options').isVisible(), false);
+  assert.equal(await page.locator('#solar-technical').evaluate((el) => el.open), true);
+  const panel = await page.locator('#solar-technical').boundingBox();
+  const pair = await page.locator('.solar-guide-boxes').boundingBox();
+  assert.ok(Math.abs(panel.width - pair.width) < 1 && panel.y >= pair.y + pair.height);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   // Phones: "Call us" lives in the bottom action bar, so the section bar does not repeat it.
   assert.equal(await page.locator('.solar-subnav-call').isVisible(), false);
@@ -180,6 +217,7 @@ test('Solar equipment navigation, official imagery and responsive catalogue', as
   await page.locator('.panel-choice-guide summary').click();
   assert.equal(await page.locator('.panel-choice-guide').evaluate((el) => el.open), true);
   assert.equal(await page.locator('.panel-choice-content dt').count(), 3);
+  await page.locator('.panel-choice-guide').screenshot({ path: '/tmp/panel-choice-mobile.png' });
   await page.locator('#solar-technical').evaluate((el) => {
     el.open = false;
   });
@@ -187,7 +225,6 @@ test('Solar equipment navigation, official imagery and responsive catalogue', as
   await page.waitForFunction(() => document.querySelector('#solar-technical').open);
   assert.match(await page.locator('[data-forward]').textContent(), /View equipment/);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-  await page.locator('.panel-choice-guide').screenshot({ path: '/tmp/panel-choice-mobile.png' });
   // Category switches share a track and must not rebuild or vertically move the page.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -251,7 +288,8 @@ test('Solar equipment navigation, official imagery and responsive catalogue', as
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
   );
   await page.evaluate(() => scrollTo(0, 100));
-  await page.locator('.catalogue-tabs a[href$="/panels"]').click();
+  // Pressed in the page, so the driver does not scroll the tab out from under the header first.
+  await page.locator('.catalogue-tabs a[href$="/panels"]').evaluate((tab) => tab.click());
   assert.equal(await page.evaluate(() => scrollY), 100);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   assert.equal(await page.locator('.catalogue-slide-track').count(), 0);

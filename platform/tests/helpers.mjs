@@ -112,11 +112,15 @@ export async function solarAppEstimate(
   page,
   { sector = 'Residential', bill = '6000', usage = '50', coverage = '80' } = {},
 ) {
+  // The property is chosen on the page's card, so the calculator opens on the bill. With a saved
+  // estimate it opens on the result: "Edit answers" goes back to the first question.
+  await page.locator(`[data-app-type="${sector}"]`).click();
   await page.locator('[data-app-open]').click();
   await page.locator('dialog.solar-app[open]').waitFor();
-  if ((await page.locator('dialog.solar-app').getAttribute('data-step')) !== '1')
+  if ((await page.locator('dialog.solar-app').getAttribute('data-step')) === '5') {
     await page.locator('[data-app-edit]').click();
-  await page.locator(`[data-choice="sector"][value="${sector}"]`).click();
+    await page.locator(`[data-choice="sector"][value="${sector}"]`).click();
+  }
   await page.locator('[name="solar-app-bill"]').fill(bill);
   await page.locator('[data-app-next]').click();
   await page.locator(`[data-choice="nightShare"][value="${usage}"]`).click();

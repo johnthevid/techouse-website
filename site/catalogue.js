@@ -224,18 +224,95 @@ window.TechouseCatalogue = (() => {
   const pdfURL = (pdf) =>
     /^https:\/\//.test(pdf || '') ? pdf : /^assets\//.test(pdf || '') ? encodeURI(pdf) : '';
   // One catalogue card; the back office uses the same markup for its live preview.
-  function card(p) {
+  // On the public page `index` adds the phone layout: the light behind the picture and spec boxes.
+  function card(p, index, chosen) {
+    const paged = Number.isInteger(index);
+    const cutout = paged && cutouts[p.image];
     const icon = window.TechouseIcons.icon('arrow_outward');
     const image = imageURL(p.image);
     const pdf = pdfURL(p.pdf);
     const specs = (p.specs || []).filter(Boolean);
-    return `<article class="catalogue-product${previewFocus && p.id === previewFocus ? ' is-previewed' : ''}" data-product-id="${esc(p.id || '')}">
-        <figure class="catalogue-product-figure"><div class="catalogue-image">${image ? `<img src="${esc(image)}" alt="${esc(`Skyworth ${p.title}`)}" loading="lazy">` : ''}</div></figure>
-        <div class="catalogue-copy"><h2>${esc(p.title)}</h2>${p.subtitle ? `<span class="catalogue-product-kicker">${esc(p.subtitle)}</span>` : ''}${p.capacity ? `<strong class="catalogue-capacity">${esc(p.capacity)}</strong>` : ''}
-        ${specs.length || p.websiteModel ? `<details class="model-specifications"><summary>Technical details</summary>${p.websiteModel ? `<p class="catalogue-image-reference">Pictured: ${esc(p.websiteModel)}</p>` : ''}<ul>${specs.map((spec) => `<li>${esc(spec)}</li>`).join('')}</ul></details>` : ''}
-        <div class="catalogue-actions">${pdf ? `<a class="button small" href="${esc(pdf)}" target="_blank" rel="noopener">View datasheet ${icon}</a>` : ''}<a class="text-link" href="/inquiry?division=solar">Enquire ${icon}</a></div></div>
+    return `<article class="catalogue-product${previewFocus && p.id === previewFocus ? ' is-previewed' : ''}${paged ? ` light-${index % 3}${chosen ? ' is-chosen' : ''}${cutout ? '' : ' is-framed'}` : ''}" data-product-id="${esc(p.id || '')}">
+        <figure class="catalogue-product-figure"><div class="catalogue-image">${cutout ? `<picture><source media="(max-width: 600px)" srcset="${cutout}">` : ''}${image ? `<img src="${esc(image)}" alt="${esc(`Skyworth ${p.title}`)}" loading="lazy">` : ''}${cutout ? '</picture>' : ''}</div></figure>
+        <div class="catalogue-copy"><h2>${esc(p.title)}</h2>${p.subtitle ? `<span class="catalogue-product-kicker">${esc(p.subtitle)}</span>` : ''}${p.capacity ? `<strong class="catalogue-capacity"${paged && p.capacity.length > 6 ? ` data-length="${p.capacity.length > 10 ? 'longer' : 'long'}"` : ''}>${paged && p.capacity.includes(' / ') ? `<span class="ps-wide">${esc(p.capacity)}</span><span class="ps-phone">${sizes(p.capacity)}</span>` : esc(p.capacity)}</strong>` : ''}
+        ${specs.length || p.websiteModel ? `<details class="model-specifications"><summary>Technical details</summary>${p.websiteModel ? `<p class="catalogue-image-reference">Pictured: ${esc(p.websiteModel)}</p>` : ''}<ul>${specs.map((spec) => `<li>${esc(spec)}</li>`).join('')}</ul></details>${paged ? specBoxes(specs, p.websiteModel) : ''}` : ''}
+        <div class="catalogue-actions">${pdf ? `<a class="button small" href="${esc(pdf)}" target="_blank" rel="noopener">View datasheet ${icon}</a>` : ''}<a class="text-link" href="/inquiry?division=solar">Enquire${paged ? `<span class="ps-phone"> about this ${nouns[p.category] || 'model'}</span>` : ''} ${icon}</a></div></div>
       </article>`;
   }
+  // Phones: transparent, trimmed copies of the pictures above for the dark product stage. Any other
+  // picture, such as one staff upload, shows in a frame instead.
+  const cutouts = {
+    'assets/skyworth-products/module-g12r.png': 'assets/solar-phone/module-g12r.webp',
+    'assets/skyworth-products/module-g12.png': 'assets/solar-phone/module-g12.webp',
+    'assets/skyworth-products/hybrid-hv.png': 'assets/solar-phone/hybrid-hv.webp',
+    'assets/solar-models/bc-module.webp': 'assets/solar-phone/bc-module.webp',
+    'assets/solar-models/hybrid-sr.png': 'assets/solar-phone/hybrid-sr.webp',
+    'assets/solar-models/swr-low.png': 'assets/solar-phone/swr-low.webp',
+    'assets/solar-models/swr-residential.png': 'assets/solar-phone/swr-residential.webp',
+    'assets/solar-models/commercial-storage.png': 'assets/solar-phone/commercial-storage.webp',
+  };
+  const nouns = { panels: 'panel', inverters: 'inverter', batteries: 'battery' };
+  // A spec line names its own label ("32.5 kg", "IP66 ingress protection"); one that does not
+  // match keeps its full wording under Details.
+  const specLabels = [
+    ['Efficiency', /^(.*\d%(?: maximum)?)(?: module)? efficiency$/i],
+    ['Weight', /^([\d.,]+ ?kg)$/i],
+    ['Size', /^([\d.,]+(?: ?[×x] ?[\d.,]+){2} ?mm)$/i],
+    ['Bifaciality', /^(.*%) bifaciality$/i],
+    ['Models', /^(.* k?W(?: nominal)?) models$/i],
+    ['Protection', /^(IP\w+)(?: ingress)? protection$/i],
+    ['Chemistry', /^([\w-]+) chemistry$/i],
+    ['Mounting', /^(.+) mounting$/i],
+  ];
+  function specBoxes(specs, pictured) {
+    const boxes = [];
+    const rest = [];
+    for (const spec of specs) {
+      const [label, pattern] = specLabels.find(([, test]) => test.test(spec)) || [];
+      if (label) boxes.push([label, spec.match(pattern)[1]]);
+      else rest.push(spec);
+    }
+    const short = boxes.filter(([, value]) => value.length <= 14);
+    const long = boxes.filter(([, value]) => value.length > 14);
+    // An odd box at the end of the pairs takes the full width.
+    if (short.length % 2) long.push(short.pop());
+    const box = ([label, value], wide) =>
+      `<div${wide ? ' class="is-wide"' : ''}><dt>${label}</dt><dd>${esc(value)}</dd></div>`;
+    return `<dl class="catalogue-spec-boxes ps-phone">${short.map((b) => box(b)).join('')}${long.map((b) => box(b, true)).join('')}${rest.length ? `<div class="is-wide"><dt>Details</dt>${rest.map((spec) => `<dd class="is-plain">${esc(spec)}</dd>`).join('')}</div>` : ''}</dl>${pictured ? `<p class="catalogue-pictured ps-phone">Pictured: ${esc(pictured)}</p>` : ''}`;
+  }
+  // "5.12 / 10.49 / 16.07 kWh" only wraps after a slash on phones.
+  const sizes = (text) =>
+    String(text)
+      .split(' / ')
+      .map((part, i, all) => (i < all.length - 1 ? `<span>${esc(part)} /</span>` : esc(part)))
+      .join(' ');
+  // Phones show one model at a time, chosen from these buttons.
+  function modelChips(list) {
+    if (list.length < 2) return '';
+    const names = list.map((p) => p.capacity || p.title);
+    const columns = names.every((name) => name.length <= 11) && list.length % 3 === 0 ? 3 : 2;
+    return `<div class="catalogue-models ps-phone" role="group" aria-label="Models" data-columns="${columns}">${list
+      .map(
+        (p, i) =>
+          `<button type="button" data-model="${i}" aria-pressed="${i === chosenModel(list)}">${sizes(names[i])}${p.capacity ? `<span class="visually-hidden">, ${esc(p.title)}</span>` : ''}</button>`,
+      )
+      .join('')}</div>`;
+  }
+  // The model staff are editing opens first in the back office's page preview.
+  const chosenModel = (list) =>
+    Math.max(0, previewFocus ? list.findIndex((p) => p.id === previewFocus) : 0);
+  document.addEventListener('click', (event) => {
+    const chip = event.target.closest('.catalogue-models [data-model]');
+    if (!chip) return;
+    const list = chip.closest('.catalogue-products');
+    list
+      .querySelectorAll('[data-model]')
+      .forEach((other) => other.setAttribute('aria-pressed', String(other === chip)));
+    list
+      .querySelectorAll('.catalogue-product')
+      .forEach((product, i) => product.classList.toggle('is-chosen', i === +chip.dataset.model));
+  });
+  const phoneLabels = { panels: 'Panels', inverters: 'Inverters', batteries: 'Batteries' };
   const labels = { panels: 'Solar panels', inverters: 'Inverters', batteries: 'Battery storage' };
   function page(category) {
     if (!labels[category])
@@ -254,17 +331,17 @@ window.TechouseCatalogue = (() => {
     return `<article class="catalogue-page catalogue-refined" data-category="${category}"><div class="container">
       <div class="breadcrumb"><a href="/">Home</a><span>/</span><a href="/divisions/solar">Solar</a><span>/</span><span>${labels[category]}</span></div>
       <section class="catalogue-intro catalogue-banner" aria-labelledby="catalogue-title"><img class="catalogue-banner-image" src="assets/skyworth-products/${category}.jpg" alt="Skyworth ${labels[category].toLowerCase()} installed at a property" fetchpriority="high"><div class="catalogue-banner-shade"></div>
-        <div><h1 id="catalogue-title">${labels[category]}.</h1></div>
+        <div><h1 id="catalogue-title"><span class="ps-wide">${labels[category]}.</span><span class="ps-phone">Solar equipment</span></h1></div>
         <div class="catalogue-intro-copy"><p>${introductions[category]}</p></div>
       </section>
       <nav class="catalogue-tabs" aria-label="Product categories">${Object.entries(labels)
         .map(
           ([id, label]) =>
-            `<a href="/divisions/solar/products/${id}" ${id === category ? 'aria-current="page"' : ''}>${label}<span class="catalogue-tab-count" aria-label="${products.filter((product) => product.category === id).length} items">${products.filter((product) => product.category === id).length}</span></a>`,
+            `<a href="/divisions/solar/products/${id}" ${id === category ? 'aria-current="page"' : ''}><span class="ps-wide">${label}</span><span class="ps-phone">${phoneLabels[id]}</span><span class="catalogue-tab-count" aria-label="${products.filter((product) => product.category === id).length} items">${products.filter((product) => product.category === id).length}</span></a>`,
         )
         .join('')}</nav>
-      <div class="catalogue-products">${
-        selected.map(card).join('') ||
+      <div class="catalogue-products">${modelChips(selected)}${
+        selected.map((p, i) => card(p, i, i === chosenModel(selected))).join('') ||
         `<div class="catalogue-empty"><h2>Models are being updated.</h2><p>Our solar team can recommend ${labels[category].toLowerCase()} for your property in the meantime.</p><a class="text-link" href="/inquiry?division=solar">Talk to our solar team ${icon}</a></div>`
       }</div>
       <div class="catalogue-footnote"><p>Specifications follow the linked manufacturer datasheets.</p><p>Our team can confirm exact equipment, compatibility and availability for your project.</p></div>
@@ -362,7 +439,8 @@ window.TechouseCatalogue = (() => {
     const content = categoryDocument(next);
     const animations = [],
       cleanups = [];
-    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Phones swap the model at once: the heading above it stays the same.
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce), (max-width: 600px)').matches;
     for (const selector of ['.catalogue-banner', '.catalogue-products']) {
       const outgoing = catalogue.querySelector(selector);
       const incoming = content.querySelector(selector);

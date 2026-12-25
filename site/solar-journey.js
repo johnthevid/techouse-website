@@ -133,6 +133,40 @@ window.TechouseSolar = (() => {
       partner.innerHTML = `<div class="partner-identity"><span>TECHOUSE × SKYWORTH</span><strong>Skyworth</strong><small>Direct solar partner</small></div><div class="partner-message"><h3>Your direct connection<br>to Skyworth solar.</h3><p>Explore panels, inverters and battery storage with your direct Skyworth partner.</p><a class="text-link" href="/inquiry?division=solar">Talk to our solar team ${window.TechouseIcons.icon('arrow_outward')}</a></div>`;
       technical.append(partner);
     }
+    // Phones open the two guides from a pair of boxes; the panel opens full width below them.
+    const boxes = document.createElement('div');
+    boxes.className = 'solar-guide-boxes ps-phone';
+    const guides = [
+      [learningDetails, 'solar_power', 'Understand your options'],
+      [technical, 'build', 'See the equipment'],
+    ];
+    learningDetails.id = 'solar-guide-options';
+    boxes.innerHTML = guides
+      .map(
+        ([guide, symbol, label]) =>
+          `<button type="button" aria-expanded="false" aria-controls="${guide.id}">${window.TechouseIcons.icon(symbol)}<span>${label}</span></button>`,
+      )
+      .join('');
+    learningDetails.before(boxes);
+    guides.forEach(([guide], index) => {
+      const button = boxes.children[index];
+      button.addEventListener('click', () => {
+        guide.open = !guide.open;
+        if (guide.open)
+          boxes.scrollIntoView({
+            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+          });
+      });
+      guide.addEventListener('toggle', () => button.setAttribute('aria-expanded', String(guide.open)));
+    });
+    // A shared name lets the browser keep only one guide open; wider screens may open both.
+    const phone = matchMedia('(max-width: 600px)');
+    const pair = () =>
+      guides.forEach(([guide]) =>
+        phone.matches ? guide.setAttribute('name', 'solar-guide') : guide.removeAttribute('name'),
+      );
+    phone.onchange = () => (boxes.isConnected ? pair() : (phone.onchange = null));
+    pair();
     products.querySelector('.section-heading > span')?.remove();
     products.querySelector('.section-heading h2').textContent = 'Equipment and specifications';
     products.querySelector('.section-heading p').textContent =
