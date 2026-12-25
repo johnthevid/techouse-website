@@ -316,11 +316,22 @@ window.TechouseElevators = (() => {
         : '';
     return `<form class="ev-form ev-form-${service}" data-ev-form="${service}" novalidate hidden><p class="ev-form-intro"><span class="ev-t-simple">${INTRO.simple}</span><span class="ev-t-detailed">${layout.intro}</span></p>${promise}${groupList[0]}${urgent}${groupList.slice(1).join('')}</form>`;
   }
+  // Phones show each service as a photo box with shorter words: [photo, title, text].
+  const SERVICE_BOXES = {
+    install: ['installation', 'New installation', 'For a new or existing building.'],
+    maintenance: ['maintenance', 'Repair and maintenance', 'Regular care, or a fix.'],
+    modernisation: ['modernisation', 'Upgrade or replace', 'A second life for an older elevator.'],
+    parts: ['parts'],
+  };
+  const words = (text, short) =>
+    short && short !== text
+      ? `<span class="ev-wide">${text}</span><span class="ev-phone">${short}</span>`
+      : text;
   const serviceTiles = () =>
     `<div class="ev-services">${D()
       .CHOICES.service.map(
         ([value, title, text, ic]) =>
-          `<button type="button" class="ev-service" aria-pressed="false" data-service="${value}">${icon(ic, 'ev-service-icon')}<strong>${title}</strong><span>${text}</span><span class="ev-service-go" aria-hidden="true">${icon('arrow_forward')}</span></button>`,
+          `<button type="button" class="ev-service" aria-pressed="false" data-service="${value}"><img class="ev-service-photo ev-phone" src="assets/elevator-photos/${SERVICE_BOXES[value][0]}.webp" alt="" loading="lazy">${icon(ic, 'ev-service-icon')}<strong>${words(title, SERVICE_BOXES[value][1])}</strong><span>${words(text, SERVICE_BOXES[value][2])}</span><span class="ev-service-go" aria-hidden="true">${icon('arrow_forward')}</span></button>`,
       )
       .join('')}</div>`;
   const planner = () =>
@@ -612,41 +623,48 @@ window.TechouseElevators = (() => {
       type: 'passenger',
       title: 'Passenger',
       text: 'Offices, condominiums and malls. Sized for the number of people riding at the busiest hour.',
+      short: 'Offices, condominiums and malls.',
       meta: 'Typical car 1.35 × 1.4 m · 800 kg · 10 people',
     },
     {
       type: 'home',
       title: 'Home',
       text: 'A compact elevator for a house, quiet enough for every day, with room for a wheelchair.',
+      short: 'Compact and quiet, with room for a wheelchair.',
       meta: 'Typical car 1.0 × 1.25 m',
     },
     {
       type: 'bed',
       title: 'Hospital bed',
       text: 'A deep car that fits a bed, the patient and the staff beside them.',
+      short: 'Fits a bed, the patient and staff beside them.',
       meta: 'Typical car 1.4 × 2.4 m · 1,600 kg',
     },
     {
       type: 'cargo',
       title: 'Cargo',
       text: 'Built for weight: pallets, trolleys and stock, with tougher floors and wider doors.',
+      short: 'For pallets, trolleys and stock, with wider doors.',
       meta: 'Typical car 1.5 × 2.7 m · 2,000 kg or more',
     },
     {
       type: 'panoramic',
       title: 'Panoramic',
       text: 'Glass walls that turn the ride into a view, for lobbies, atriums and building facades.',
+      short: 'Glass walls for lobbies, atriums and facades.',
       meta: 'Typical car 1.1 × 1.4 m · 630 kg',
     },
     {
       type: 'escalator',
       title: 'Escalators',
       text: 'Keep crowds moving between floors in malls, stations and airports.',
+      short: 'For malls, stations and airports.',
     },
     {
       type: 'walkway',
       title: 'Moving walkways',
       text: 'Flat or gently sloped, for long walks and trolleys in terminals and supermarkets.',
+      short: 'For long walks in terminals and supermarkets.',
     },
   ];
   const start = (service, label) =>
@@ -655,24 +673,28 @@ window.TechouseElevators = (() => {
     {
       title: 'New installation',
       text: 'We size the elevator, check the shaft, install, test and hand it over. Every car has layered safety: a speed governor, safety gear that grips the rails, and buffers in the pit.',
+      short: 'We size the elevator, check the shaft, install, test and hand it over.',
       ...slidePhoto('assets/elevator-photos/installation.webp'),
       action: start('install', 'Plan a new elevator'),
     },
     {
       title: 'Maintenance and repair',
       text: 'Visits every month or two replace worn parts before they fail. Already stopped? We repair any major brand. Elevators built from unbranded parts we inspect first.',
+      short: 'Visits every month or two replace worn parts before they fail. We repair any major brand. Elevators built from unbranded parts we inspect first.',
       ...slidePhoto('assets/elevator-photos/maintenance.webp'),
       action: start('maintenance', 'Book maintenance or a repair'),
     },
     {
       title: 'Modernisation and replacement',
       text: 'With care an elevator lasts about 25 years. Then a new motor, controls and car interior give it a second life, or we replace it in the same shaft.',
+      short: 'An elevator lasts about 25 years with care. A new motor, controls and car give it a second life, or we replace it in the same shaft.',
       ...slidePhoto('assets/elevator-photos/modernisation.webp'),
       action: start('modernisation', 'Plan a modernisation'),
     },
     {
       title: 'Parts and components',
       text: 'Control boards, door operators, buttons and small electrical parts that are hard to find in the Philippines, for any brand, even if we didn’t install it. Many arrive in as little as 7 days.',
+      short: 'Hard-to-find parts for any brand, even if we didn’t install it. Many arrive in as little as 7 days.',
       ...slidePhoto('assets/elevator-photos/parts.webp'),
       action: start('parts', 'Request a part'),
     },
@@ -724,6 +746,21 @@ window.TechouseElevators = (() => {
       ? `<img class="ev-brand-logo" src="${esc(window.TechouseContent.imageURL(src))}" alt="${esc(b.name)}" loading="lazy">`
       : `<strong class="ev-brand-name">${b.name}</strong>`;
   };
+  // Phones: the same types as cards to swipe through, and the same services as rows that open.
+  function phoneRange(types) {
+    const heading = (text) => `<div class="pd-heading"><h2>${text}</h2></div>`;
+    const cards = types
+      .map(
+        (item) =>
+          `<li>${item.visual}<div><h3>${item.title}</h3><p>${item.short}</p>${item.meta ? `<p class="ev-swipe-size">${item.meta.replace('Typical car ', '')}</p>` : ''}</div></li>`,
+      )
+      .join('');
+    const rows = SERVICES.map(
+      (item) =>
+        `<details name="ev-services"><summary>${item.title}${icon('add')}${icon('remove')}</summary><div><p>${item.short}</p>${item.action}</div></details>`,
+    ).join('');
+    return `<div class="ev-phone">${heading('Elevators we install')}<ul class="ev-swipe" role="list" tabindex="0" aria-label="Elevators we install, swipe sideways">${cards}</ul><p class="ev-swipe-note">Swipe to see all ${types.length}. Sizes are typical.</p>${heading('How we look after them')}<div class="pd-folds">${rows}</div></div>`;
+  }
   // Elevator types and services share one section: one slideshow frame, two tabs. Brands close it.
   const TABS = [
     ['types', 'Elevators we install'],
@@ -734,10 +771,11 @@ window.TechouseElevators = (() => {
       ([id, label], i) =>
         `<button type="button" role="tab" id="ev-tab-${id}" aria-controls="ev-panel-${id}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ''}>${label}</button>`,
     ).join('');
+    const photos = withPhotos(TYPES);
     const types = slideshow({
       id: 'types',
       label: `Elevator types, ${TYPES.length} slides`,
-      items: withPhotos(TYPES),
+      items: photos,
       visualClass: 'ev-visual-plan',
     });
     const services = slideshow({
@@ -750,7 +788,7 @@ window.TechouseElevators = (() => {
     const brands = BRANDS.map((b) => `<div class="ev-brand">${logo(b)}<p>${b.text}</p></div>`).join(
       '',
     );
-    return `<section id="elevator-range" class="division-section ev-section"><div class="section-heading"><h2>Every elevator, every service.</h2><p>The elevators we install, and how we look after them for their whole life, whoever installed them.</p></div><div class="ev-tabs" role="tablist" aria-label="Elevators and services">${tabs}</div><div class="ev-tabpanels"><div class="ev-tabpanel" role="tabpanel" id="ev-panel-types" aria-labelledby="ev-tab-types">${types}</div><div class="ev-tabpanel" role="tabpanel" id="ev-panel-services" aria-labelledby="ev-tab-services" hidden>${services}</div></div><p class="ev-note">We don’t supply external construction hoists. On a building site they collect debris and are easily overloaded, which puts riders at risk.</p><div id="elevator-brands" class="ev-brands"><div class="ev-brands-head"><h3>Three brands, sourced direct.</h3><p>Straight from the manufacturers, with no resellers in between. We also service any major brand.</p></div><div class="ev-brand-list">${brands}</div></div></section>`;
+    return `<section id="elevator-range" class="division-section ev-section"><div class="section-heading"><h2>Every elevator, every service.</h2><p>The elevators we install, and how we look after them for their whole life, whoever installed them.</p></div>${phoneRange(photos)}<div class="ev-tabs" role="tablist" aria-label="Elevators and services">${tabs}</div><div class="ev-tabpanels"><div class="ev-tabpanel" role="tabpanel" id="ev-panel-types" aria-labelledby="ev-tab-types">${types}</div><div class="ev-tabpanel" role="tabpanel" id="ev-panel-services" aria-labelledby="ev-tab-services" hidden>${services}</div></div><p class="ev-note">We don’t supply external construction hoists. On a building site they collect debris and are easily overloaded, which puts riders at risk.</p><div id="elevator-brands" class="ev-brands"><div class="ev-brands-head"><h3>Three brands, sourced direct.</h3><p>Straight from the manufacturers, with no resellers in between. We also service any major brand.</p></div><div class="ev-brand-list">${brands}</div></div></section>`;
   }
 
   // The page body below the cover. subnav and projectsSection come from divisions.js.
@@ -821,6 +859,8 @@ window.TechouseElevators = (() => {
       document.querySelector('.ev-tabs')?.select?.('types');
       const index = TYPES.findIndex((t) => 'elevator-' + t.type === key);
       document.querySelector('[data-ev-slides="types"]')?.show?.(index);
+      const card = document.querySelectorAll('.ev-swipe > li')[index];
+      if (card) card.parentElement.scrollLeft = card.offsetLeft - 12;
       window.scrollTo({
         top: range.getBoundingClientRect().top + scrollY - 70,
         behavior: 'instant',

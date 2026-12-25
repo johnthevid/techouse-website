@@ -24,6 +24,13 @@
   color: var(--ev-muted);
 }
 
+/* Pieces drawn only on phones (styled in phone-elevators.css). */
+@media not all and (max-width: 600px) {
+  #main .ev-phone {
+    display: none;
+  }
+}
+
 /* ---- Planner -------------------------------------------------------------------------------- */
 .ev-plan {
   border: 1px solid var(--ev-rule);

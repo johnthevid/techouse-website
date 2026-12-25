@@ -42,6 +42,10 @@ window.TechouseDivisions = (() => {
     elevators: {
       title: 'Going up?<br>Every floor, covered.',
       text: 'Hitachi, EPSS and Shanghai Mitsubishi elevators, sourced direct, installed with care and kept running for the long ride.',
+      short: {
+        title: 'Going up? Every floor, covered.',
+        text: 'Hitachi, EPSS and Shanghai Mitsubishi, sourced direct and kept running.',
+      },
       icon: 'elevator',
       action: 'Find your elevator',
       target: 'elevator-start',

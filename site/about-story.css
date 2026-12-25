@@ -2,6 +2,13 @@
  * the people and office, then the next step. Inherits the site world: cream paper, deep green,
  * gold accents, square corners, Manrope display / DM Sans body. Loaded after content-tools.css. */
 
+/* Pieces drawn only on phones (styled in phone-elevators.css). */
+@media not all and (max-width: 600px) {
+  #main .about-phone {
+    display: none;
+  }
+}
+
 /* Prologue: the heading leads on the left, the two paragraphs read on the right. */
 .content-columns.about-prologue {
   display: block;
