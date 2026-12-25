@@ -12,7 +12,6 @@ const esc = (v = '') =>
   );
 const arrow = window.TechouseIcons.icon('arrow_outward', 'arrow');
 const brand = `<span class="brand"><img class="brand-logo" src="assets/techouse-logo-horizontal.png" alt="Techouse" width="2172" height="724"></span>`;
-const officeIcon = window.TechouseIcons.icon('dashboard');
 const elevatorArt =
   '<div class="icon-scene"><svg viewBox="0 0 320 300" aria-hidden="true"><path d="M55 270V30h210v240M45 270h230M75 50h170v200H75Z"/><path d="M160 80v170M90 80h140v170H90ZM125 60l10-7 10 7M175 53l10 7 10-7M105 95h40v100h-40ZM175 95h40v100h-40Z"/><path d="M20 270h280M20 290h280M265 100h20v35h-20"/><circle cx="275" cy="110" r="2"/><circle cx="275" cy="125" r="2"/><path d="M75 270v15M245 270v15" stroke="#bc6e3a"/></svg></div>';
 
@@ -312,43 +311,7 @@ function renderHeader(path) {
       path === '/office/new' || path.startsWith('/office/edit/')
         ? 'posts'
         : path.split('/')[2] || 'dashboard';
-    const header = $('#header');
-    header.innerHTML =
-      `<div class="container office-header-bar"><a href="#/office" aria-label="Techouse back office">${brand}</a><span class="office-header-title">Back office</span><button class="office-menu-toggle" type="button" aria-controls="office-menu" aria-expanded="false">${window.TechouseIcons.icon('menu')} Menu</button><div class="office-header-controls" id="office-menu">${adminTabs(active, 'office-menu-nav')}<div class="office-menu-tools"><div class="office-theme-switch" role="group" aria-label="Back office theme"><button type="button" data-theme-choice="light" aria-pressed="true">Light</button><button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button><button type="button" data-theme-choice="grey" aria-pressed="false">Grey</button></div><a class="button outline small" href="${esc(window.TechouseAdmin?.publicOrigin || '/')}" target="_blank" rel="noopener">View website ↗</a></div></div></div>`;
-    const railToggle = header.querySelector('.office-rail-toggle');
-    const syncRail = () => {
-      const collapsed = document.body.hasAttribute('data-office-rail-collapsed');
-      const label = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
-      railToggle.setAttribute('aria-expanded', String(!collapsed));
-      railToggle.setAttribute('aria-label', label);
-      railToggle.title = label;
-      railToggle.querySelector('.office-rail-label').textContent = label;
-      railToggle.querySelector('svg').outerHTML = window.TechouseIcons.icon(
-        collapsed ? 'arrow_forward' : 'arrow_back',
-      );
-    };
-    railToggle.addEventListener('click', () => {
-      document.body.toggleAttribute('data-office-rail-collapsed');
-      syncRail();
-    });
-    syncRail();
-    const menu = header.querySelector('.office-menu-toggle');
-    const panel = header.querySelector('#office-menu');
-    const setMenu = (open) => {
-      menu.setAttribute('aria-expanded', String(open));
-      menu.querySelector('svg').outerHTML = window.TechouseIcons.icon(open ? 'close' : 'menu');
-    };
-    menu.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') === 'false'));
-    panel.querySelector('.office-menu-nav').addEventListener('click', (event) => {
-      if (!event.target.closest('a') || menu.getAttribute('aria-expanded') !== 'true') return;
-      setMenu(false);
-      menu.focus({ preventScroll: true });
-    });
-    header.querySelector('.office-header-bar').addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape' || menu.getAttribute('aria-expanded') !== 'true') return;
-      setMenu(false);
-      menu.focus({ preventScroll: true });
-    });
+    window.TechouseOfficeShell.mount(active);
     return;
   }
   if (path === '/') {
@@ -375,10 +338,9 @@ function renderHeader(path) {
 }
 function renderFooter(path) {
   const office = path === '/office' || path.startsWith('/office/');
-  $('#footer').classList.toggle('office-footer', office);
+  $('#footer').hidden = office;
   if (office) {
-    $('#footer').innerHTML =
-      `<div class="container office-footer-bar"><div><strong>Techouse · Back office</strong><p>Website content management</p></div><span>${window.TechouseAdmin ? 'Staff workspace · Sign out when you’re finished.' : 'Local workspace · Changes stay in this browser.'}</span></div>${buildStamp(true)}`;
+    $('#footer').innerHTML = '';
     return;
   }
   const contact = window.TechouseContent.contact();
@@ -918,35 +880,16 @@ function postPage(id) {
     )}</div><p class="visual-note">Reference imagery only; not a Techouse project.</p></article>${cta('Have a project in mind?')}`;
 }
 // DEMO BACK OFFICE: presentation UI only. There is no authentication or production authorization.
-function adminTop(title, description, action = '') {
-  if (window.TechouseAdmin)
-    return `<div class="admin-top"><div><h1>${title}</h1><p>${description}</p></div>${action}</div><div class="admin-disclosure">${officeIcon}<span>Secure workspace · Changes publish to the shared website.</span><a href="/admin#security">Account security</a></div>`;
-  return `<div class="admin-top"><div><h1>${title}</h1><p>${description}</p></div>${action}</div><div class="admin-disclosure">${officeIcon}<span>Local workspace · Changes save in this browser only.</span></div>${!storageAvailable ? '<div class="save-error" role="alert">Browser storage is unavailable or contains unreadable data. Saving may fail; existing saved records will not be overwritten unless you save changes.</div>' : ''}`;
-}
-function adminTabs(active, className = 'admin-tabs') {
-  const items = [
-    ['dashboard', 'Overview', '/office', 'dashboard'],
-    ['inquiries', 'Inquiries', '/office/inquiries', 'info'],
-    ['calendar', 'Visit calendar', '/office/calendar', 'event_repeat'],
-    ['traffic', 'Traffic & leads', '/office/traffic', 'polyline'],
-    ['projects', 'Projects', '/office/projects', 'construction'],
-    ['products', 'Solar products', '/office/products', 'solar_power'],
-    ['customizer', 'Website & company info', '/office/customizer', 'build'],
-    ['posts', 'Updates', '/office/posts', 'storefront'],
-    ...(window.TechouseAdmin ? [['contact', 'Contact details', '/office/contact', 'call']] : []),
-    ...(window.TechouseAdmin ? [['bug-report', 'Bug report', '/office/bug-report', 'info']] : []),
-  ];
-  const inMenu = className === 'office-menu-nav';
-  const account =
-    inMenu && window.TechouseAdmin
-      ? `<div class="office-menu-account"><a class="office-menu-security" href="/admin#security" title="Account security">${window.TechouseIcons.icon('build', 'office-rail-icon')}<span class="office-rail-label">Account security</span></a><button class="office-signout" type="button" data-secure-signout title="Sign out">${window.TechouseIcons.icon('arrow_forward', 'office-rail-icon')}<span class="office-rail-label">Sign out</span></button></div>`
+// Title and description are HTML; the shared frame (menu, view, steps) lives in office-shell.js.
+function adminTop(title, description, action = '', options = {}) {
+  const warning =
+    !window.TechouseAdmin && !storageAvailable
+      ? '<div class="save-error" role="alert">Browser storage is unavailable or contains unreadable data. Saving may fail; existing saved records will not be overwritten unless you save changes.</div>'
       : '';
-  const toggle = inMenu
-    ? `<button class="office-rail-toggle" type="button" aria-controls="office-section-nav">${window.TechouseIcons.icon('arrow_back')}<span class="office-rail-label">Collapse sidebar</span></button>`
-    : '';
-  return `<nav class="${className}"${inMenu ? ' id="office-section-nav"' : ''} aria-label="Back office sections">${toggle}${items
-    .map(([id, label, path, icon]) => `<a href="#${path}" data-tab="${id}"${inMenu ? ` title="${esc(label)}"` : ''} class="${active === id ? 'active' : ''}"${active === id ? ' aria-current="page"' : ''}>${inMenu ? window.TechouseIcons.icon(icon, 'office-rail-icon') : ''}<span class="office-rail-label">${esc(label)}</span></a>`)
-    .join('')}${account}</nav>`;
+  return window.TechouseOfficeShell.top(title, description, action, options) + warning;
+}
+function adminTabs(active) {
+  return window.TechouseOfficeShell.websiteTabs(active);
 }
 
 function postRow(p) {
@@ -1159,7 +1102,9 @@ function render() {
     location.replace('/admin');
     return;
   }
-  const path = publicOfficeRoute ? '/not-found' : route.path;
+  // Only office.html loads the back-office frame; elsewhere an office address is unavailable.
+  const officeMissing = /^\/office(?:\/|$)/.test(route.path) && !window.TechouseOfficeShell;
+  const path = publicOfficeRoute || officeMissing ? '/not-found' : route.path;
   if (path === '/inquiry' && params.get('topic') === 'partnership') {
     TechouseRouter.go('/partnership/apply', { replace: true });
     return;

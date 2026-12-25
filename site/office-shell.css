@@ -1,0 +1,937 @@
+/*
+ * Back-office frame and shared parts. Loaded after the older office styles.
+ * Frame: .office-side, .office-view, .office-bar. Parts for screens start with .of-.
+ * Colors come only from the tokens below, so morning, afternoon and night stay readable.
+ */
+html[data-office-look] body.office-shell {
+  --of-page: #faf9f4;
+  --of-card: #fff;
+  --of-ink: #182522;
+  --of-muted: #46524c;
+  --of-line: #e3e4da;
+  --of-line-strong: #b9c2b8;
+  --of-field-line: #87928a;
+  --of-accent: #173b30;
+  --of-on-accent: #fff;
+  --of-sage: #e6ede1;
+  --of-hover: #faf9f4;
+  --of-gold: #d9a94a;
+  --of-on-gold: #182522;
+  --of-red: #9b2c1f;
+  --of-focus: #a4562a;
+  --of-wash: linear-gradient(rgb(255 255 255 / 62%), rgb(255 255 255 / 40%) 45%, rgb(255 255 255 / 0%) 72%);
+  --of-lake: url('assets/office/lake-afternoon.61ffe7854d75.jpg');
+  --of-hills: url('assets/office/hills-afternoon.50f1db214ed7.jpg');
+  /* Older screens and dialogs read these names. */
+  --paper: var(--of-page);
+  --ink: var(--of-ink);
+  --muted: var(--of-muted);
+  --line: var(--of-line);
+  --white: var(--of-card);
+  --office-card: var(--of-card);
+  --office-focus-panel: var(--of-sage);
+  --office-rail-active: var(--of-sage);
+  --office-rail-hover: var(--of-hover);
+  --ix-surface: var(--of-card);
+  --ix-raised: var(--of-page);
+  --ix-line: var(--of-line);
+  --ix-ink: var(--of-ink);
+  --ix-muted: var(--of-muted);
+  --ix-select: var(--of-sage);
+  --ix-select-ink: var(--of-ink);
+  --ix-hover: var(--of-hover);
+  --ix-focus: var(--of-focus);
+  --side: 220px;
+  --view: 190px;
+  --view-stay: 142px;
+  --gutter: 40px;
+  --wide: 1120px;
+  min-height: 100vh;
+  padding-left: var(--side);
+  background: var(--of-page);
+  color: var(--of-ink);
+  font: 400 16px/1.55 var(--font);
+}
+html[data-office-look='morning'] body.office-shell {
+  --of-page: #fdf6ee;
+  --of-line: #eee0d2;
+  --of-sage: #faebdb;
+  --of-hover: #fdf6ee;
+  --of-lake: url('assets/office/lake-morning.c96bbb52c67c.jpg');
+  --of-hills: url('assets/office/hills-morning.1b415e7eac0a.jpg');
+}
+html[data-office-look='night'] body.office-shell {
+  color-scheme: dark;
+  --of-page: #142130;
+  --of-card: #1d2c3b;
+  --of-ink: #f1f5f7;
+  --of-muted: #bccad3;
+  --of-line: #33475a;
+  --of-line-strong: #40566a;
+  --of-field-line: #8296a6;
+  --of-accent: #a9d8bb;
+  --of-on-accent: #142130;
+  --of-sage: #2a4353;
+  --of-hover: #24374a;
+  --of-red: #ffb3a5;
+  --of-focus: #f0c98a;
+  --of-wash: linear-gradient(90deg, rgb(12 24 42 / 62%), rgb(12 24 42 / 0%) 70%);
+  --of-lake: url('assets/office/lake-night.7ce75bc0847d.jpg');
+  --of-hills: url('assets/office/hills-night.0988fb4ab759.jpg');
+}
+
+/* Left menu */
+body.office-shell > #header {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 40;
+  width: var(--side);
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.office-side {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100%;
+  overflow-y: auto;
+  border-right: 1px solid var(--of-line-strong);
+  background: var(--of-card);
+  color: var(--of-ink);
+}
+.office-side-logo {
+  flex: none;
+  width: 132px;
+  margin: 22px 18px 18px;
+}
+.office-logo {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+html[data-office-look='night'] .office-logo {
+  filter: brightness(0) invert(1);
+}
+.office-side hr {
+  height: 1px;
+  margin: 10px 0;
+  border: 0;
+  background: var(--of-line-strong);
+}
+body.office-shell .office-side :is(nav a, .office-side-foot > :is(a, button)) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 0;
+  background: transparent;
+  color: var(--of-ink);
+  font: 500 16px/1.2 var(--font);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+body.office-shell .office-side :is(nav a, .office-side-foot > :is(a, button)):hover {
+  background: var(--of-hover);
+}
+body.office-shell .office-side nav > a[aria-current='page'] {
+  background: var(--of-sage);
+  box-shadow: inset 4px 0 0 var(--of-accent);
+  font-weight: 700;
+}
+.office-side svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.office-side .tab-count {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--of-accent);
+  font-size: 16px;
+  font-weight: 700;
+}
+body.office-shell .office-side nav .office-nav-parts a {
+  min-height: 44px;
+  padding-left: 52px;
+  color: var(--of-muted);
+}
+body.office-shell .office-side nav .office-nav-parts a[aria-current='page'] {
+  color: var(--of-ink);
+  font-weight: 700;
+}
+.office-nav-parts[hidden],
+.office-nav-more {
+  display: none !important;
+}
+.office-side-foot {
+  margin-top: auto;
+  padding-bottom: 8px;
+}
+body.office-shell .office-side-foot > :is(a, button) {
+  min-height: 44px;
+  color: var(--of-muted);
+  font-size: 15px;
+}
+body.office-shell .office-side-foot > .office-nav-signout {
+  color: var(--of-ink);
+  font-weight: 600;
+}
+.office-side-foot svg {
+  width: 20px;
+  height: 20px;
+}
+body.office-shell :is(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--of-focus);
+  outline-offset: 2px;
+}
+body.office-shell .office-side :is(a, button):focus-visible {
+  outline-offset: -3px;
+}
+
+/* The view: the page title on a real landscape. Most of it stays while the page scrolls. */
+body.office-shell > #main {
+  min-height: 100vh;
+  padding: 0;
+  outline: 0;
+}
+body.office-shell #main > .admin-shell,
+.office-frame {
+  display: grid;
+  grid-template-columns: minmax(var(--gutter), 1fr) minmax(0, var(--wide)) minmax(var(--gutter), 1fr);
+  align-content: start;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 72px;
+}
+body.office-shell #main > .admin-shell > *,
+.office-frame > * {
+  grid-column: 2;
+  min-width: 0;
+}
+body.office-shell #main > .admin-shell > :is(.office-view, .office-bar),
+.office-frame > :is(.office-view, .office-bar) {
+  grid-column: 1 / -1;
+}
+.office-view {
+  position: sticky;
+  top: calc(var(--view-stay) - var(--view));
+  z-index: 20;
+  align-self: start;
+  height: var(--view);
+  margin-bottom: 28px;
+  overflow: hidden;
+  background: var(--of-sage);
+  color: var(--of-ink);
+}
+.office-view[data-home] {
+  --view: 240px;
+}
+.office-view-photo {
+  position: absolute;
+  bottom: 30px;
+  left: 0;
+  width: max(100%, 1150px);
+  aspect-ratio: 1280 / 408;
+  background: var(--of-hills) center / 100% 100% no-repeat;
+  transform: translateY(31%);
+}
+body[data-office-scene='lake'] .office-view-photo {
+  bottom: 38px;
+  aspect-ratio: 1200 / 369;
+  background-image: var(--of-lake);
+  transform: translateY(41.5%);
+}
+.office-view::before {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--of-wash);
+  content: '';
+}
+.office-view-inner {
+  position: absolute;
+  right: 0;
+  bottom: 32px;
+  left: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 24px;
+  align-items: end;
+  box-sizing: border-box;
+  width: min(100% - 2 * var(--gutter), var(--wide));
+  margin: 0 auto;
+}
+.office-view[data-home] .office-view-inner {
+  bottom: 48px;
+}
+.office-view-inner .office-back {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+body.office-shell .office-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--of-ink);
+  font-weight: 650;
+  text-decoration: none;
+}
+.office-back svg {
+  width: 20px;
+  height: 20px;
+}
+body.office-shell .office-view h1 {
+  margin: 0;
+  overflow: hidden;
+  color: var(--of-ink);
+  font: 680 34px/1.25 var(--display);
+  letter-spacing: -0.035em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.office-shell .office-view[data-home] h1 {
+  font-size: 36px;
+}
+body.office-shell .office-view-text p {
+  max-width: 62ch;
+  margin: 4px 0 0;
+  overflow: hidden;
+  color: var(--of-ink);
+  font-size: 16px;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.office-view-actions {
+  display: flex;
+  gap: 10px;
+}
+body.office-shell .office-view-actions .button {
+  min-height: 44px;
+}
+.office-bar,
+.office-parts {
+  display: none;
+}
+
+/* Buttons: gold for the one main action of a screen, outlined for the rest. */
+html[data-office-look] body.office-shell .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 50px;
+  padding: 0 22px;
+  border: 1px solid var(--of-gold);
+  border-radius: 0;
+  background: var(--of-gold);
+  box-shadow: none;
+  color: var(--of-on-gold);
+  font: 650 16px/1.25 var(--font);
+  letter-spacing: 0;
+  text-align: center;
+  text-decoration: none;
+  transform: none;
+  cursor: pointer;
+}
+html[data-office-look] body.office-shell .button:hover {
+  background: color-mix(in srgb, var(--of-gold) 88%, #000);
+}
+html[data-office-look] body.office-shell .button.outline {
+  border-color: var(--of-field-line);
+  background: var(--of-card);
+  color: var(--of-ink);
+}
+html[data-office-look] body.office-shell .button.outline:hover {
+  background: var(--of-sage);
+}
+html[data-office-look] body.office-shell .button.small {
+  min-height: 44px;
+  padding: 0 16px;
+}
+html[data-office-look] body.office-shell .button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+html[data-office-look] body.office-shell .button[hidden] {
+  display: none;
+}
+.office-shell .button svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+/* Shared parts */
+.of-stack {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+.of-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.of-card {
+  min-width: 0;
+  border: 1px solid var(--of-line);
+  background: var(--of-card);
+  color: var(--of-ink);
+}
+.of-pad {
+  padding: 30px 32px 32px;
+}
+.of-head {
+  padding: 20px 22px 8px;
+}
+body.office-shell #main :is(.of-title, .of-title-lg) {
+  margin: 0;
+  color: var(--of-ink);
+  font: 680 20px/1.25 var(--display);
+  letter-spacing: -0.035em;
+}
+body.office-shell #main .of-title-lg {
+  font-size: 28px;
+  line-height: 1.2;
+}
+body.office-shell #main .of-muted {
+  margin: 4px 0 0;
+  color: var(--of-muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+/* A row that opens something: title, small line, then a chevron or a state. */
+body.office-shell .of-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 74px;
+  padding: 12px 22px;
+  border: 0;
+  border-top: 1px solid var(--of-line);
+  background: transparent;
+  color: var(--of-ink);
+  font: 400 16px/1.4 var(--font);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+body.office-shell .of-head + .of-row {
+  border-top: 0;
+}
+body.office-shell :is(a, button).of-row:hover {
+  background: var(--of-hover);
+}
+body.office-shell .of-row[aria-pressed='true'],
+body.office-shell .of-row[aria-current='true'] {
+  background: var(--of-sage);
+  box-shadow: inset 4px 0 0 var(--of-accent);
+}
+.of-row-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.of-row-text > strong {
+  display: block;
+  font-weight: 650;
+}
+.of-row-text > span,
+.of-row-side {
+  display: block;
+  color: var(--of-muted);
+  font-size: 15px;
+}
+.of-row-side {
+  flex: none;
+  text-align: right;
+}
+.of-row > svg,
+.of-row-side svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--of-muted);
+}
+/* A quiet action: looks like words, still 44px tall. */
+body.office-shell .of-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--of-ink);
+  font: 600 16px/1.3 var(--font);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+body.office-shell .of-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+body.office-shell .of-link.of-danger {
+  color: var(--of-red);
+}
+.of-link svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.of-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+/* Choice chips: buttons with aria-pressed, or labels around a radio or checkbox. */
+.of-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+body.office-shell .of-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 2px solid var(--of-field-line);
+  background: var(--of-card);
+  color: var(--of-ink);
+  font: 500 16px/1.2 var(--font);
+  text-decoration: none;
+  cursor: pointer;
+}
+body.office-shell .of-chip:is([aria-pressed='true'], [aria-current='true']),
+body.office-shell .of-chip:has(input:checked) {
+  border-color: var(--of-accent);
+  background: var(--of-sage);
+  font-weight: 700;
+}
+.of-chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.of-chip:has(input:focus-visible) {
+  outline: 3px solid var(--of-focus);
+  outline-offset: 2px;
+}
+/* Fields: a <label class="of-field"> or a div holding a label. */
+.of-fields {
+  display: grid;
+  gap: 24px;
+}
+.of-fields-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 16px;
+}
+.of-field {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+body.office-shell .of-field :is(label, legend),
+body.office-shell label.of-field {
+  margin: 0;
+  color: var(--of-ink);
+  font: 650 16px/1.35 var(--font);
+}
+body.office-shell .of-field small {
+  color: var(--of-muted);
+  font: 400 15px/1.45 var(--font);
+}
+html[data-office-look] body.office-shell :is(#main, dialog)
+  :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='hidden']), select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--of-field-line);
+  border-radius: 0;
+  background-color: var(--of-card);
+  color: var(--of-ink);
+  font: 400 16px/1.5 var(--font);
+}
+html[data-office-look] body.office-shell :is(#main, dialog) ::placeholder {
+  color: var(--of-muted);
+  opacity: 1;
+}
+html[data-office-look] body.office-shell :is(#main, dialog) :is(input, select, textarea):focus {
+  border-color: var(--of-accent);
+}
+/* Step tabs */
+.of-steps {
+  display: flex;
+  gap: 32px;
+  padding: 0 30px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--of-line);
+  scrollbar-width: none;
+}
+body.office-shell .of-steps [role='tab'] {
+  flex: none;
+  min-height: 56px;
+  margin-bottom: -1px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--of-ink);
+  font: 500 16px/1.2 var(--font);
+  cursor: pointer;
+}
+body.office-shell .of-steps [role='tab'][aria-selected='true'] {
+  border-bottom-color: var(--of-accent);
+  font-weight: 700;
+}
+body.office-shell .of-steps [role='tab']:focus-visible {
+  outline-offset: -3px;
+}
+.of-step {
+  display: grid;
+  gap: 26px;
+  padding: 28px 30px 32px;
+}
+.of-step[hidden] {
+  display: none;
+}
+/* Beside a form: what visitors get. */
+.of-preview {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+}
+.of-preview > p:first-child {
+  margin: 0;
+  color: var(--of-muted);
+}
+/* Nothing here yet: say what to do next. */
+.of-empty {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 30px 32px;
+}
+body.office-shell .of-empty :is(h2, h3, p) {
+  margin: 0;
+}
+.of-error {
+  color: var(--of-red);
+}
+body.office-shell .save-error {
+  margin: 0 0 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--of-red);
+  background: var(--of-card);
+  color: var(--of-red);
+  font-size: 15px;
+}
+/* Dialogs */
+html[data-office-look] body.office-shell dialog {
+  border: 1px solid var(--of-line-strong);
+  border-radius: 0;
+  background: var(--of-card);
+  color: var(--of-ink);
+}
+html[data-office-look] body.office-shell dialog :is(h2, h3) {
+  color: var(--of-ink);
+}
+/* The view keeps the title in reach, so no Back to top button here. */
+body.office-shell .back-to-top {
+  display: none !important;
+}
+/* TIP opens from the menu, so its floating button never covers a page. */
+body.office-shell .staff-helper-launcher {
+  display: none;
+}
+
+@media (min-width: 1820px) {
+  html[data-office-look] body.office-shell {
+    --wide: 1480px;
+  }
+}
+/* Laptops and tablets on their side: the menu becomes a strip of icons with words. */
+@media (max-width: 1160px) {
+  html[data-office-look] body.office-shell {
+    --side: 92px;
+    --gutter: 24px;
+  }
+  .office-side-logo {
+    width: 72px;
+    margin: 18px auto 14px;
+  }
+  body.office-shell .office-side :is(nav > a, .office-side-foot > :is(a, button)) {
+    position: relative;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-height: 58px;
+    padding: 0 4px;
+    font-size: 14px;
+    text-align: center;
+  }
+  .office-side .tab-count {
+    position: absolute;
+    top: 4px;
+    right: 18px;
+    font-size: 14px;
+  }
+  .office-nav-parts {
+    display: none;
+  }
+  .office-parts {
+    display: flex;
+    gap: 28px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--of-line-strong);
+  }
+  body.office-shell .office-parts a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    margin-bottom: -1px;
+    border-bottom: 3px solid transparent;
+    color: var(--of-ink);
+    text-decoration: none;
+  }
+  body.office-shell .office-parts a[aria-current='page'] {
+    border-bottom-color: var(--of-accent);
+    font-weight: 700;
+  }
+}
+/* Phones and upright tablets: menu at the bottom, a small bar under the view. */
+@media (max-width: 900px) {
+  html[data-office-look] body.office-shell {
+    --side: 0px;
+    --gutter: 14px;
+    --view: 130px;
+    --view-stay: 98px;
+    --nav: calc(69px + env(safe-area-inset-bottom));
+    padding-bottom: var(--nav);
+  }
+  body.office-shell > #header {
+    inset: auto 0 0;
+    width: auto;
+  }
+  .office-side {
+    display: block;
+    height: auto;
+    border-top: 1px solid var(--of-line);
+    border-right: 0;
+  }
+  .office-side :is(.office-side-logo, hr),
+  .office-side .office-side-foot,
+  body.office-shell .office-side nav > a[data-wide] {
+    display: none;
+  }
+  .office-menu-nav {
+    display: flex;
+    gap: 2px;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  }
+  body.office-shell .office-side nav > a {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 56px;
+    gap: 1px;
+    padding: 0;
+    font-size: 13px;
+  }
+  body.office-shell .office-side nav > a[aria-current='page'] {
+    box-shadow: none;
+    color: var(--of-accent);
+  }
+  .office-nav-more {
+    display: flex !important;
+  }
+  .office-side .tab-count {
+    right: 12%;
+    font-size: 13px;
+  }
+  /* Editors: Save and Publish take the menu's place. */
+  body.office-shell:has(.office-view[data-form]) > #header {
+    display: none;
+  }
+  .office-view {
+    margin-bottom: 0;
+  }
+  .office-view[data-home] {
+    --view: 200px;
+  }
+  .office-view-photo,
+  body[data-office-scene='lake'] .office-view-photo {
+    bottom: 14px;
+    left: -330px;
+  }
+  body[data-office-scene='lake'] .office-view-photo {
+    left: -60px;
+  }
+  .office-view-inner,
+  .office-view[data-home] .office-view-inner {
+    bottom: 14px;
+    display: block;
+  }
+  .office-view-inner .office-back {
+    display: none !important;
+  }
+  body.office-shell .office-view h1,
+  body.office-shell .office-view[data-home] h1 {
+    font-size: min(28px, 7.1vw);
+    line-height: 1.35;
+  }
+  .office-view-actions {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 45;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--of-line);
+    background: var(--of-card);
+  }
+  .office-view:not([data-form]) .office-view-actions {
+    bottom: var(--nav);
+  }
+  body.office-shell:has(.office-view:not([data-form]) .office-view-actions) > #main {
+    padding-bottom: 70px;
+  }
+  .office-view-actions > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  body.office-shell .office-view-actions .button {
+    min-height: 50px;
+    padding: 0 10px;
+  }
+  .office-bar {
+    position: sticky;
+    top: var(--view-stay);
+    z-index: 21;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    height: 52px;
+    margin-bottom: 18px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--of-line);
+    background: var(--of-card);
+  }
+  .office-bar-logo {
+    padding: 4px 0;
+    width: 128px;
+  }
+  .office-account {
+    position: relative;
+  }
+  .office-account summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 52px;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+  }
+  .office-account summary::-webkit-details-marker {
+    display: none;
+  }
+  .office-account svg {
+    width: 20px;
+    height: 20px;
+  }
+  .office-account > div {
+    position: absolute;
+    top: 52px;
+    right: 0;
+    width: 210px;
+    border: 1px solid var(--of-line-strong);
+    background: var(--of-card);
+    box-shadow: 0 10px 26px rgb(18 33 29 / 18%);
+  }
+  body.office-shell .office-account > div > :is(a, button) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 16px;
+    border: 0;
+    background: transparent;
+    color: var(--of-ink);
+    font: 500 16px/1.2 var(--font);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .office-parts {
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .of-split,
+  .of-fields-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .of-pad {
+    padding: 22px 18px 24px;
+  }
+  .of-steps {
+    gap: 0;
+    padding: 0 8px;
+  }
+  body.office-shell .of-steps [role='tab'] {
+    flex: 1 0 auto;
+    padding: 0 8px;
+  }
+  .of-step {
+    padding: 22px 18px 24px;
+  }
+  body.office-shell .of-chips > .of-chip {
+    flex: 1 1 auto;
+    padding: 0 12px;
+  }
+  body.office-shell #toast {
+    bottom: calc(var(--nav) + 12px);
+  }
+  body.office-shell .page-scroll-thumb {
+    display: none;
+  }
+}
