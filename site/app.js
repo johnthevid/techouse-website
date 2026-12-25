@@ -836,9 +836,15 @@ function verifyInquiryEmail(form, initialEmail) {
   async function send(address) {
     if (controller) return;
     const result = await request('send', { email: address }, 'Sending your verification code…');
-    if (!result?.challenge || !dialog.open || !form.isConnected) return;
+    if (!(result?.challenge || result?.unverified) || !dialog.open || !form.isConnected) return;
     email = address;
     form.elements.email.value = email;
+    if (result.unverified) {
+      // No codes left today: the server takes the inquiry without one and tells the team.
+      verified = 'unverified';
+      dialog.close();
+      return;
+    }
     recipient.textContent = email;
     challenge = result.challenge;
     code.value = '';

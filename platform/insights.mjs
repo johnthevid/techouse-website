@@ -1,6 +1,8 @@
 import { calendarRange } from './calendar-view.mjs';
-import { consumeInquiryProof, divisionNames, emailInquiryTicket, inquiryEmailRequired } from './inquiry-email.mjs';
+import { consumeInquiryProof, divisionNames, emailInquiryTicket, inquiryCodesUsedUp, inquiryEmailRequired } from './inquiry-email.mjs';
 import { alertTeam } from './mail.mjs';
+import { network } from './auth.mjs';
+import { ADMIN_ONLY, requireSystemAdmin } from './accounts.mjs';
 /** Visitor analytics and stored inquiries.
  * Privacy: no cookies, no IP addresses. A visitor is a salted hash of the day, network address
  * and browser, so the same person counts once a day and cannot be followed across days.
@@ -309,7 +311,7 @@ export async function insightsRoute(request, env, path, tools) {
   const { query, rate, body, fail, json, hash, session, csrf, audit, later } = tools;
   const method = request.method;
   const ownHost = new URL(env.APP_ORIGIN).hostname.replace(/^www\./, '');
-  const address = request.headers.get('cf-connecting-ip') || 'local';
+  const address = network(request);
 
   if (path === '/api/collect' && method === 'POST') {
     const agent = request.headers.get('user-agent') || '';
@@ -415,13 +417,25 @@ export async function insightsRoute(request, env, path, tools) {
         201,
       );
     const verifyEmail = topic === 'project' && (await inquiryEmailRequired(env, query));
-    if (verifyEmail && !(await consumeInquiryProof(env, query, record.email, input.emailProof)))
+    const verified = verifyEmail && (await consumeInquiryProof(env, query, record.email, input.emailProof));
+    if (verifyEmail && !verified && !(await inquiryCodesUsedUp(request, env)))
       fail(403, 'Verify your email before sending this inquiry.');
     await limited(rate(env, 'inquiry-ip:' + address, 6, 3600), fail);
     await limited(rate(env, 'inquiry-contact:' + (record.email || record.phone).toLowerCase(), 4, 3600), fail);
-    const spamReason = inquirySpamReason(record);
+    let spamReason = inquirySpamReason(record);
+    // Far more unverified requests than usual: keep them all, but out of the main list.
+    if (!spamReason && !verified)
+      await rate(env, 'inquiry-unverified-all', 30, 3600).catch((error) => {
+        if (error.status !== 429) throw error;
+        spamReason = 'Received during an unusual rush of unverified requests, so it may be genuine.';
+      });
     const status = spamReason ? 'spam' : 'new';
-    const note = spamReason ? 'Automatically flagged for review. ' + spamReason : '';
+    const note = [
+      spamReason && 'Automatically flagged for review. ' + spamReason,
+      verifyEmail && !verified && 'Email address not verified: no more codes could be sent that day.',
+    ]
+      .filter(Boolean)
+      .join(' ');
     const source = attribution(input.attribution, ownHost);
     // The visitor's browser keeps this token so it alone can add a site-visit preference later.
     const token = crypto.randomUUID().replaceAll('-', '');
@@ -490,7 +504,7 @@ export async function insightsRoute(request, env, path, tools) {
           ],
         }),
       );
-    const ticketEmailed = verifyEmail && !spamReason
+    const ticketEmailed = verified && !spamReason
       ? await emailInquiryTicket(env, query, id, record, {
           details, site, sector: record.division === 'solar' ? sector : '',
           savings: record.division === 'solar' ? savings : null,
@@ -620,9 +634,12 @@ export async function insightsRoute(request, env, path, tools) {
 
   if (path === '/api/admin/inquiries' && method === 'GET') {
     await session(request, env, 'admin');
+    // Spam has its own share of the list, so a flood of it cannot push real inquiries out.
     const { results } = await query(
       env,
-      'SELECT * FROM inquiries ORDER BY created DESC LIMIT 1000',
+      `SELECT * FROM (SELECT * FROM inquiries WHERE status<>'spam' ORDER BY created DESC LIMIT 1000)
+       UNION ALL SELECT * FROM (SELECT * FROM inquiries WHERE status='spam' ORDER BY created DESC LIMIT 300)
+       ORDER BY created DESC`,
     ).all();
     // Property pins join by inquiry; an older database without the table simply has none.
     const sites = new Map();
@@ -687,6 +704,12 @@ export async function insightsRoute(request, env, path, tools) {
   if (path === '/api/admin/inquiries/delete' && method === 'POST') {
     const s = await session(request, env, 'admin');
     csrf(request, s);
+    if (ADMIN_ONLY.deleteInquiries)
+      await requireSystemAdmin(
+        request,
+        env,
+        'Only a system administrator can delete inquiries. Set the status to Closed or Spam instead.',
+      );
     const input = await body(request);
     const id = clean(input.id, 40);
     const result = await query(env, 'DELETE FROM inquiries WHERE id=?', id).run();
@@ -698,7 +721,7 @@ export async function insightsRoute(request, env, path, tools) {
         .catch((error) => {
           if (!/no such table/i.test(String(error?.message))) throw error;
         });
-    await audit(env, s.email, 'inquiry_deleted');
+    await audit(env, s.email, 'inquiry_deleted:' + id);
     return json({ ok: true });
   }
 
