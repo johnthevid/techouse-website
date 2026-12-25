@@ -611,18 +611,29 @@ export async function insightsRoute(request, env, path, tools) {
     if (input.note !== undefined && (typeof input.note !== 'string' || input.note.length > 2000))
       fail(400, 'Keep notes under 2,000 characters.');
     const note = input.note === undefined ? row.note : input.note.trim();
+    // The page says which note it started from, so a colleague's newer one is never overwritten.
+    const noteMoved = 'Someone else changed this note first. Reload the inquiry and try again.';
+    if (
+      input.note !== undefined &&
+      typeof input.noteBefore === 'string' &&
+      input.noteBefore.trim() !== row.note &&
+      note !== row.note
+    )
+      fail(409, noteMoved);
     const now = Date.now();
     const seen = input.seen === true ? row.seen || now : row.seen;
     const changed = status !== row.status || note !== row.note;
-    await query(
+    const written = await query(
       env,
-      'UPDATE inquiries SET status=?,note=?,seen=?,updated=? WHERE id=?',
+      'UPDATE inquiries SET status=?,note=?,seen=?,updated=? WHERE id=? AND note=?',
       status,
       note,
       seen,
       changed ? now : row.updated,
       row.id,
+      row.note,
     ).run();
+    if (!written.meta.changes) fail(409, noteMoved);
     if (status !== row.status) await audit(env, s.email, `inquiry_${status}`);
     // Keep the property pin on the returned record; the back office replaces its copy with this one.
     const siteRow = await query(env, 'SELECT * FROM inquiry_sites WHERE inquiry_id=?', row.id)

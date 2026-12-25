@@ -508,7 +508,7 @@ window.TechouseContent = (() => {
           `<textarea name="${name}" maxlength="2500" rows="4" placeholder="${escape(hint)}"></textarea>`,
         ),
       )
-      .join('')}<label class="oc-check"><input type="checkbox" name="sample" checked><span>This is a sample, not completed company work</span></label>`;
+      .join('')}<label class="oc-check"><input type="checkbox" name="sample"><span>This is a sample, not completed company work</span></label>`;
     const editor = `<div class="of-split" data-project-view${open ? '' : ' hidden'}><form class="of-card oc-form" id="project-editor" data-step-holder><input type="hidden" name="projectId"><input type="hidden" name="status" value="draft">${shell.stepTabs(
       [
         ['photos', 'Photos'],
@@ -516,7 +516,7 @@ window.TechouseContent = (() => {
         ['extras', 'Extras'],
       ],
       'project-step',
-    )}<p class="oc-status" id="project-status" role="status"></p>${shell.stepPanel('project-step', 'photos', photos, { first: true, next: ['basics', 'basics'] })}${shell.stepPanel('project-step', 'basics', basics, { next: ['extras', 'extras'] })}${shell.stepPanel('project-step', 'extras', extras)}</form><aside class="of-stack"><div class="of-preview"><p>As visitors see it</p><div class="of-card oc-visitor"><div class="oc-visitor-photo"><img id="project-image-preview" alt="" hidden><span data-no-photo>No photo yet</span></div><div><strong data-preview-title></strong><span data-preview-line></span></div></div></div>${
+    )}<p class="oc-status" id="project-status" role="status"></p>${shell.stepPanel('project-step', 'photos', photos, { first: true, next: ['basics', 'basics'] })}${shell.stepPanel('project-step', 'basics', basics, { next: ['extras', 'extras'] })}${shell.stepPanel('project-step', 'extras', extras)}</form><aside class="of-stack"><div class="of-preview"><p>As visitors see it</p><div class="of-card oc-visitor"><div class="oc-visitor-photo"><img id="project-image-preview" alt="" hidden><span data-no-photo>No photo yet</span></div><div><strong data-preview-title></strong><span data-preview-line></span><span data-preview-sample hidden>Visitors see this marked “Illustrative sample”.</span></div></div></div>${
       project
         ? `<div class="oc-quiet">${project.status === 'draft' ? '' : `<button type="button" class="of-link" data-unpublish-project>${icon('visibility_off')}Take off the website</button>`}<div data-remove-zone><button type="button" class="of-link of-danger" data-delete-project="${escape(project.id)}">${icon('delete')}Remove project</button></div></div>`
         : ''

@@ -62,19 +62,19 @@ window.TechouseInsights = (() => {
 
   // ---------- Data ----------
   async function api(path, options = {}) {
-    const response = await fetch('/api/' + path, {
-      ...options,
-      headers: {
-        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-        'X-CSRF-Token': window.TechouseAdmin?.csrf || '',
-      },
-    });
+    const headers = options.body ? { 'Content-Type': 'application/json' } : {};
+    const send = window.TechousePlatform?.request || fetch;
+    const response = await send('/api/' + path, { ...options, headers });
     const value = await response.json().catch(() => ({}));
     if (response.status === 401) {
-      location.href = '/admin';
-      throw Error('Your session has ended. Please sign in again.');
+      // Reading a list can go straight to sign-in; words still being typed must stay on the page.
+      if (!options.body && !window.TechouseLeaveGuard?.isDirty()) location.href = '/admin';
+      throw Error('You were signed out. Sign in again to continue.');
     }
-    if (!response.ok) throw Error(value.error || 'The server could not complete this request.');
+    if (!response.ok)
+      throw Object.assign(Error(value.error || 'The server could not complete this request.'), {
+        status: response.status,
+      });
     return value;
   }
   let records = null,
@@ -250,8 +250,9 @@ window.TechouseInsights = (() => {
     // Everything that waits for the team, most urgent first.
     function waiting() {
       const list = records || [];
-      const fresh = list.filter((q) => !q.seenAt && q.status !== 'spam');
-      const visits = list.filter((q) => q.seenAt && needsAnswer(q)).sort(byVisit);
+      const visits = list.filter((q) => q.status !== 'spam' && needsAnswer(q)).sort(byVisit);
+      // Opening an inquiry is not answering it: it waits here until its status moves on from New.
+      const fresh = list.filter((q) => q.status === 'new' && !visits.includes(q));
       const drafts = ctx.posts.filter((p) => p.status === 'draft');
       return [
         ...fresh.map((q) => ({ type: 'inquiry', id: q.id, q })),
@@ -269,10 +270,9 @@ window.TechouseInsights = (() => {
           'Open visit',
           '#/office/calendar',
         ];
-      const asked = q.visit?.status === 'reserved' ? ` and asked for a visit on ${longDay.format(visitTime(q.visit))}` : '';
       return [
         `${q.phone ? 'Call' : 'Write to'} ${q.name}`,
-        `${shortKind(q)}${q.location ? ' in ' + q.location : ''}. They wrote ${agoWords(q.createdAt)}${asked}.`,
+        `${shortKind(q)}${q.location ? ' in ' + q.location : ''}. They wrote ${agoWords(q.createdAt)}.`,
         'Open inquiry',
         '#/office/inquiries?id=' + encodeURIComponent(q.id),
       ];
@@ -289,7 +289,7 @@ window.TechouseInsights = (() => {
         drafts = of('draft');
       if (fresh.length)
         result.push([
-          `${count(fresh.length)} more new ${fresh.length === 1 ? 'inquiry' : 'inquiries'}`,
+          `${count(fresh.length)} more ${fresh.length === 1 ? 'inquiry' : 'inquiries'} to answer`,
           listed([...new Set(fresh.map(({ q }) => q.location || q.name))]),
           fresh.length === 1 ? words(fresh[0])[3] : '#/office/inquiries',
         ]);
@@ -322,7 +322,7 @@ window.TechouseInsights = (() => {
         first.innerHTML = `<p class="oh-over">Do this first</p><h2 class="of-title-lg" tabindex="-1">${esc(title)}</h2><p class="oh-lead">${esc(text)}</p><div class="of-actions"><a class="button" href="${esc(href)}">${action}</a>${items.length > 1 ? '<button type="button" class="of-link" data-home-later>Do this later</button>' : ''}</div>`;
       } else {
         shell().note(root.dataset.greeting);
-        first.innerHTML = `<h2 class="of-title-lg">You are all caught up</h2><p class="oh-lead">New inquiries and visit requests show up here. You can read past ones any time.</p><div class="of-actions"><a class="button outline" href="#/office/inquiries">See all inquiries</a></div>`;
+        first.innerHTML = `<h2 class="of-title-lg">You are all caught up</h2><p class="oh-lead">Inquiries marked New and visit requests show up here. You can read past ones any time.</p><div class="of-actions"><a class="button outline" href="#/office/inquiries">See all inquiries</a></div>`;
       }
       const rest = rows(items.filter((item) => item !== now || recordsError));
       after.hidden = !rest.length;
@@ -532,7 +532,7 @@ window.TechouseInsights = (() => {
         const { value } = form.elements.note;
         say('Saving note…');
         try {
-          await update(id, { note: value });
+          await update(id, { note: value, noteBefore: savedNote });
           const open = noteForm();
           if (open?.dataset.id !== id) return true;
           savedNote = value;
@@ -542,11 +542,26 @@ window.TechouseInsights = (() => {
           } else noteSoon();
           return true;
         } catch (error) {
+          if (error.status === 409 && (await keepBothNotes(id))) return false;
           say(`Note not saved. ${error.message}`);
           return false;
         }
       });
       return noteQueue;
+    }
+    // A colleague saved a note meanwhile: show theirs above these words and let the person decide.
+    async function keepBothNotes(id) {
+      await load(true);
+      const theirs = records?.find((q) => q.id === id)?.note;
+      const form = noteForm();
+      if (recordsError || theirs === undefined || form?.dataset.id !== id) return false;
+      const box = form.elements.note;
+      const mine = box.value;
+      savedNote = theirs;
+      if (theirs && !mine.includes(theirs)) box.value = `${theirs}\n\n${mine}`;
+      say('A colleague changed this note too. Both are in the box. Edit it, and it saves again.');
+      box.focus();
+      return true;
     }
     function noteSoon() {
       clearTimeout(noteTimer);

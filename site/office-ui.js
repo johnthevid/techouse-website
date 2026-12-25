@@ -604,6 +604,7 @@ window.TechouseOfficeUI = (() => {
         .map((text) => text.trim())
         .filter(Boolean)
         .join(' · ') || 'Location';
+    view.querySelector('[data-preview-sample]').hidden = !editor.elements.sample.checked;
   }
   function photosChanged(editor, photos, message) {
     editor.dataset.unsaved = 'true';
@@ -724,12 +725,12 @@ window.TechouseOfficeUI = (() => {
       (event) => {
         const hide = event.target.closest('[data-unpublish-project]');
         if (!hide && !event.target.closest('[data-save-project-draft]')) return;
-        if (
-          !hide &&
-          editor.elements.status.value === 'published' &&
-          !confirm('Saving as a draft takes this project off the website. Continue?')
-        )
-          return;
+        const question = !hide
+          ? 'Saving as a draft takes this project off the website. Continue?'
+          : editor.dataset.unsaved === 'true'
+            ? 'Take this project off the website? The changes you typed are saved with it as a draft.'
+            : 'Take this project off the website? It stays here as a draft.';
+        if (editor.elements.status.value === 'published' && !confirm(question)) return;
         editor.requestSubmit();
       },
       { signal },

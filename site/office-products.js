@@ -404,9 +404,15 @@ window.TechouseProducts = (() => {
         saving = false;
       }
     }
+    let photoReady = null;
     // Save draft, Publish and Take off the website all save every step of the form.
     async function saveProduct(status) {
-      if (saving) return;
+      // A photo still being prepared belongs to this save.
+      if (photoReady) {
+        shell.note('Preparing photo…');
+        if (!(await photoReady)) return;
+      }
+      if (saving || !root.isConnected) return;
       const form = main.querySelector('[data-product-form]');
       readForm(form);
       const stop = (text, at, focus) => {
@@ -536,7 +542,12 @@ window.TechouseProducts = (() => {
         select(stored() || blank(draft.category));
         return draw('.ix-save-state');
       }
-      if (at('[data-unpublish-product]')) return saveProduct('draft');
+      if (at('[data-unpublish-product]')) {
+        const question = dirty
+          ? 'Take this product off the website? The changes you typed are saved with it as a draft.'
+          : 'Take this product off the website? It stays here as a draft.';
+        return confirm(question) && saveProduct('draft');
+      }
       if (at('[data-delete-product]') || at('[data-keep-product]')) {
         readForm(form);
         confirming = !confirming;
@@ -623,18 +634,31 @@ window.TechouseProducts = (() => {
       if (event.target.matches('[data-product-image]')) {
         const state = form.querySelector('.ix-save-state');
         const id = draft.id;
+        const file = event.target.files[0];
+        if (!file) return;
         state.textContent = 'Preparing photo…';
-        try {
-          const image = await resize(event.target.files[0]);
-          if (!form.isConnected || draft?.id !== id) return;
-          readForm(form);
-          draft.image = image;
-          dirty = true;
-          message = 'Photo added. Save to keep it.';
-          draw('[data-product-image]');
-        } catch (error) {
-          state.textContent = error.message;
-        }
+        const task = (async () => {
+          try {
+            const image = await resize(file);
+            // Another step may have been redrawn meanwhile; only another product cancels the photo.
+            const open = root.querySelector('[data-product-form]');
+            if (!open || draft?.id !== id) return false;
+            readForm(open);
+            draft.image = image;
+            dirty = true;
+            message = 'Photo added. Save to keep it.';
+            draw('[data-product-image]');
+            return true;
+          } catch (error) {
+            const line = root.querySelector('.ix-save-state');
+            if (line) line.textContent = error.message;
+            shell.note('The photo was not added. Choose it again, or save without it.');
+            return false;
+          }
+        })();
+        photoReady = task;
+        await task;
+        if (photoReady === task) photoReady = null;
       }
     };
     draw();

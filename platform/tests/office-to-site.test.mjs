@@ -286,3 +286,98 @@ test('contact details and panel photos reach visitors, and time running out keep
   assert.ok((await shown.getAttribute('src')).endsWith(image));
   assert.deepEqual(errors, []);
 });
+
+test('words typed by staff survive a colleague, a slow photo and an ended sign-in', async (t) => {
+  const f = await fixture(t);
+  const { staff, errors, office, sent } = await twoBrowsers(t, f);
+  f.db
+    .prepare(
+      'INSERT INTO inquiries(id,created,updated,seen,status,division,name,email,location,requirements) VALUES(?,?,?,?,?,?,?,?,?,?)',
+    )
+    .run('TH-NOTE', Date.now(), Date.now(), Date.now(), 'new', 'solar', 'Note test', 'note@example.test', 'Pasig', 'Roof.');
+  const note = () => f.db.prepare("SELECT note FROM inquiries WHERE id='TH-NOTE'").get().note;
+
+  // Opened but still New: Home keeps it in view.
+  await office('/office');
+  await staff.locator('[data-home-first]').getByText('Note test').waitFor();
+
+  // A colleague's note is never overwritten by the one that saves itself.
+  await office('/office/inquiries?id=TH-NOTE');
+  const box = staff.locator('#ix-note-text');
+  await box.waitFor();
+  f.db.prepare("UPDATE inquiries SET note='Colleague: called at 9.' WHERE id='TH-NOTE'").run();
+  await box.fill('Mine: quote sent.');
+  await staff.getByText('A colleague changed this note too.').waitFor();
+  assert.equal(note(), 'Colleague: called at 9.');
+  assert.equal(await box.inputValue(), 'Colleague: called at 9.\n\nMine: quote sent.');
+  await box.press('End');
+  await box.pressSequentially(' Done.');
+  await staff.getByText('Note saved.').waitFor();
+  assert.equal(note(), 'Colleague: called at 9.\n\nMine: quote sent. Done.');
+
+  // New projects are real work unless staff say otherwise.
+  await office('/office/projects');
+  await staff.locator('[data-new-project]').click();
+  assert.equal(await staff.locator('#project-editor [name="sample"]').isChecked(), false);
+
+  // Publish waits for a photo that is still being prepared.
+  await office('/office/products');
+  await staff.locator('[data-pick-product="builtin-1"]').click();
+  await staff.locator('[data-product-form] [data-step="photo"]').click();
+  await staff.evaluate(() => {
+    const real = HTMLCanvasElement.prototype.toDataURL;
+    const bitmap = window.createImageBitmap;
+    window.createImageBitmap = async (...args) => {
+      await new Promise((done) => setTimeout(done, 1500));
+      return bitmap(...args);
+    };
+    const decode = HTMLImageElement.prototype.decode;
+    HTMLImageElement.prototype.decode = async function () {
+      await new Promise((done) => setTimeout(done, 1500));
+      return decode.call(this);
+    };
+    window.testPhoto = () => {
+      const canvas = Object.assign(document.createElement('canvas'), { width: 700, height: 500 });
+      canvas.getContext('2d').fillRect(0, 0, 700, 500);
+      return real.call(canvas, 'image/jpeg').split(',')[1];
+    };
+  });
+  const photo = Buffer.from(await staff.evaluate(() => window.testPhoto()), 'base64');
+  await staff
+    .locator('[data-product-image]')
+    .setInputFiles({ name: 'panel.jpg', mimeType: 'image/jpeg', buffer: photo });
+  await Promise.all([
+    staff.waitForResponse((r) => r.request().method() === 'PUT' && r.ok()),
+    staff.locator('[data-publish-product]').click(),
+  ]);
+  await staff.getByText('Saved “').first().waitFor();
+  const products = JSON.parse(f.db.prepare('SELECT body FROM content WHERE id=1').get().body).products;
+  assert.match(products.find((p) => p.id === 'builtin-1').image, /^\/media\//);
+
+  // The sign-in ends while an update is being written, then starts again in another tab.
+  await office('/office/new');
+  await staff.locator('#post-form [data-step="headline"]').click();
+  await staff.locator('#post-form [name="title"]').fill('Written before signing out');
+  await staff.locator('#post-form [name="summary"]').fill('Still here.');
+  await staff.locator('#post-form [data-step="text"]').click();
+  await staff.locator('#post-form [name="body"]').fill('Nothing is lost.');
+  const active = f.db.prepare('SELECT * FROM sessions').get();
+  f.db.prepare('UPDATE sessions SET expires=1').run();
+  await staff.getByRole('button', { name: 'Publish', exact: true }).click();
+  await staff.locator('#sign-in-again[open]').waitFor();
+  assert.equal(await staff.locator('#post-form [name="body"]').inputValue(), 'Nothing is lost.');
+  await staff.getByRole('button', { name: 'Not now' }).click();
+  f.db.prepare('UPDATE sessions SET expires=?,csrf=?').run(active.expires, 'a'.repeat(64));
+  await staff.getByRole('button', { name: 'Publish', exact: true }).click();
+  await staff.waitForURL('**#/office/posts');
+  assert.match(await sent(), /Written before signing out/);
+
+  // Messages stay readable at night.
+  await office('/office/settings');
+  await staff.locator('[data-look-choice="night"]').click();
+  const [ink, page] = await staff
+    .locator('#toast')
+    .evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
+  assert.deepEqual([ink, page], ['rgb(20, 33, 48)', 'rgb(241, 245, 247)']);
+  assert.deepEqual(errors, []);
+});

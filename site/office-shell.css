@@ -958,3 +958,9 @@ body.office-shell #main :is(.of-card, .of-row, .office-view-text) :is(p, h2, h3,
     scroll-margin-bottom: 110px;
   }
 }
+/* Pop-up messages use the look's own ink and page colors, so they read by day and by night. */
+body.office-shell #toast {
+  background: var(--of-ink);
+  color: var(--of-page);
+  font-size: 15px;
+}
