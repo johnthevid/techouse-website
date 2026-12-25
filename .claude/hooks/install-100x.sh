@@ -22,8 +22,18 @@ fail() {
   exit 1
 }
 
+# Dex's choice: the judge is Claude (Opus), started as this session's own subagent.
+# A judge that is already set on this machine is kept.
+set_judge() {
+  if [ "$(100x config get review.model 2>/dev/null)" = "null" ]; then
+    100x config role review --provider claude --model opus --option effort=medium --global >&2
+  fi
+  echo "100x judge: $(100x config get review.model)."
+}
+
 if [ "$(100x --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)" = "$VERSION" ] && [ -f "$HOME/.100x/install.json" ]; then
   echo "100x ${VERSION} is already installed."
+  set_judge
   exit 0
 fi
 
@@ -46,4 +56,5 @@ fi
 npm install -g --ignore-scripts --no-audit --no-fund --loglevel=error "$tmp/$FILE" >&2
 hash -r
 100x install >&2
-echo "100x ${VERSION} installed. No judge model is set."
+echo "100x ${VERSION} installed."
+set_judge

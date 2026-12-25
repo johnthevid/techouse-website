@@ -3,7 +3,7 @@
 ## 100x skills for cloud sessions (25 December 2026)
 
 - **What:** Dex asked for the 100x skill suite (DeadInternetStudios/100x-engineer-skill, pinned release 0.2.0) in every cloud Claude Code session. The skills are copied into `.claude/skills` (`100x`, its modes and `unslop-text`). `.claude/settings.json` runs `.claude/hooks/install-100x.sh` at session start, in cloud sessions only; it checks the release's SHA-256 before installing the `100x` command. `CLAUDE.md` imports `AGENTS.md` and holds the 100x rules.
-- **Rules:** the judge model stays unset, and no other company's model starts without asking Dex.
+- **Rules:** the judge is Claude (Opus, medium effort), set by the install script at Dex's request, and no other company's model starts without asking Dex.
 - **Checks:** a real install, a second run (does nothing), a run outside the cloud (does nothing) and a wrong checksum (installs nothing). No website code changed.
 
 ## Inquiry form in steps on phones (19 December 2026)
