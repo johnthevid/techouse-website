@@ -88,7 +88,10 @@ test('Send inquiry opens verification and submits with the corrected email', asy
   assert.deepEqual(db.prepare('SELECT email, requirements FROM inquiries').all().map(row => ({ ...row })), [
     { email: 'customer@example.test', requirements: 'Please quote a small office renovation.' },
   ]);
-  assert.equal(emails.length, 4);
-  assert.equal(emails[3].to[0], 'customer@example.test');
-  assert.match(emails[3].text, /Please quote a small office renovation/);
+  // Three codes, the team's alert (no customer details), then the customer's ticket.
+  assert.equal(emails.length, 5);
+  assert.match(emails[3].subject, /New inquiry/);
+  assert.doesNotMatch(emails[3].text, /customer@example.test|office renovation/);
+  assert.equal(emails[4].to[0], 'customer@example.test');
+  assert.match(emails[4].text, /Please quote a small office renovation/);
 });

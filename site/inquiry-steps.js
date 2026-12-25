@@ -108,8 +108,20 @@
       if (phone.matches !== on) (phone.matches ? start : stop)();
     };
 
-    next.addEventListener('click', () => valid() && go(current + 1));
-    back.addEventListener('click', () => go(current - 1));
+    const trail = window.TechouseRouter.steps({
+      area,
+      form,
+      active: () => on,
+      current: () => current,
+      go,
+      complete: (step) =>
+        fields()
+          .filter((field) => stageOf(field) === step)
+          .flatMap((field) => [...field.querySelectorAll('input, select, textarea')])
+          .every((el) => el.checkValidity()),
+    });
+    next.addEventListener('click', () => valid() && trail.forward());
+    back.addEventListener('click', trail.back);
     // Enter in a text field moves to the next step instead of sending early.
     form.addEventListener('keydown', (event) => {
       if (!on || event.key !== 'Enter' || current === last) return;

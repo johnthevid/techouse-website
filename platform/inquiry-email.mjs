@@ -127,7 +127,7 @@ export async function consumeInquiryProof(env, query, email, proof) {
   );
 }
 
-const divisionNames = {
+export const divisionNames = {
   solar: 'Solar Energy',
   construction: 'Construction',
   prefabrication: 'Prefabricated Buildings',

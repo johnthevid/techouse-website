@@ -391,7 +391,7 @@ window.TechousePartner = (() => {
 <form id="partner-apply" novalidate>
 <fieldset data-step="0"><legend tabindex="-1">About you</legend><div class="field-grid">
 ${field('name', 'Full name', 'autocomplete="name" required maxlength="100" placeholder="Your full name"')}
-${field('phone', 'Mobile number', 'type="tel" autocomplete="tel" required maxlength="35" placeholder="09XX XXX XXXX"')}
+${field('phone', 'Mobile number', 'type="tel" autocomplete="tel" required maxlength="35" pattern="(?=(?:\\D*\\d){7})[+\\d\\(][\\d\\s\\(\\)\\-.]{5,34}" title="Use digits, for example 0917 123 4567" placeholder="09XX XXX XXXX"')}
 ${field('email', 'Email', 'type="email" autocomplete="email" maxlength="200" placeholder="you@example.com"', '(optional)')}
 ${field('location', 'City or province', 'required maxlength="200" placeholder="e.g. Lipa, Batangas"')}
 </div></fieldset>
@@ -473,8 +473,16 @@ ${field('location', 'City or province', 'required maxlength="200" placeholder="e
           { duration: 360, easing: 'cubic-bezier(.16,1,.3,1)' },
         );
     };
-    next.addEventListener('click', () => valid(current) && go(current + 1));
-    back.addEventListener('click', () => go(current - 1));
+    const trail = window.TechouseRouter.steps({
+      area: document.querySelector('#partner-apply-area'),
+      form,
+      current: () => current,
+      go,
+      complete: (step) =>
+        [...steps[step].querySelectorAll('input,textarea,select')].every((el) => el.checkValidity()),
+    });
+    next.addEventListener('click', () => valid(current) && trail.forward());
+    back.addEventListener('click', trail.back);
     // Enter in a text field moves forward instead of submitting early.
     form.addEventListener('keydown', (event) => {
       if (
