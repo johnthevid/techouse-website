@@ -35,7 +35,7 @@ test('phones: bottom action bar, short division banner and hidden bot trap', asy
     });
     await page.goto(f.env.APP_ORIGIN + route);
     await page.evaluate(() => document.fonts.ready.then(() => true));
-    await page.waitForSelector('#main *');
+    await page.waitForSelector('#main h1');
     await page.waitForTimeout(400);
     return page;
   };
