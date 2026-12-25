@@ -60,7 +60,11 @@ test('phones: section name, readable catalogue print and no Back to top over for
     await page.waitForTimeout(300);
     const name = await sectionName(page);
     assert.equal(name.text, first, route + ' names its first section');
-    assert.ok(name.width > 40, route + ' shows the section name on a 320px phone');
+    // The December 2026 phone design has no section bar; wider touch screens still show it.
+    assert.equal(name.width, 0, route + ' has no section bar on a phone');
+    await page.setViewportSize({ width: 660, height: 800 });
+    await page.waitForTimeout(300);
+    assert.ok((await sectionName(page)).width > 40, route + ' shows the section name at 660px');
   }
 
   const catalogue = await open(390, 844, '/divisions/solar/products/panels');
@@ -68,7 +72,8 @@ test('phones: section name, readable catalogue print and no Back to top over for
     [
       '.catalogue-product-kicker',
       '.catalogue-tabs a',
-      '.catalogue-image-reference',
+      '.catalogue-pictured',
+      '.catalogue-spec-boxes dt',
       '.catalogue-footnote p',
     ].map((selector) => [
       selector,
