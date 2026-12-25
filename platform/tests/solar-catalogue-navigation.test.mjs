@@ -187,14 +187,20 @@ test('Solar equipment navigation, official imagery and responsive catalogue', as
   assert.deepEqual(await boxes.allInnerTexts(), ['Understand your options', 'See the equipment']);
   const [left, right] = [await boxes.nth(0).boundingBox(), await boxes.nth(1).boundingBox()];
   assert.ok(left.y === right.y && left.x + left.width < right.x, 'The boxes sit side by side');
+  // The boxes follow the guides' own open and close events, which arrive just after the click.
+  const expanded = (...states) =>
+    page.waitForFunction(
+      (wanted) =>
+        [...document.querySelectorAll('.solar-guide-boxes button')]
+          .map((button) => button.getAttribute('aria-expanded'))
+          .join() === wanted,
+      states.join(),
+    );
   await boxes.nth(0).click();
-  assert.equal(await boxes.nth(0).getAttribute('aria-expanded'), 'true');
+  await expanded(true, false);
   assert.equal(await page.locator('#solar-options').isVisible(), true);
   await boxes.nth(1).click();
-  await page.waitForFunction(
-    () => document.querySelector('.solar-guide-boxes button').getAttribute('aria-expanded') === 'false',
-  );
-  assert.equal(await boxes.nth(1).getAttribute('aria-expanded'), 'true');
+  await expanded(false, true);
   assert.equal(await page.locator('#solar-options').isVisible(), false);
   assert.equal(await page.locator('#solar-technical').evaluate((el) => el.open), true);
   const panel = await page.locator('#solar-technical').boundingBox();
