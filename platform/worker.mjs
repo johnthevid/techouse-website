@@ -4,6 +4,7 @@ import { Buffer } from 'node:buffer';
  */
 import { calendarView } from './calendar-view.mjs';
 import { isPageLike, isPublicPath, pageHtml, robotsTxt, sitemapXml } from './public-pages.mjs';
+import { healthRoute } from './health.mjs';
 import { insightsRoute, pruneInsights } from './insights.mjs';
 import { servePinTile } from './pin-tiles.mjs';
 import { encryptMailKey, mailConnection, mailProviders, mailSettings, sendMail, sendInquiryDigest, validMailAddress } from './mail.mjs';
@@ -146,6 +147,7 @@ async function route(request, env, context) {
   if (path.startsWith('/api/') && !read)
     origin(request, staffApi ? env.OFFICE_ORIGIN || env.APP_ORIGIN : env.APP_ORIGIN);
   if (onOffice && path.startsWith('/api/') && !staffApi) fail(404, 'Not found.');
+  if (read && path === '/api/health') return healthRoute(request, env);
   if (
     request.method === 'POST' &&
     ['/api/inquiry/otp/send', '/api/inquiry/otp/verify'].includes(path)

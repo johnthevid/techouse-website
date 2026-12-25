@@ -8,10 +8,14 @@ name: Daily release
 # - The Cloudflare timer (deployments/ci-timer) at exactly 22:00 Manila, through
 #   workflow_dispatch with source=timer. Dex approved this nightly start on 22 Dec 2026.
 # - GitHub's own schedule, as a fallback only: it often starts hours late, so it
-#   does nothing if the timer already started a run in the last 20 hours.
+#   does nothing if a timer run from the last 20 hours finished (passed or failed)
+#   or is still going. It runs if that run was cancelled, timed out or never started.
 # - The manual "Run workflow" button, for urgent fixes, used only after Dex
 #   approves it in writing.
 # Pushes and pull requests never start this workflow.
+#
+# It asks the live site which database migrations it has before publishing, and
+# whether the new release is live afterwards. It never applies migrations.
 run-name: Daily release (${{ inputs.source || github.event_name }})
 
 on:
@@ -29,10 +33,10 @@ on:
         options: [manual, timer]
         default: manual
 
-# A newer run replaces one still in progress.
+# A running release is never cancelled; a newer run waits for it to finish.
 concurrency:
   group: daily-release
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   actions: read
@@ -42,11 +46,12 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     env:
       RELEASE_DIR: ${{ github.workspace }}/../release
+      LIVE_SITE: https://techouseph.com
     steps:
-      - name: Fallback schedule - skip if the timer already ran
+      - name: Fallback schedule - skip if the timer run finished or is still going
         id: guard
         if: github.event_name == 'schedule'
         env:
@@ -54,12 +59,12 @@ jobs:
         run: |
           since=$(date -u -d '20 hours ago' +%Y-%m-%dT%H:%M:%SZ)
           count=$(gh api "repos/${{ github.repository }}/actions/workflows/daily-release.yml/runs?event=workflow_dispatch&created=>=$since&per_page=50" \
-            --jq '[.workflow_runs[] | select(.display_title | endswith("(timer)"))] | length')
+            --jq '[.workflow_runs[] | select(.display_title | endswith("(timer)")) | select(.status != "completed" or .conclusion == "success" or .conclusion == "failure")] | length')
           if [ "$count" -gt 0 ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "No fallback run needed: the Cloudflare timer already started tonight's run." >> "$GITHUB_STEP_SUMMARY"
+            echo "No fallback run needed: the Cloudflare timer's run finished or is still going." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "The Cloudflare timer did not start a run in the last 20 hours; running from GitHub's schedule." >> "$GITHUB_STEP_SUMMARY"
+            echo "No timer run finished in the last 20 hours; running from GitHub's schedule." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Check out main
@@ -105,7 +110,12 @@ jobs:
           --test-reporter=tap --test-reporter-destination="$RUNNER_TEMP/results.tap"
           tests/*.test.mjs
 
+      - name: Check that the production database is ready
+        if: steps.prepare.outputs.skip == 'false'
+        run: node .github/scripts/release-check.mjs schema "$RELEASE_DIR"
+
       - name: Publish to deploy/techouse
+        id: publish
         if: steps.prepare.outputs.skip == 'false'
         working-directory: ${{ env.RELEASE_DIR }}
         env:
@@ -115,7 +125,14 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -q --allow-empty -m "Daily release from main ${MAIN_SHA:0:7}" -m "Released-From: $MAIN_SHA"
           git push origin deploy/techouse
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
           echo "Released main ${MAIN_SHA:0:7} to deploy/techouse: $(git rev-parse --short HEAD)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check that the new release is live
+        if: steps.publish.outputs.pushed == 'true'
+        env:
+          MAIN_SHA: ${{ steps.prepare.outputs.main_sha }}
+        run: node .github/scripts/release-check.mjs live "${MAIN_SHA:0:7}"
 
       - name: Summary when skipped
         if: steps.prepare.outputs.skip == 'true'
@@ -128,14 +145,24 @@ jobs:
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
+          PUSHED: ${{ steps.publish.outputs.pushed }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           {
-            echo "The daily release run failed, so **nothing was deployed**."
+            if [ "$PUSHED" = "true" ]; then
+              echo "The tests passed and the code **was pushed** to deploy/techouse, but the live check failed."
+              echo "Check the Cloudflare build and the site. The next daily release does not retry this commit by itself."
+            else
+              echo "The daily release run failed, so **nothing was deployed**."
+            fi
             echo
             echo "Run: $RUN_URL"
             echo
-            if [ -s "$RUNNER_TEMP/results.tap" ]; then
+            if [ -s "$RUNNER_TEMP/release-check.md" ]; then
+              cat "$RUNNER_TEMP/release-check.md"
+            elif [ "$PUSHED" = "true" ]; then
+              echo "The live check stopped before it had a result. Open the run for the failing step."
+            elif [ -s "$RUNNER_TEMP/results.tap" ]; then
               echo "### Failing tests"
               echo
               grep -E '^\s*not ok ' "$RUNNER_TEMP/results.tap" | sed -E 's/^\s*not ok [0-9]+ - /- /' | sort -u | head -n 50
