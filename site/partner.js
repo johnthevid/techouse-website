@@ -162,6 +162,9 @@ window.TechousePartner = (() => {
       const [lead, text] = strips[place];
       return `<aside class="partner-strip partner-strip-${place} container" aria-label="Partner program"><p><strong>${lead}</strong> ${text}</p><a class="text-link" href="/partnership">Become a partner ${arrow}</a></aside>`;
     }
+    // Our divisions on phones: a photo box beside the division boxes.
+    if (place === 'tile')
+      return `<a class="directory-card directory-refer pd-phone" href="/partnership"><div class="directory-image"><img src="assets/partner/referral.webp" alt="" loading="lazy" width="1200" height="800"></div><div class="directory-box-copy">${icon('handshake')}<span><strong>Refer and earn ${pct()}</strong><span>Know someone going solar?</span></span></div></a>`;
     if (place === 'about')
       return `<section class="partner-promo partner-promo-steps" aria-label="Partner program"><img src="assets/solar-story/daytime.jpg" alt="" loading="lazy" width="1100" height="744"><div class="partner-promo-copy"><h2>Grow with Techouse.</h2><p>Become a solar partner. You make the introduction; we do the rest.</p><a class="button" href="/partnership">Become a partner ${arrow}</a></div><ol class="partner-promo-route"><li><strong>Introduce</strong><span>a home or business</span></li><li><strong>We install</strong><span>design, build, finance</span></li><li><strong>You earn ${pct()}</strong><span>within 7 days of final payment</span></li></ol></section>`;
     // Solar page: the question, the worked payout, its terms, then one action; a neighbourhood photo beside it.

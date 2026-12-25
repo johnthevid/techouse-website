@@ -39,7 +39,7 @@
     user-select: text;
   }
 }
-/* Prefab module specifications: a plain heading on larger screens, a fold-away row on phones. */
+/* Prefab module specifications: a plain heading on larger screens; phones show boxes (phone-build.css). */
 .prefab-module-specs > summary {
   display: block;
   list-style: none;
@@ -393,7 +393,6 @@
   /* ---- Main buttons span the screen, so either thumb reaches them ---------------------------- */
   #main .division-cover .cover-copy > .button,
   #main .construction-brief > .button,
-  #main .prefab-story-end > .button,
   #main .division-coming-soon-actions > .button,
   #main .cta-band .button,
   #main .partner-promo-copy > .button,
@@ -444,9 +443,6 @@
   body.division-page:not(.office-page) #main .division-wrap > .solar-optional-guide {
     border: 0;
   }
-  body.division-page:not(.office-page) #main .prefab-story-track > section {
-    box-shadow: var(--m3-elevation-1);
-  }
   /* About page: the same cards. */
   body:has(#main > .about-chapters) {
     background: var(--m3-page);
@@ -487,92 +483,6 @@
   }
   #main:has(> .partner-strip-directory) > .cta-band {
     order: 2;
-  }
-
-  /* ---- Prefab module: the 3D model is the main thing, its details fold away ------------------ */
-  #main .prefab-story-track .m3d-stage {
-    height: clamp(250px, 42svh, 360px);
-  }
-  #main .prefab-module-specs > summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 52px;
-    padding: 0 14px;
-    border: 1px solid #c9cfc3;
-    background: #fff;
-    cursor: pointer;
-  }
-  #main .prefab-module-specs > summary h3 {
-    margin: 0;
-    font-size: 17px;
-  }
-  #main .prefab-module-specs > summary::after {
-    content: '';
-    flex: none;
-    width: 9px;
-    height: 9px;
-    margin: -4px 4px 0 0;
-    border-right: 2px solid #173b30;
-    border-bottom: 2px solid #173b30;
-    transform: rotate(45deg);
-  }
-  #main .prefab-module-specs[open] > summary::after {
-    margin-top: 5px;
-    transform: rotate(-135deg);
-  }
-  #main .prefab-module-specs[open] > summary {
-    margin-bottom: 10px;
-  }
-  #main .prefab-module-specs > summary:focus-visible {
-    outline: 3px solid #bc6e3a;
-    outline-offset: 2px;
-  }
-
-  /* The three prefab panels share one height: the model and the steps stretch to fill theirs. */
-  #main .prefab-story-track :is(.prefab-module-layout, .module-3d) {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    align-items: stretch;
-  }
-  #main .prefab-story-track .module-3d .m3d-stage {
-    flex: 1 1 auto;
-  }
-  #main .prefab-story-track .division-steps,
-  #main .prefab-story-track .division-steps ol {
-    flex: 1 1 auto;
-  }
-  #main .prefab-story-track .division-steps ol {
-    display: grid;
-    grid-auto-rows: 1fr;
-    height: 100%;
-  }
-  #main .prefab-story-track .division-steps li {
-    align-content: center;
-    align-items: center;
-  }
-
-  /* ---- Prefab "What you can build": the photos fill the card, one short line per use --------- */
-  #main .prefab-story-track .prefab-supplier-figure img {
-    width: 100%;
-    max-height: none;
-    object-fit: cover;
-  }
-  #main .prefab-story-track .prefab-application-list {
-    display: grid;
-    gap: 0;
-  }
-  #main .prefab-story-track .prefab-application-list section {
-    padding: 8px 0;
-  }
-  #main .prefab-story-track .prefab-application-list h3 {
-    font-size: 16px;
-  }
-  #main .prefab-story-track .prefab-application-list p {
-    margin-top: 2px;
-    font-size: 15px;
   }
 
   /* ---- Steps: number beside the text, so three steps fit one screen --------------------------- */

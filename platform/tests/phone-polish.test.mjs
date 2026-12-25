@@ -45,14 +45,16 @@ test('phones: section name, readable catalogue print and no Back to top over for
       return { text: label.textContent, width: label.getBoundingClientRect().width };
     });
 
-  // With no published projects the Projects section is hidden, and closed prefab tabs are inert:
-  // neither may be named as the section in view.
+  // With no published projects the Projects section is hidden: it may not be named as the section in
+  // view. Phones have no section bar (Menu holds the links); it starts just above phone width.
   for (const [route, first] of [
     ['/divisions/elevators', 'Get started'],
     ['/divisions/construction', 'Your project'],
     ['/divisions/prefabrication', '3D module'],
   ]) {
-    const page = await open(320, 568, route);
+    const phone = await open(320, 568, route);
+    assert.equal(await phone.locator('.division-subnav').isVisible(), false, route + ' has no section bar on a phone');
+    const page = await open(620, 800, route);
     await page.evaluate(() => {
       document.querySelector('.division-wrap .division-section').scrollIntoView();
       scrollBy(0, 4);
@@ -60,7 +62,7 @@ test('phones: section name, readable catalogue print and no Back to top over for
     await page.waitForTimeout(300);
     const name = await sectionName(page);
     assert.equal(name.text, first, route + ' names its first section');
-    assert.ok(name.width > 40, route + ' shows the section name on a 320px phone');
+    assert.ok(name.width > 40, route + ' shows the section name on a 620px screen');
   }
 
   const catalogue = await open(390, 844, '/divisions/solar/products/panels');

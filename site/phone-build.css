@@ -1,1 +1,759 @@
-/* Phones, new design (phone-design.css): Our divisions, construction, prefabrication and real estate pages, and the division tiles at a page foot. */
+/* Phones, new design (phone-design.css): Our divisions, construction, prefabrication and real
+ * estate pages, and the division tiles at a page foot.
+ * .pd-phone and .pd-wide mark the few pieces that differ between phones and larger screens; the
+ * one not in use is display: none, so it is never read out. */
+@media (min-width: 601px) {
+  .pd-phone {
+    display: none !important;
+  }
+}
+@media (max-width: 600px) {
+  .pd-wide {
+    display: none !important;
+  }
+
+  /* ---- Our divisions: photo boxes with the icon beside the name ------------------------------- */
+  #main:has(> .division-directory) > :is(.breadcrumb, .cta-band),
+  #main > .divisions-introduction > p,
+  #main > .division-directory > .directory-projects.directory-projects.directory-projects {
+    display: none;
+  }
+  #main > .divisions-introduction.divisions-introduction {
+    display: block;
+    width: auto;
+    margin: 0;
+    padding: 12px 22px 20px;
+  }
+  body #main > .divisions-introduction h1,
+  body #main > .division-coming-soon h1 {
+    max-width: none;
+    margin: 0;
+    font-size: 38px;
+    font-weight: 560;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  #main > .division-directory.division-directory {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: auto;
+    margin: 0;
+    padding: 0 var(--pd-gutter) 16px;
+    reading-flow: grid-order;
+  }
+  #main > .division-directory > .directory-card.directory-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-width: 0;
+    min-height: 200px;
+    padding: 14px 10px;
+    overflow: hidden;
+    border: 0;
+    background: var(--pd-green);
+    color: #fff;
+    text-decoration: none;
+  }
+  #main > .division-directory > .directory-card:is(.directory-solar, .directory-elevators) {
+    grid-column: 1 / -1;
+    padding-inline: 16px;
+  }
+  /* Elevators run the full width between the two pairs of half boxes. */
+  #main > .division-directory > :is(.directory-development, .directory-refer) {
+    order: 1;
+  }
+  #main > .division-directory > .directory-card:is(.directory-elevators, .directory-development, .directory-refer) {
+    min-height: 170px;
+  }
+  #main > .division-directory .directory-image {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+  #main > .division-directory .directory-image > :is(img, .icon-scene) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: none;
+  }
+  #main > .division-directory .directory-construction img {
+    object-position: 60% 90%;
+  }
+  #main > .division-directory .directory-prefabrication img {
+    object-position: 50% 80%;
+  }
+  #main > .division-directory .directory-refer img {
+    object-position: 60% 40%;
+  }
+  #main > .division-directory .directory-image::after,
+  #main .division-next > div > a::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg, #091712ed 0%, #091712bd 30%, #09171240 68%, #09171218 100%);
+  }
+  #main > .division-directory [aria-disabled='true'] img,
+  #main .division-next > div > a[aria-disabled='true'] img {
+    filter: grayscale(0.5);
+  }
+  #main > .division-directory .directory-copy {
+    display: none;
+  }
+  .directory-box-copy {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .directory-box-copy > svg {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin-top: -1px;
+    color: var(--pd-gold-light);
+  }
+  .directory-box-copy > span {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .directory-box-copy strong {
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  .directory-box-copy > span > span {
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .directory-box-copy > svg:nth-of-type(2) {
+    display: none;
+  }
+  :is(.directory-solar, .directory-elevators) > .directory-box-copy {
+    gap: 12px;
+  }
+  :is(.directory-solar, .directory-elevators) > .directory-box-copy > svg:first-child {
+    width: 32px;
+    height: 32px;
+    margin-top: 1px;
+  }
+  :is(.directory-solar, .directory-elevators) > .directory-box-copy > svg:nth-of-type(2) {
+    display: block;
+    align-self: flex-end;
+    width: 20px;
+    height: 20px;
+  }
+  .directory-solar > .directory-box-copy strong {
+    font-size: 27px;
+  }
+  .directory-elevators > .directory-box-copy strong {
+    font-size: 24px;
+  }
+  /* When the 3% is paid, as a small note under the boxes. */
+  #main > .partner-strip-directory.partner-strip-directory {
+    width: auto;
+    margin: 0;
+    padding: 0 22px 28px;
+    border: 0;
+    background: none;
+  }
+  #main > .partner-strip-directory > p {
+    margin: 0;
+    color: var(--pd-muted);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  #main > .partner-strip-directory strong {
+    color: inherit;
+    font-weight: inherit;
+  }
+  #main > .partner-strip-directory .text-link {
+    display: none;
+  }
+
+  /* ---- A division page that is not open yet ----------------------------------------------------- */
+  #main:has(> .division-coming-soon) > .breadcrumb {
+    display: none;
+  }
+  #main > .division-coming-soon.division-coming-soon {
+    display: block;
+    width: auto;
+    margin: 0;
+    padding: 12px var(--pd-gutter) 28px;
+  }
+  body #main > .division-coming-soon h1 {
+    padding: 0 10px 20px;
+  }
+  #main > .division-coming-soon > .coming-soon-photo {
+    display: block;
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+  }
+  #main > .division-coming-soon > p {
+    max-width: none;
+    margin: 0;
+    padding: 18px 20px;
+    background: var(--pd-card);
+    box-shadow: var(--pd-edge);
+    color: var(--pd-muted);
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  #main > .division-coming-soon > .division-coming-soon-actions {
+    display: grid;
+    gap: 4px;
+    margin: 16px 0 0;
+  }
+  #main > .division-coming-soon .button {
+    min-height: 54px;
+    border: 0;
+    background: var(--pd-green);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 650;
+  }
+  #main > .division-coming-soon .text-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    border: 0;
+    color: var(--pd-ink);
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  /* ---- Construction, prefabrication and real estate --------------------------------------------- */
+  .build-types,
+  .prefab-boxes,
+  .build-methods,
+  .construction-content .pd-folds {
+    margin: 0;
+  }
+  html body:not(.office-page) #main .construction-content > .division-section.division-section > .section-heading.section-heading > p {
+    display: none;
+  }
+  html body:not(.office-page) #main .construction-content > #projects.division-section > .section-heading.section-heading > p {
+    display: block;
+  }
+  #main .construction-scope-note,
+  #main .module-note {
+    max-width: none;
+    margin: 12px 10px 0;
+    color: var(--pd-muted);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  /* The prefabrication cover has no button: the page's action stays in the bottom bar. */
+  html body:not(.office-page) #main [data-division-page='prefabrication'] .division-cover.division-cover .cover-copy.cover-copy > .button {
+    display: none;
+  }
+  #main .division-cover .cover-copy > .button > svg.pd-phone {
+    width: 22px;
+    height: 22px;
+  }
+
+  /* Two ways we build: one card at a time. */
+  .build-method {
+    display: block;
+    text-decoration: none;
+  }
+  .build-method[hidden] {
+    display: none;
+  }
+  .build-method > img {
+    display: block;
+    width: 100%;
+    height: 190px;
+    object-fit: cover;
+    object-position: 50% 80%;
+  }
+  .build-method:last-child > img {
+    object-position: 60% 90%;
+  }
+  .build-method-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 18px 20px 20px;
+    color: var(--pd-muted);
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  .build-method-title {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--pd-ink);
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 23px;
+    font-weight: 560;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+  .build-method-title > svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    color: var(--pd-gold-text);
+  }
+  .build-method-copy > strong {
+    color: var(--pd-gold-text);
+    font-weight: 650;
+  }
+  body:not(.office-page) :is(.build-method, .module-storeys > button, .m3d-stage canvas, .directory-card, .division-next a):focus-visible {
+    outline: 3px solid #bc6e3a;
+    outline-offset: -3px;
+  }
+
+  /* Steps: one card, the number beside the words. */
+  #main .construction-content > .construction-process ol {
+    display: grid;
+    gap: 22px;
+    margin: 0;
+    padding: 24px 20px;
+    background: var(--pd-card);
+    box-shadow: var(--pd-edge);
+    list-style: none;
+  }
+  #main .construction-content > .construction-process li {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 3px 14px;
+    padding: 0;
+    border: 0;
+  }
+  #main .construction-content > .construction-process li > .step-rule {
+    display: none;
+  }
+  #main .construction-content > .construction-process li > .step-number {
+    display: flex;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    border-radius: 20px;
+    background: #e6ede1;
+    color: var(--pd-green);
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1;
+  }
+  #main .construction-content > .construction-process li > strong {
+    grid-column: 2;
+    color: var(--pd-ink);
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 19px;
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+  #main .construction-content > .construction-process li > p {
+    grid-column: 2;
+    margin: 0;
+    color: var(--pd-muted);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  #main .construction-content > #prefab-made li > .step-number {
+    justify-content: flex-start;
+    height: 32px;
+    border-radius: 0;
+    background: none;
+    color: var(--pd-gold-text);
+    font-size: 32px;
+    font-weight: 500;
+  }
+
+  /* Question rows; prefabrication marks them with a plus, or a minus when open. */
+  #main #prefab-delivery .pd-folds > details > summary::after {
+    width: 18px;
+    height: 18px;
+    margin: 0 3px 0 0;
+    border: 0;
+    background:
+      linear-gradient(currentcolor, currentcolor) center / 18px 2px no-repeat,
+      linear-gradient(currentcolor, currentcolor) center / 2px 18px no-repeat;
+    transform: none;
+  }
+  #main #prefab-delivery .pd-folds > details[open] > summary::after {
+    background: linear-gradient(currentcolor, currentcolor) center / 18px 2px no-repeat;
+  }
+
+  /* The standard module: the turning model, its storeys, then its sizes. */
+  #main .construction-content .prefab-module-layout {
+    display: block;
+  }
+  #main .construction-content .module-3d {
+    margin: 0;
+    border: 0;
+    background: #ebe7da;
+  }
+  #main .construction-content .m3d-stage {
+    height: 350px;
+  }
+  #main .construction-content .module-3d figcaption {
+    position: static;
+    display: block;
+    padding: 0 20px 14px;
+    color: var(--pd-ink);
+    font-size: 16px;
+    text-align: center;
+  }
+  .module-storeys {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px 0;
+  }
+  .module-storeys > button {
+    min-width: 0;
+    min-height: 50px;
+    padding: 4px;
+    border: 0;
+    border-radius: 0;
+    background: var(--pd-card);
+    color: var(--pd-ink);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .module-storeys > button[aria-pressed='true'] {
+    background: var(--pd-green);
+    color: #fff;
+  }
+  .module-boxes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+  }
+  .module-boxes > div {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-height: 118px;
+    padding: 14px 16px;
+    border-top: 2px solid var(--pd-gold-line);
+  }
+  .module-boxes dt {
+    color: var(--pd-muted);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .module-boxes dd {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .module-boxes strong {
+    color: var(--pd-green);
+    font-family: Manrope, Arial, sans-serif;
+    font-size: clamp(19px, 5.9vw, 23px);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.045em;
+  }
+  .prefab-boxes > .pd-box > img {
+    height: 120px;
+    object-position: 50% 85%;
+  }
+  .prefab-boxes > .pd-box:is(.is-wide, :last-child) > img {
+    object-position: 50% 50%;
+  }
+  .prefab-boxes > .pd-box.is-wide > img {
+    height: 180px;
+  }
+  .prefab-boxes > .pd-box:not(.is-wide) .pd-box-title {
+    font-size: 18px;
+  }
+
+  /* "Bring what you have": the green card. Construction's phone design has none. */
+  body.division-page:not(.office-page) #main .division-wrap.construction-content > .construction-brief.construction-brief {
+    gap: 0;
+    margin: 32px 0 0;
+    padding: 22px 20px 20px;
+    border: 0;
+    border-bottom: 3px solid var(--pd-gold-line);
+    background: var(--pd-green);
+    box-shadow: none;
+    color: #fff;
+  }
+  body.division-page:not(.office-page) #main [data-division-page='construction'] .construction-content > .construction-brief.construction-brief {
+    display: none;
+  }
+  #main .construction-content > .construction-brief h2 {
+    margin: 0;
+    color: #fff;
+    font-size: 26px;
+    font-weight: 560;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+  #main .construction-content > .construction-brief > div > p {
+    display: none;
+  }
+  #main .construction-content > .construction-brief > ul {
+    display: grid;
+    gap: 10px;
+    margin: 14px 0 18px;
+    padding: 0;
+    list-style: none;
+  }
+  #main .construction-content > .construction-brief li {
+    display: flex;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  #main .construction-content > .construction-brief li > svg {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    color: #f0cd85;
+  }
+  #main .construction-content > .construction-brief > .button {
+    min-height: 54px;
+    margin: 0;
+    background: var(--pd-card);
+    color: var(--pd-ink);
+    font-size: 17px;
+    font-weight: 650;
+  }
+  #main .construction-content > .construction-brief > .button > svg {
+    display: none;
+  }
+
+  /* ---- What else are you building?: photo tiles at the foot of a division page ------------------- */
+  #main .division-next.division-next {
+    margin: 0;
+    padding: 0 var(--pd-gutter) 28px;
+    background: none;
+    text-align: left;
+  }
+  #main :is([data-division-page='construction'], [data-division-page='solar']) > .division-next.division-next {
+    display: none;
+  }
+  #main .division-next > h2 {
+    max-width: none;
+    margin: 0;
+    padding: 4px 10px 16px;
+    font-size: 28px;
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    text-align: left;
+    text-wrap: balance;
+  }
+  #main .division-next > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    max-width: none;
+    margin: 0;
+    reading-flow: grid-order;
+  }
+  #main .division-next > div > a {
+    position: relative;
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    align-content: end;
+    align-items: start;
+    justify-content: stretch;
+    gap: 3px 8px;
+    min-width: 0;
+    min-height: 122px;
+    padding: 14px 10px;
+    overflow: hidden;
+    border: 0;
+    color: #fff;
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    text-decoration: none;
+    isolation: isolate;
+  }
+  #main .division-next > div > a::before {
+    z-index: -1;
+  }
+  #main .division-next > div > a > img {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  #main .division-next > div > a[href$='/construction'] > img {
+    object-position: 60% 90%;
+  }
+  #main .division-next > div > a[href$='/prefabrication'] > img {
+    object-position: 50% 80%;
+  }
+  #main .division-next > div > a[href$='/elevators'] > img {
+    object-position: 40% 50%;
+  }
+  #main .division-next > div > a > svg {
+    width: 22px;
+    height: 22px;
+    margin: -1px 0 0;
+    color: var(--pd-gold-light);
+  }
+  #main .division-next > div > a > svg:not(.pd-phone) {
+    display: none;
+  }
+  #main .division-next > div > a > small {
+    grid-column: 2;
+    font-family: 'DM Sans', Arial, sans-serif;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.4;
+    letter-spacing: normal;
+  }
+  /* A division that is not open yet comes last. */
+  #main .division-next > div > a[aria-disabled='true'] {
+    order: 1;
+  }
+  #main .division-next > .back-divisions {
+    display: none;
+  }
+
+  /* Very narrow phones: the long names still fit half a screen. */
+  @media (max-width: 359px) {
+    .directory-card:not(.directory-solar, .directory-elevators) strong,
+    #main .division-next > div > a {
+      font-size: 15px;
+    }
+    #main > .division-directory > .directory-card:not(.directory-solar, .directory-elevators),
+    #main .division-next > div > a {
+      padding-inline: 8px;
+    }
+    .directory-card:not(.directory-solar, .directory-elevators) > .directory-box-copy {
+      gap: 6px;
+    }
+    #main .division-next > div > a {
+      column-gap: 6px;
+    }
+    .build-types > .pd-box:not(.is-wide) .pd-box-title {
+      font-size: 18px;
+    }
+  }
+
+  /* ---- Published projects (hidden until staff publish one) ----------------------------------------- */
+  #main .construction-content > #projects .portfolio-toolbar {
+    margin: 0 0 14px;
+    padding: 0;
+    border: 0;
+  }
+  #main .construction-content > #projects .portfolio-sectors {
+    display: flex;
+    gap: 0;
+    width: 100%;
+    margin: 0;
+    border-bottom: 1px solid var(--pd-rule);
+  }
+  #main .construction-content > #projects .portfolio-sectors > button {
+    flex: 1 1 auto;
+    min-height: 50px;
+    margin: 0 0 -1px;
+    padding: 0 4px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: var(--pd-muted);
+    font-size: 16px;
+    font-weight: 650;
+  }
+  #main .construction-content > #projects .portfolio-sectors > button[aria-selected='true'] {
+    border-bottom-color: var(--pd-gold-line);
+    color: var(--pd-ink);
+  }
+  #main .construction-content > #projects .portfolio-sectors > button > span,
+  #main .construction-content > #projects .portfolio-section-label {
+    display: none;
+  }
+  #main .construction-content > #projects .portfolio-horizontal-list {
+    display: grid;
+    gap: 8px;
+  }
+  #main .construction-content > #projects .project-tile.project-tile {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--pd-card);
+    box-shadow: var(--pd-edge);
+    color: var(--pd-ink);
+    text-decoration: none;
+  }
+  #main .construction-content > #projects .project-tile :is(.project-gallery, .project-photo-stage, .project-slide-image) {
+    display: block;
+    position: static;
+    width: 100%;
+    height: 210px;
+    min-height: 0;
+    aspect-ratio: auto;
+    object-fit: cover;
+  }
+  #main .construction-content > #projects .project-story {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 20px 16px;
+  }
+  #main .construction-content > #projects .project-story .pill {
+    order: 1;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--pd-gold-text);
+    font-size: 15px;
+    font-weight: 650;
+  }
+  #main .construction-content > #projects .project-story h3 {
+    margin: 0;
+    font-size: 23px;
+    font-weight: 600;
+    line-height: 1.18;
+    letter-spacing: -0.03em;
+  }
+  #main .construction-content > #projects .project-story .project-tile-facts {
+    margin: 0;
+    color: var(--pd-muted);
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  #main .construction-content > #projects .project-tile-action {
+    display: none;
+  }
+}

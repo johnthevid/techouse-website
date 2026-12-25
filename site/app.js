@@ -435,15 +435,24 @@ function divisionDirectory() {
     ],
     elevators: ['Rise to new possibilities.', 'Connect the floors of your building.'],
   };
+  // Phones: photo boxes with the icon beside the division name and one short line.
+  const short = {
+    solar: 'Lower your electricity bills with sunlight.',
+    construction: 'Homes, shops and facilities.',
+    prefabrication: 'Rooms made off site.',
+    development: 'Possibilities for your property.',
+    elevators: 'New elevators, repairs and parts.',
+  };
+  const icon = window.TechouseIcons.icon;
   return `<section class="division-directory container" aria-label="Explore our five divisions">${divisions
     .map((d) => {
       const [heading, description] = copy[d.id];
       const image = divisionImage(d.id).src;
-      return `<a class="directory-card" href="/divisions/${d.id}"><div class="directory-image">${image ? `<img src="${esc(image)}" alt="${esc(d.alt || d.short)}" loading="lazy" width="900" height="600">` : elevatorArt}<span>${window.TechouseIcons.icon({ solar: 'solar_power', construction: 'construction', prefabrication: 'shapes', development: 'real_estate_agent', elevators: 'elevator' }[d.id])} ${esc(d.short)}</span></div><div class="directory-copy"><h2>${heading}</h2><p>${description}</p><span class="directory-link">Explore ${esc(d.short.toLowerCase())} ${arrow}</span></div></a>`;
+      return `<a class="directory-card directory-${d.id}" href="/divisions/${d.id}"><div class="directory-image">${image ? `<img src="${esc(image)}" alt="${esc(d.alt || d.short)}" loading="lazy" width="900" height="600">` : elevatorArt}<span class="pd-wide">${icon({ solar: 'solar_power', construction: 'construction', prefabrication: 'shapes', development: 'real_estate_agent', elevators: 'elevator' }[d.id])} ${esc(d.short)}</span></div><div class="directory-box-copy pd-phone">${icon(window.TechouseDivisions.TILE_ICONS[d.id])}<span><strong>${esc(d.short)}</strong><span>${divisionClosed(d.id) ? 'Coming soon' : short[d.id]}</span></span>${icon('arrow_forward')}</div><div class="directory-copy"><h2>${heading}</h2><p>${description}</p><span class="directory-link">Explore ${esc(d.short.toLowerCase())} ${arrow}</span></div></a>`;
     })
     .join(
       '',
-    )}<a class="directory-card directory-projects" href="/divisions/solar?section=projects"><div class="directory-projects-intro">${window.TechouseIcons.icon('solar_power')}</div><div class="directory-copy"><h2>See solar in action.</h2><p>Explore the solar portfolio for project details, images and estimated savings. Approved project stories appear as they’re published.</p><span class="directory-link">Explore project stories ${arrow}</span></div></a></section>`;
+    )}${window.TechousePartner.promo('tile')}<a class="directory-card directory-projects" href="/divisions/solar?section=projects"><div class="directory-projects-intro">${window.TechouseIcons.icon('solar_power')}</div><div class="directory-copy"><h2>See solar in action.</h2><p>Explore the solar portfolio for project details, images and estimated savings. Approved project stories appear as they’re published.</p><span class="directory-link">Explore project stories ${arrow}</span></div></a></section>`;
 }
 function postCard(p) {
   return `<a class="post-card" href="/updates/${encodeURIComponent(p.id)}"><img src="${coverURL(p.cover)}" alt="${esc(category(p.division))} cover image" loading="lazy" width="400" height="400"><div class="post-card-content"><div class="post-meta"><span>${esc(category(p.division))}</span>${p.sample ? '<span class="pill">Example post</span>' : ''}</div><h3>${esc(p.title)}</h3><p>${esc(p.summary)}</p><span class="text-link">Read update ${arrow}</span></div></a>`;
@@ -1122,7 +1131,7 @@ function adminBugReport() {
 const divisionClosed = (id) => Boolean(id && window.TechouseContent?.isClosed?.(id));
 function comingSoon(id) {
   const d = getDivision(id);
-  return `${breadcrumb(d.short)}<section class="container page-hero division-coming-soon"><h1>${esc(d.short)}<br>is coming soon.</h1><p>We’re preparing this page. If you already have a property or project in mind, tell us about it and we’ll start the conversation.</p><div class="division-coming-soon-actions"><a class="button" href="/inquiry?division=${esc(id)}">Send an inquiry ${arrow}</a><a class="text-link" href="/divisions">See all divisions ${arrow}</a></div></section>`;
+  return `${breadcrumb(d.short)}<section class="container page-hero division-coming-soon"><h1>${esc(d.short)}<br>is coming soon.</h1><img class="coming-soon-photo pd-phone" src="${esc(divisionImage(id).src)}" alt=""><p>We’re preparing this page. If you already have a property or project in mind, tell us about it and we’ll start the conversation.</p><div class="division-coming-soon-actions"><a class="button" href="/inquiry?division=${esc(id)}">Send an inquiry ${arrow}</a><a class="text-link" href="/divisions">See all divisions ${arrow}</a></div></section>`;
 }
 // Links into a closed division page stay visible; choosing one explains instead of navigating.
 const linkedDivision = (link) => link?.getAttribute('href').match(/^\/divisions\/([a-z-]+)/)?.[1];

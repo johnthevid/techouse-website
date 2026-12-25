@@ -20,6 +20,10 @@ window.TechouseDivisions = (() => {
     construction: {
       title: 'Big plans?<br>Let’s pour them.',
       text: 'Homes, shops and whole facilities, built in precast modules or cast floor by floor. Bring the idea. We’ll bring the steel moulds.',
+      short: {
+        title: 'Big plans? Let’s pour them.',
+        text: 'Homes, shops and whole facilities, in precast modules or cast floor by floor.',
+      },
       icon: 'construction',
       action: 'Let’s start building',
       target: 'construction-start',
@@ -27,6 +31,10 @@ window.TechouseDivisions = (() => {
     prefabrication: {
       title: 'Concrete modules.<br>Made for your site.',
       text: 'Explore how reinforced-concrete rooms can be combined for homes, classrooms and multi-unit developments.',
+      short: {
+        title: 'Concrete modules. Made for your site.',
+        text: 'Concrete rooms, combined into homes, classrooms and larger buildings.',
+      },
       icon: 'home_work',
       action: 'Explore the 3D module',
       target: 'prefab-specs',
@@ -41,35 +49,63 @@ window.TechouseDivisions = (() => {
     development: {
       title: 'Got land? Let’s see<br>what it could be.',
       text: 'A lot, a plan or just a hunch. Tell us where it is and what you picture, and we’ll start the conversation there.',
+      short: {
+        title: 'Got land? Let’s see what it could be.',
+        text: 'A lot, a plan or just a hunch. Tell us where it is and what you picture.',
+      },
       icon: 'home_work',
       action: 'Tell us about your property',
       target: 'development-start',
     },
   };
+  // Phones (600px and narrower) use shorter wording and photo boxes; phone-build.css shows one of the
+  // two and hides the other completely, so nothing is read out twice.
+  const both = (wide, short) =>
+    `<span class="pd-wide">${wide}</span><span class="pd-phone">${short}</span>`;
+  const TILE_ICONS = {
+    solar: 'solar_power',
+    construction: 'construction',
+    prefabrication: 'home_work',
+    development: 'real_estate_agent',
+    elevators: 'elevator',
+  };
+  const divisionPhoto = (id) => window.TechouseDivisionImage?.(id).src || '';
+  const boxPhoto = (name) => `assets/division-boxes/${name}.webp`;
+  // Photo boxes: the first one wide, the rest half width.
+  const photoBoxes = (name, items) =>
+    `<div class="pd-boxes pd-phone ${name}">${items
+      .map(
+        ({ photo, title, text, href }, i) =>
+          `<a class="pd-box${i ? '' : ' is-wide'}" href="${href}"><img src="${photo}" alt="" loading="lazy" decoding="async"><span class="pd-box-copy"><span class="pd-box-title">${title}${window.TechouseIcons.icon('arrow_forward')}</span>${text ? `<span>${text}</span>` : ''}</span></a>`,
+      )
+      .join('')}</div>`;
   const hero = (d, arrow) => {
     const h = HEROES[d.id];
     if (!h)
       return `<h1>${d.short}.</h1><p>${d.tagline}</p><a class="button" href="/inquiry?division=${d.id}">Let’s talk ${arrow}</a>`;
-    return `<h1>${h.title}</h1><p>${h.text}</p><a class="button" href="#${h.target}" data-scroll="${h.target}">${window.TechouseIcons.icon(h.icon)}${h.action}</a>`;
+    const { icon } = window.TechouseIcons;
+    if (h.short)
+      return `<h1>${both(h.title, h.short.title)}</h1><p>${both(h.text, h.short.text)}</p><a class="button" href="#${h.target}" data-scroll="${h.target}">${icon(h.icon, 'pd-wide')}${h.action}${icon('arrow_forward', 'pd-phone')}</a>`;
+    return `<h1>${h.title}</h1><p>${h.text}</p><a class="button" href="#${h.target}" data-scroll="${h.target}">${icon(h.icon)}${h.action}</a>`;
   };
   // Portfolio mounts into #projects wherever it sits (customizer.js), so each page places it as proof mid-page.
   const projectsSection = () =>
     '<section class="project-showcase division-section" id="projects"></section>';
   // Card grids: icon and label, one bold heading, one short line, then the action.
   const cards = (items, modifier = '') =>
-    `<div class="construction-project-types division-cards${modifier}" data-reveal-list>${items
+    `<div class="construction-project-types division-cards pd-wide${modifier}" data-reveal-list>${items
       .map(({ icon, label, title, text, href, action }) => {
         const tag = href ? 'a' : 'article';
         return `<${tag} class="construction-type"${href ? ` href="${href}"` : ''}><div class="construction-type-top"><span class="division-card-icon">${window.TechouseIcons.icon(icon)}</span><span>${label}</span></div><h3>${title}</h3><p>${text}</p>${href ? `<span class="construction-type-action">${action}<span class="division-card-go">${arrowIcon()}</span></span>` : ''}</${tag}>`;
       })
       .join('')}</div>`;
   const brief = (d, label) =>
-    `<section class="construction-brief"><div><h2>Bring what you have.<br>We’ll start there.</h2><p>You don’t need every detail ready to start a conversation.</p></div><ul>${d.prompts.map((p) => `<li>${p}</li>`).join('')}</ul><a class="button" href="/inquiry?division=${d.id}">${label} ${arrowIcon()}</a></section>`;
+    `<section class="construction-brief"><div><h2>${both('Bring what you have.<br>We’ll start there.', 'Bring what you have')}</h2><p>You don’t need every detail ready to start a conversation.</p></div><ul>${d.prompts.map((p) => `<li>${window.TechouseIcons.icon('check', 'pd-phone')}${p}</li>`).join('')}</ul><a class="button" href="/inquiry?division=${d.id}">${label} ${arrowIcon()}</a></section>`;
   const faq = (id, heading, items) =>
-    `<section id="${id}" class="division-section construction-questions"><div class="section-heading"><h2>${heading}</h2></div>${items.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</section>`;
+    `<section id="${id}" class="division-section construction-questions"><div class="section-heading"><h2>${heading}</h2></div><div class="pd-folds">${items.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></section>`;
   // Numbered steps: the gold rule above each step draws in order, so the sequence reads at a glance.
   const steps = (id, heading, intro, items) =>
-    `<section id="${id}" class="division-section construction-process division-steps"><div class="section-heading"><h2>${heading}</h2><p>${intro}</p></div><ol data-reveal-steps>${items.map(([t, p], i) => `<li><span class="step-rule" aria-hidden="true"></span><span class="step-number" aria-hidden="true">0${i + 1}</span><strong>${t}</strong><p>${p}</p></li>`).join('')}</ol></section>`;
+    `<section id="${id}" class="division-section construction-process division-steps"><div class="section-heading"><h2>${heading}</h2><p>${intro}</p></div><ol data-reveal-steps>${items.map(([t, p], i) => `<li><span class="step-rule" aria-hidden="true"></span><span class="step-number" aria-hidden="true">${both(`0${i + 1}`, i + 1)}</span><strong>${t}</strong><p>${p}</p></li>`).join('')}</ol></section>`;
   const subnav = (label, links) =>
     `<nav class="division-subnav construction-subnav" aria-label="${label}">${links.map(([id, text]) => `<a href="#${id}" data-scroll="${id}">${text}</a>`).join('')}</nav>`;
 
@@ -80,31 +116,68 @@ window.TechouseDivisions = (() => {
         'Residential',
         'A home for what comes next.',
         'Your home, your people, your site.',
+        'Your home, your people, your site.',
       ],
       [
         'construction',
         'Commercial',
         'A space for your business.',
         'Built around your customers and your team.',
+        'Your customers and team.',
       ],
-      ['factory', 'Industrial', 'Room for your operations.', 'Shaped by how your facility runs.'],
+      [
+        'factory',
+        'Industrial',
+        'Room for your operations.',
+        'Shaped by how your facility runs.',
+        'How your facility runs.',
+      ],
     ];
+    const typeHref = (label) => `/inquiry?division=construction&project=${label.toLowerCase()}`;
+    // Phones show one way of building at a time, under two tabs.
+    const methods = [
+      {
+        tab: 'In the factory',
+        division: 'prefabrication',
+        title: 'Built in the factory',
+        text: 'Concrete rooms cast off site, then lifted in.',
+        limit: 'Up to 3 storeys',
+        href: '/divisions/prefabrication',
+      },
+      {
+        tab: 'On your site',
+        division: 'construction',
+        title: 'Poured on site',
+        text: 'Walls and floors cast floor by floor.',
+        limit: 'Up to about 10 storeys',
+        href: '/inquiry?division=construction',
+      },
+    ];
+    const methodTabs = `<div class="build-methods pd-phone"><div class="pd-tabs" role="group" aria-label="Two ways we build">${methods.map((m, i) => `<button type="button" data-build-method="${i}" aria-pressed="${!i}">${m.tab}</button>`).join('')}</div>${methods.map((m, i) => `<a class="pd-card build-method" href="${m.href}"${i ? ' hidden' : ''}><img src="${divisionPhoto(m.division)}" alt="" loading="lazy" decoding="async"><span class="build-method-copy"><span class="build-method-title">${m.title}${window.TechouseIcons.icon('arrow_forward')}</span><span>${m.text}</span><strong>${m.limit}</strong></span></a>`).join('')}</div>`;
     return `${subnav('Construction sections', [
       ['construction-start', 'Your project'],
       ['construction-methods', 'How we build'],
       ['projects', 'Projects'],
       ['construction-process', 'Next steps'],
       ['construction-questions', 'Questions'],
-    ])}<div class="division-wrap construction-content"><section id="construction-start" class="division-section"><div class="section-heading"><h2>What are you<br>planning to build?</h2><p>Pick a starting point. We’ll take it from there.</p></div>${cards(
+    ])}<div class="division-wrap construction-content"><section id="construction-start" class="division-section"><div class="section-heading"><h2>${both('What are you<br>planning to build?', 'What are you planning to build?')}</h2><p>Pick a starting point. We’ll take it from there.</p></div>${cards(
       types.map(([icon, label, title, text]) => ({
         icon,
         label,
         title,
         text,
-        href: `/inquiry?division=construction&project=${label.toLowerCase()}`,
+        href: typeHref(label),
         action: 'Discuss your project',
       })),
-    )}<p class="construction-scope-note">Scope, coverage and timing are confirmed with our team.</p></section><section id="construction-methods" class="division-section"><div class="section-heading"><h2>Two ways<br>we build.</h2><p>Both use steel moulds. Your building decides which.</p></div>${cards(
+    )}${photoBoxes(
+      'build-types',
+      types.map(([, label, , , text]) => ({
+        photo: boxPhoto(label.toLowerCase()),
+        title: label,
+        text,
+        href: typeHref(label),
+      })),
+    )}<p class="construction-scope-note">Scope, coverage and timing are confirmed with our team.</p></section><section id="construction-methods" class="division-section"><div class="section-heading"><h2>${both('Two ways<br>we build.', 'Two ways we build')}</h2><p>Both use steel moulds. Your building decides which.</p></div>${cards(
       [
         {
           icon: 'home_work',
@@ -124,16 +197,16 @@ window.TechouseDivisions = (() => {
         },
       ],
       ' two-up',
-    )}</section>${projectsSection()}${steps(
+    )}${methodTabs}</section>${projectsSection()}${steps(
       'construction-process',
-      'Three steps to<br>a clear brief.',
+      both('Three steps to<br>a clear brief.', 'Three steps to a clear brief'),
       'Start with what you already know.',
       [
         ['Share your idea', 'Location, use, size and timing.'],
         ['Review it together', 'Your plans, site and priorities, with our team.'],
         ['Agree the next step', 'Scope and responsibilities, set before work starts.'],
       ],
-    )}${faq('construction-questions', 'A few useful<br>starting questions.', [
+    )}${faq('construction-questions', both('A few useful<br>starting questions.', 'Starting questions'), [
       [
         'Can I inquire without complete plans?',
         'Yes. Share your idea, location and any references you have. The information needed for the next stage can be discussed with the team.',
@@ -155,7 +228,7 @@ window.TechouseDivisions = (() => {
       ['projects', 'Projects'],
     ])}<div class="division-wrap construction-content">${steps(
       'development-start',
-      'Every big project<br>starts with a lot.',
+      both('Every big project<br>starts with a lot.', 'Every big project starts with a lot'),
       'A plan, a parcel or a promising piece of land.',
       [
         ['Tell us about the property', 'Where it is, how big, and what you picture there.'],
@@ -167,10 +240,19 @@ window.TechouseDivisions = (() => {
 
   function prefabricationContent(d) {
     const uses = [
-      ['Homes', 'Combine modules into the layout you need.'],
-      ['Schools and dormitories', 'One room layout, repeated.'],
-      ['Rentals and housing', 'Repeatable units with shared access.'],
+      ['Homes', 'Combine modules into the layout you need.', boxPhoto('homes')],
+      ['Schools and dormitories', 'One room layout, repeated.', divisionPhoto('prefabrication')],
+      ['Rentals and housing', 'Repeatable units with shared access.', boxPhoto('rentals')],
     ];
+    // The same specifications grouped into four boxes for phones.
+    const specBoxes = [
+      ['Module size', '7.2 × 3.6 m', '3 m high, about 23 m² of floor'],
+      ['Stacks up to', '3 storeys', 'About 2.5 m corridor between facing modules'],
+      ['Walls and roof', '15 cm, 12 cm', 'Reinforced concrete'],
+      ['Strength', '3,000–5,000', 'PSI concrete'],
+    ];
+    const specNote =
+      'Single-storey modules can use thinner walls. Module lengths can be adjusted to suit lot setbacks.';
     const specs = [
       ['Module size', '7.2 × 3.6 × 3 m'],
       ['Floor area', 'About 23 m²'],
@@ -188,33 +270,41 @@ window.TechouseDivisions = (() => {
       ['projects', 'Projects'],
       ['prefab-delivery', 'Delivery'],
     ])}<div class="division-wrap construction-content prefab-content">
-    <div class="prefab-story-controls" role="tablist" aria-label="Prefab sections">
-      ${[['prefab-specs', 'Module'], ['prefab-made', 'How it’s made'], ['prefab-uses', 'Applications']].map(([id, label], i) => `<button type="button" role="tab" id="${id}-tab" data-prefab-tab="${i}" aria-controls="${id}" aria-selected="${i === 0}"${i ? ' tabindex="-1"' : ''}>${label}</button>`).join('')}
-    </div>
-    <div class="prefab-story-track" id="prefab-story">
     <section id="prefab-specs" class="division-section">
-      <div class="section-heading"><h2>Explore the standard module</h2><p>See how one concrete room is sized and how modules can stack.</p></div>
+      <div class="section-heading"><h2>${both('Explore the standard module', 'The standard module')}</h2><p>See how one concrete room is sized and how modules can stack.</p></div>
       <div class="prefab-module-layout">
-        <figure class="module-3d" data-module-3d><figcaption><span>Drag to rotate the model.</span><button type="button" data-m3d-stack aria-pressed="false"><span>Stack to 3 storeys</span></button></figcaption></figure>
-        <details class="prefab-module-specs"${matchMedia('(max-width: 600px)').matches ? '' : ' open'}>
+        <figure class="module-3d" data-module-3d><figcaption><span>${both('Drag to rotate the model.', 'Drag to turn it')}</span><button type="button" class="pd-wide" data-m3d-stack aria-pressed="false"><span>Stack to 3 storeys</span></button></figcaption></figure>
+        <div class="module-storeys pd-phone" role="group" aria-label="Storeys shown">${['1 storey', '2 storeys', '3 storeys'].map((label, i) => `<button type="button" data-m3d-storeys="${i + 1}" aria-pressed="${!i}">${label}</button>`).join('')}</div>
+        <dl class="module-boxes pd-phone">${specBoxes.map(([term, value, more]) => `<div class="pd-card"><dt>${term}</dt><dd><strong>${value}</strong><span>${more}</span></dd></div>`).join('')}</dl>
+        <p class="module-note pd-phone">${specNote} Each module’s canopy is about 1 m.</p>
+        <details class="prefab-module-specs pd-wide" open>
           <summary><h3>Module specifications</h3></summary>
           <dl class="division-specs">${specs.map(([term, value], i) => `<div${i < 4 ? ' class="is-key"' : ''}><dt>${term}</dt><dd>${value}</dd></div>`).join('')}</dl>
-          <p class="division-note">Single-storey modules can use thinner walls. Module lengths can be adjusted to suit lot setbacks.</p>
+          <p class="division-note">${specNote}</p>
         </details>
       </div>
     </section>${steps(
       'prefab-made',
-      'How the modules are made',
+      both('How the modules are made', 'How a module is made'),
       'From the steel mould to a concrete room ready to install.',
       [
-        ['Cast in one mould', 'The walls, posts and roof beam are formed together.'],
-        ['Finish the surfaces', 'The mould forms the room and produces a smooth finish.'],
-        ['Cure the concrete', 'The concrete continues to gain strength after demoulding.'],
+        ['Cast in one mould', both('The walls, posts and roof beam are formed together.', 'Walls, posts and roof beam are formed together.')],
+        ['Finish the surfaces', both('The mould forms the room and produces a smooth finish.', 'The mould leaves a smooth finish.')],
+        ['Cure the concrete', both('The concrete continues to gain strength after demoulding.', 'It keeps gaining strength after it leaves the mould.')],
       ],
     )}
     <section id="prefab-uses" class="division-section">
-      <div class="section-heading"><h2>What you can build with modules</h2></div>
-      <div class="prefab-applications-layout">
+      <div class="section-heading"><h2>${both('What you can build with modules', 'What you can build')}</h2></div>
+      ${photoBoxes(
+        'prefab-boxes',
+        uses.map(([title, text, photo], i) => ({
+          photo,
+          title,
+          text: i ? '' : text,
+          href: '/inquiry?division=prefabrication',
+        })),
+      )}
+      <div class="prefab-applications-layout pd-wide">
         <figure class="prefab-supplier-figure">
           <img src="assets/prefab/prefab-applications.webp" alt="Six examples of prefabricated buildings in landscaped, hillside and waterfront settings" loading="lazy" decoding="async">
         </figure>
@@ -223,8 +313,7 @@ window.TechouseDivisions = (() => {
           <a class="button" href="/inquiry?division=prefabrication">Discuss your project ${arrowIcon()}</a>
         </div>
       </div>
-    </section>
-    </div>${projectsSection()}${faq('prefab-delivery', 'Getting modules<br>to your site.', [
+    </section>${projectsSection()}${faq('prefab-delivery', both('Getting modules<br>to your site.', 'Getting modules to your site'), [
       [
         'How are modules delivered?',
         'Each module weighs about 25 tonnes, similar to a fully loaded 20-foot container. It travels by truck and is set in place by a large crane, so the site needs room for both.',
@@ -263,7 +352,11 @@ window.TechouseDivisions = (() => {
   function page(d, divisions, art, arrow) {
     return `<article class="division-experience" data-division-page="${d.id}"><section class="division-cover">${cover(d, art)}<div class="cover-shade"></div><div class="cover-copy"><a href="/" class="back-divisions">← All divisions</a>${d.id === 'solar' ? `<h1>Turn sunlight into<br>everyday savings.</h1><p>Looking at your electricity bill differently? Explore what solar could mean for your property.</p><a class="button" href="#solar-start" data-scroll="solar-start">${window.TechouseIcons.icon('solar_power')}Let’s find your solar savings </a>` : hero(d, arrow)}</div></section>${d.id === 'solar' ? `<nav class="division-subnav" aria-label="Solar sections"><a href="#products" data-scroll="products">Products</a><a href="#projects" data-scroll="projects">Past projects</a><a href="#estimator" data-scroll="estimator">Savings estimator ↗</a></nav><div class="division-wrap">${solar}</div>` : d.id === 'construction' ? constructionContent(d) : d.id === 'prefabrication' ? prefabricationContent(d) : d.id === 'elevators' ? elevatorContent(d) : d.id === 'development' ? developmentContent(d) : `<div class="division-wrap"><section class="division-section basic-division"><div><h2>${d.tagline}</h2><p>${d.description}</p><a class="text-link" href="/inquiry?division=${d.id}">Start a conversation ${arrow}</a></div><div><span>Let’s start with the essentials</span><ul>${d.prompts.map((p, i) => `<li><small>0${i + 1}</small>${p}</li>`).join('')}</ul></div></section></div>${projectsSection()}`}<section class="division-next"><h2>What else are you building?</h2><div>${divisions
       .filter((x) => x.id !== d.id)
-      .map((x) => `<a href="/divisions/${x.id}">${x.short} ${arrow}</a>`)
+      .map((x) => {
+        // Phones: a photo tile with the icon beside the name.
+        const closed = window.TechouseContent?.isClosed?.(x.id);
+        return `<a href="/divisions/${x.id}"><img class="pd-phone" src="${divisionPhoto(x.id)}" alt="" loading="lazy" decoding="async">${window.TechouseIcons.icon(TILE_ICONS[x.id], 'pd-phone')}${x.short} ${arrow}${closed ? '<small class="pd-phone">Coming soon</small>' : ''}</a>`;
+      })
       .join(
         '',
       )}</div><a class="back-divisions" href="/">← Back to the banners</a></section></article>`;
@@ -533,69 +626,24 @@ window.TechouseDivisions = (() => {
     addEventListener('scroll', ctaWatch, { passive: true });
     ctaWatch();
   }
-  function prefabSlideOffset(track, slide) {
-    return slide.offsetLeft - track.firstElementChild.offsetLeft;
-  }
-
-  // Phones: the three prefab sections are equal-height panels under a row of tabs. Tapping a tab
-  // or swiping sideways changes the panel; on wide screens the sections simply follow each other.
-  function mountPrefabStory() {
-    const track = document.getElementById('prefab-story');
-    if (!track) return;
-    const slides = [...track.children];
-    const tabs = [...document.querySelectorAll('[data-prefab-tab]')];
-    const mobile = matchMedia('(max-width: 600px)');
-    const current = () => Math.round(track.scrollLeft / (prefabSlideOffset(track, slides[1]) || 1));
-    function update() {
-      const active = Math.max(0, Math.min(current(), slides.length - 1));
-      tabs.forEach((tab, index) => {
-        const selected = String(index === active);
-        if (tab.getAttribute('aria-selected') !== selected) tab.setAttribute('aria-selected', selected);
-        tab.tabIndex = index === active ? 0 : -1;
-      });
-      slides.forEach((slide, index) => {
-        slide.inert = mobile.matches && index !== active;
-        if (mobile.matches) {
-          slide.setAttribute('role', 'tabpanel');
-          slide.setAttribute('aria-labelledby', tabs[index].id);
-        } else {
-          slide.removeAttribute('role');
-          slide.removeAttribute('aria-labelledby');
-        }
-      });
-    }
-    function show(index) {
-      track.scrollTo({
-        left: prefabSlideOffset(track, slides[index]),
-        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-      });
-    }
-    tabs.forEach((tab, index) => {
-      tab.addEventListener('click', () => show(index));
-      tab.addEventListener('keydown', (event) => {
-        const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-        if (!step) return;
-        event.preventDefault();
-        const to = (index + step + tabs.length) % tabs.length;
-        show(to);
-        tabs[to].focus();
-      });
-    });
-    track.addEventListener('scroll', update, { passive: true });
-    const observer = new ResizeObserver(() => {
-      if (track.isConnected) update();
-      else observer.disconnect();
-    });
-    // Watching the track also handles desktop/mobile changes while the page is open.
-    observer.observe(track);
-    update();
+  // Construction on phones: two tabs swap the "Two ways we build" cards.
+  function mountBuildMethods() {
+    const root = document.querySelector('.build-methods');
+    const tabs = [...(root?.querySelectorAll('[data-build-method]') || [])];
+    const cards = [...(root?.querySelectorAll('.build-method') || [])];
+    tabs.forEach((tab, index) =>
+      tab.addEventListener('click', () => {
+        tabs.forEach((other, i) => other.setAttribute('aria-pressed', String(i === index)));
+        cards.forEach((card, i) => (card.hidden = i !== index));
+      }),
+    );
   }
 
   function mount() {
     window.TechouseSolar?.mount();
     revealBlocks();
     mountBarCta();
-    mountPrefabStory();
+    mountBuildMethods();
     document.querySelectorAll('[data-scroll]').forEach((a) =>
       a.addEventListener('click', (e) => {
         e.preventDefault();
@@ -611,15 +659,6 @@ window.TechouseDivisions = (() => {
         requestAnimationFrame(() => {
           const destination =
             target.id === 'solar-technical' ? target.querySelector('#products') : target;
-          const story = destination?.parentElement;
-          if (story?.id === 'prefab-story' && matchMedia('(max-width: 600px)').matches) {
-            story.scrollLeft = prefabSlideOffset(story, destination);
-            story.previousElementSibling.scrollIntoView({
-              behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-              block: 'start',
-            });
-            return;
-          }
           destination?.scrollIntoView({
             behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
             block: 'start',
@@ -1225,9 +1264,5 @@ window.TechouseDivisions = (() => {
     }).join('');
     return `<details class="division-menu-branch"><summary>Our divisions ${window.TechouseIcons.icon('expand_more')}</summary><ul>${links}<li><a href="/divisions"${currentPath === '/divisions' ? ' aria-current="page"' : ''}>View all divisions ${arrowIcon()}</a></li></ul></details>`;
   }
-  // Module specifications fold away on phones only; larger screens always show them.
-  matchMedia('(min-width: 601px)').addEventListener('change', (event) => {
-    document.querySelectorAll('details.prefab-module-specs').forEach((d) => (d.open = event.matches));
-  });
-  return { CTA, page, enter, mount, preservePreviousPage, clearPreviousPage, navigationDisclosure };
+  return { CTA, TILE_ICONS, page, enter, mount, preservePreviousPage, clearPreviousPage, navigationDisclosure };
 })();
