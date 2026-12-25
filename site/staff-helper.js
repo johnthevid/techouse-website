@@ -1,6 +1,6 @@
 /** TIP staff guide. Runs in the browser; sends no data and never saves on the user’s behalf. */
 window.TechouseStaffHelper = (() => {
-  const desktop = matchMedia('(min-width: 1024px)');
+  const desktop = matchMedia('(min-width: 901px)');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const icon = (name) => window.TechouseIcons.icon(name);
   // Each guide: the page it runs on, words people use for it (synonyms included), the kind of task
@@ -13,8 +13,8 @@ window.TechouseStaffHelper = (() => {
       words: 'project story portfolio case reference job work showcase',
       steps: [
         ['Start a separate project', 'Click Add project to give your new project a place of its own.', '[data-new-project]', 'Add project button'],
-        ['Add project facts and photos', 'Tell the story with approved details and photos. If you’re using a reference project, keep it labelled as an example.', '#project-editor'],
-        ['Review and save', 'Still working on it? Keep it in Draft. When it’s ready for visitors, choose Published and save.', '#project-editor button[type="submit"]'],
+        ['Add project facts and photos', 'Go through Photos, Basics and Extras. If you’re using a reference project, keep it labelled as an example.', '#project-editor'],
+        ['Review and save', 'Still working on it? Choose Save draft. When it’s ready for visitors, choose Publish.', '[data-publish-project]'],
       ],
     },
     'project-edit': {
@@ -23,9 +23,9 @@ window.TechouseStaffHelper = (() => {
       action: 'edit delete',
       words: 'project story portfolio case reference job work showcase unpublish draft',
       steps: [
-        ['Find the project', 'Search the project library, or filter it by division or status.', '.managed-project-row, #project-library-search, .project-library'],
-        ['Edit it', 'Choose Edit to load the project into the editor, change what you need, then save.', '[data-edit-project]'],
-        ['Or remove it', 'Choose Remove, then confirm. Removing takes it off the website and can’t be undone. To hide it for now, set it to Draft instead.', '[data-delete-project]'],
+        ['Find the project', 'Search the list, or filter it by division or status.', '.managed-project-list, #project-library-search'],
+        ['Edit it', 'Click the project to open it, change what you need, then publish.', '[data-edit-project]', 'project'],
+        ['Or remove it', 'Choose Remove project, then confirm. This can’t be undone. To hide it for now, choose Take off the website instead.', '[data-delete-project]'],
       ],
     },
     'products-add': {
@@ -34,9 +34,9 @@ window.TechouseStaffHelper = (() => {
       action: 'add',
       words: 'product solar panel module inverter battery storage equipment catalogue catalog skyworth item datasheet',
       steps: [
-        ['Open Add product', 'Choose Add product, or use “Add to …” under a category in the list.', '#px-tab-add', 'Add product tab'],
+        ['Start a product', 'Choose Add a product.', '[data-new-product]', 'Add button'],
         ['Fill in the details', 'Pick the category, then add the name, specifications, an image and the datasheet if you have one.', '[data-product-form]'],
-        ['Save it', 'Keep it as a draft while it’s being checked, or publish it to show it on the solar equipment pages. Page preview shows it in place first.', '[data-product-form] button[type="submit"]'],
+        ['Save it', 'Save a draft while it’s being checked, or publish it to show it on the solar equipment pages. See the page shows it in place first.', '[data-publish-product]'],
       ],
     },
     'products-edit': {
@@ -45,9 +45,9 @@ window.TechouseStaffHelper = (() => {
       action: 'edit',
       words: 'product solar panel module inverter battery storage equipment catalogue catalog skyworth item datasheet price spec specification order reorder image',
       steps: [
-        ['Choose the product', 'Pick it in the list on the left. Use the filters to narrow it to panels, inverters or batteries. The arrows change the order on the website.', '.px-list-wrap'],
+        ['Choose the product', 'Click it in the list. Search or filter to narrow it down. Change order sets the order on the website.', '.oc-groups'],
         ['Change the details', 'Edit the name, specifications, image or datasheet in the form.', '[data-product-form]'],
-        ['Save it', 'Save to update the solar equipment pages. Page preview shows the change in place first.', '[data-product-form] button[type="submit"]'],
+        ['Save it', 'Publish to update the solar equipment pages. See the page shows the change in place first.', '[data-publish-product]'],
       ],
     },
     'products-delete': {
@@ -56,8 +56,8 @@ window.TechouseStaffHelper = (() => {
       action: 'delete',
       words: 'product solar panel module inverter battery storage equipment catalogue catalog skyworth item',
       steps: [
-        ['Choose the product', 'Pick the product you want to remove in the list on the left.', '.px-list-wrap'],
-        ['Delete it', 'Choose Delete product at the bottom of the form, then confirm. To hide it for now instead, set it to Draft and save.', '[data-delete-product]'],
+        ['Choose the product', 'Click the product you want to remove.', '[data-pick-product]', 'product'],
+        ['Remove it', 'Choose Remove product, then confirm. To hide it for now instead, choose Take off the website.', '[data-delete-product]'],
       ],
     },
     inquiries: {
@@ -67,7 +67,7 @@ window.TechouseStaffHelper = (() => {
       words: 'inquiry customer lead request message quote status note follow spreadsheet export download csv',
       steps: [
         ['Find the request', 'Try searching by name, email or location. You can also narrow the list with the filters.', '[data-inquiry-search]'],
-        ['Open the inquiry', 'Open the request to see what the customer needs. You can change its status or leave a note for the team.', '.ix-list-wrap'],
+        ['Open the inquiry', 'Open the request to see what the customer needs. You can change its status or leave a note for the team.', '[data-inquiry-list]'],
       ],
     },
     'inquiry-delete': {
@@ -76,8 +76,8 @@ window.TechouseStaffHelper = (() => {
       action: 'delete',
       words: 'inquiry customer lead request message spam',
       steps: [
-        ['Open the inquiry', 'Find the request in the list and open it.', '.ix-list-wrap'],
-        ['Delete it', 'Choose Delete inquiry at the bottom, then Delete permanently. This can’t be undone; for spam, setting the status to Spam keeps a record instead.', '[data-delete-stored-inquiry], .ix-detail-foot'],
+        ['Open the inquiry', 'Find the request in the list and open it.', '[data-inquiry-list]'],
+        ['Delete it', 'Choose Delete inquiry at the bottom, then Delete for good. This can’t be undone; for spam, setting the status to Spam keeps a record instead.', '[data-delete-stored-inquiry]'],
       ],
     },
     calendar: {
@@ -86,8 +86,8 @@ window.TechouseStaffHelper = (() => {
       action: 'edit',
       words: 'visit calendar slot booking appointment schedule site survey inspection',
       steps: [
-        ['Choose a date', 'Pick a day in Month or Week view. I’ll point you to the visits listed below the calendar.', '.visit-calendar-grid'],
-        ['Review the visit', 'If the team can make it, approve the visit and let the customer know. If plans change, release the slot to make it available again.', '[data-calendar-agenda]'],
+        ['Choose a date', 'Pick a day in Month or Week view to see its visits.', '.oh-grid'],
+        ['Review the visit', 'If the team can make it, confirm the visit and let the customer know. If plans change, free up the time so someone else can book it.', '[data-calendar-agenda]'],
       ],
     },
     posts: {
@@ -96,8 +96,8 @@ window.TechouseStaffHelper = (() => {
       action: 'add edit',
       words: 'post update news article blog announcement publish',
       steps: [
-        ['Create a post', 'Choose Create a post. To change an existing one, use Edit on its row instead.', 'a[href="#/office/new"]'],
-        ['Write and publish', 'Add a title, short introduction and the content, choose the division and cover, then publish or save it as a draft.', '.post-table, #post-form'],
+        ['Write an update', 'Choose Write an update. To change an existing one, click its row instead.', 'a[href="#/office/new"]', 'Write an update button'],
+        ['Write and publish', 'Go through the photo, headline and text, then publish or save it as a draft.', '#post-form'],
       ],
     },
     'posts-delete': {
@@ -106,8 +106,8 @@ window.TechouseStaffHelper = (() => {
       action: 'delete',
       words: 'post update news article blog announcement',
       steps: [
-        ['Find the post', 'Search or filter the list of posts.', '#post-search'],
-        ['Delete it', 'Choose Delete on its row, then confirm. A published post also disappears from the website’s Updates section.', '[data-delete-post]'],
+        ['Find the update', 'Search or filter the list, then click the update to open it.', '#post-rows'],
+        ['Remove it', 'Choose Remove update, then confirm. A published update also disappears from the website.', '[data-delete-post]'],
       ],
     },
     contact: {
@@ -123,55 +123,53 @@ window.TechouseStaffHelper = (() => {
     },
     text: {
       name: 'Change website text',
-      route: '/office/customizer',
+      route: '/office/customizer/homepage',
       action: 'edit',
       words: 'text wording words copy headline title paragraph about promise question customize customizer',
       steps: [
-        ['Find the section you want to edit', 'Pick the section with the wording you’d like to change.', '#website-customizer .customizer-sidebar'],
-        ['Review the changes', 'Take a look at the draft preview. Once the wording is approved, save your changes.', '.customizer-savebar'],
+        ['Find the section you want to edit', 'Pick the step with the wording you’d like to change. About and the division pages have their own entry under Pages.', '#website-customizer .of-steps'],
+        ['Review the changes', 'Take a look at the preview. Once the wording is approved, publish it.', '.office-view-actions'],
       ],
     },
     photos: {
       name: 'Change a division photo',
-      route: '/office/customizer',
+      route: '/office/customizer/homepage',
       action: 'edit add delete',
       words: 'image photo picture banner division cover background logo elevator',
       steps: [
         ['Open Division banners', 'Choose Division banners. Each division has one photo, used on the homepage, its division page, Our divisions and the About story.', '[data-customizer-section="banners"]', 'Division banners section'],
-        ['Pick the division and upload', 'Choose the division in the preview, then upload a new photo or remove yours to go back to the default.', '[data-image-select], .banner-image-selector'],
-        ['Save your changes', 'Check the preview, then save.', '.customizer-savebar'],
+        ['Pick the division and upload', 'Choose the division in the preview, then upload a new photo or remove yours to go back to the default.', '.division-edit-tabs, [data-image-select]'],
+        ['Save your changes', 'Check the preview, then save.', '.office-view-actions'],
       ],
     },
     intro: {
       name: 'Change the opening animation',
-      route: '/office/customizer',
+      route: '/office/customizer/homepage',
       action: 'edit',
       words: 'opening intro animation duration length speed seconds logo promise splash',
       steps: [
         ['Open Opening message', 'Choose Opening message.', '[data-customizer-section="opening"]', 'Opening message section'],
         ['Set the duration', 'Move the slider from 1 to 5 seconds. Replay intro animation previews it.', '#custom-intro-seconds'],
-        ['Save your changes', 'Save to use the new duration on the website.', '.customizer-savebar'],
+        ['Save your changes', 'Save to use the new duration on the website.', '.office-view-actions'],
       ],
     },
     'division-pages': {
       name: 'Open or close a division page',
-      route: '/office/customizer',
+      route: '/office/customizer/divisions',
       action: 'edit',
       words: 'division page open close closed coming soon hide show enable disable construction prefabrication development elevators',
       steps: [
-        ['Open Division pages', 'Choose Division pages.', '[data-customizer-section="division-pages"]', 'Division pages section'],
         ['Switch a page on or off', 'Untick a division to show “Coming soon” instead of its page, then save.', '.division-page-toggles'],
       ],
     },
     'solar-rate': {
       name: 'Update the electricity rate',
-      route: '/office/customizer',
+      route: '/office/customizer/solar',
       action: 'edit',
-      words: 'electricity rate meralco kwh calculator solar tariff price booking cal maps key geoapify satellite esri arcgis',
+      words: 'electricity rate meralco kwh calculator solar tariff price',
       steps: [
-        ['Open Solar calculator', 'Choose Solar calculator.', '[data-customizer-section="solar-rate"]', 'Solar calculator section'],
-        ['Enter the new rate', 'Use the all-in residential rate from Meralco’s monthly advisory, and say where it came from. The booking page and map keys below need your password to edit.', '#custom-electricity-rate'],
-        ['Save your changes', 'Save to update the calculator on the website.', '.customizer-savebar'],
+        ['Enter the new rate', 'Use the all-in residential rate from Meralco’s monthly advisory, and say where it came from.', '#custom-electricity-rate'],
+        ['Save your changes', 'Save to update the calculator on the website.', '.office-view-actions'],
       ],
     },
     traffic: {
@@ -181,11 +179,11 @@ window.TechouseStaffHelper = (() => {
       words: 'traffic visitor visit analytics stats statistics lead source campaign tracked link utm ad facebook',
       steps: [
         ['Read the headlines', 'Visits, inquiries and the division with the most interest for the period you pick at the top.', '.ix-headlines'],
-        ['Open More details', 'Steps from visit to inquiry, campaigns, devices and page status are here, with the tracked link builder for posts and ads.', '.ix-more > summary', 'More details'],
+        ['Open More details', 'Campaigns, devices and page status are here, with the tracked link maker for posts and ads.', '.rp-more'],
       ],
     },
     bugs: {
-      name: 'Report a bug',
+      name: 'Report a problem',
       route: '/office/bug-report',
       action: 'add',
       words: 'bug broken error problem issue report not working glitch',
@@ -197,6 +195,12 @@ window.TechouseStaffHelper = (() => {
   };
   // The first topics shown; the rest are a click away.
   const featured = ['projects', 'products-add', 'inquiries', 'posts', 'contact', 'text'];
+  // Staff who are not administrators cannot do these, so TIP does not offer them.
+  if (window.TechouseAdmin?.role === 'staff') {
+    delete guides.contact;
+    delete guides['inquiry-delete'];
+    featured.splice(featured.indexOf('contact'), 1, 'calendar');
+  }
   // Words people use for the same thing, mapped to one form before matching.
   const synonyms = {
     create: 'add', new: 'add', upload: 'add', insert: 'add', put: 'add', make: 'add', publish: 'add', write: 'add',
@@ -236,6 +240,7 @@ window.TechouseStaffHelper = (() => {
       .sort((x, y) => y[1] - x[1]);
   }
   let host,
+    avatar,
     panel,
     tour,
     offer,
@@ -314,9 +319,11 @@ window.TechouseStaffHelper = (() => {
       .join('');
     return `<div class="staff-helper-step-label">${esc(guide.name)} · Step ${step + 1} of ${steps.length}</div><div class="staff-helper-progress" aria-hidden="true">${dots}</div><h2 tabindex="-1">${esc(current[0])}</h2><p>${esc(current[1])}</p><p class="staff-helper-target-note" role="status"></p><div class="staff-helper-tour-actions"><button data-helper="back" ${step === 0 ? 'disabled' : ''}>Back</button><button class="button" data-helper="next">${step === steps.length - 1 ? 'Finish guide' : 'Next step'}</button></div><button class="staff-helper-link" data-helper="end">Exit guide</button>`;
   }
+  // Ask TIP lives in the office menu, so nothing floats over the page.
+  const openers = () => document.querySelectorAll('[data-ask-tip]');
   function render(direction = 0) {
     if (!host) return;
-    host.querySelector('.staff-helper-launcher').setAttribute('aria-expanded', String(open));
+    openers().forEach((button) => button.setAttribute('aria-expanded', String(open)));
     host.classList.toggle('is-touring', open && !!tour);
     if (!open) {
       cancelAnimationFrame(raf);
@@ -346,6 +353,7 @@ window.TechouseStaffHelper = (() => {
     panel.innerHTML = `<header><strong>${tour ? 'Guided walkthrough' : 'Need a hand?'}</strong><button type="button" data-helper="close" aria-label="Close TIP">${icon('close')}</button></header><div class="staff-helper-content">${
       tour ? tourScreen() : offer ? offerScreen() : menu()
     }</div>`;
+    panel.querySelector('header').prepend(avatar);
     if (!tour) {
       clearRing();
       resetPosition();
@@ -466,19 +474,44 @@ window.TechouseStaffHelper = (() => {
     suggestions = [];
     answer = '';
     render();
-    host.querySelector('.staff-helper-launcher').focus({ preventScroll: true });
+    openers()[0]?.focus({ preventScroll: true });
   }
   const onRoute = (route) => location.hash.split('?')[0] === '#' + route;
-  // TIP never jumps pages: when the guide's page isn't open, the first step is clicking its menu link.
+  // The menu entry that leads to a page: Website and Settings open first, then the page inside.
+  function pathTo(route) {
+    const link = (to, label, selector = `a[href="#${to}"]`) => ({ to, label, selector });
+    const website = link('/office/customizer', 'Website', '.office-menu-nav [data-tab="website"]');
+    const settings = link('/office/settings', 'Settings', '.office-menu-nav [data-tab="settings"]');
+    const parts = { projects: 'Projects', products: 'Products', posts: 'Updates' };
+    const [, , part, page] = route.split('/');
+    if (page) return [website, link(route, 'this page in the list')];
+    if (parts[part])
+      return [
+        website,
+        link(route, parts[part], `:is(.office-nav-parts, .office-parts) a[href="#${route}"]`),
+      ];
+    if (part === 'contact') return [settings, link(route, 'Contact details')];
+    if (part === 'bug-report') return [settings, link(route, 'Report a problem')];
+    const label = document
+      .querySelector(`.office-menu-nav a[href="#${route}"] .office-nav-label`)
+      ?.textContent.trim();
+    return [link(route, label || 'the page')];
+  }
+  // TIP never jumps pages: when the guide's page isn't open, the first steps are its menu links.
   function planSteps(id) {
     const guide = guides[id];
     if (onRoute(guide.route)) return guide.steps;
-    const link = document.querySelector(`.office-menu-nav a[href="#${guide.route}"], a[href="#${guide.route}"]`);
-    const label =
-      (link?.querySelector('.office-rail-label') || link)?.textContent.trim().replace(/\s+/g, ' ') ||
-      'the page';
+    let path = pathTo(guide.route);
+    const seen = [...document.querySelectorAll(path.at(-1).selector)].some((el) => el.getClientRects().length);
+    if (seen || onRoute(path[0].to)) path = path.slice(-1);
     return [
-      [`Open ${label}`, `Click ${label} in the menu on the left. I’ll carry on once the page opens.`, `.office-menu-nav a[href="#${guide.route}"], a[href="#${guide.route}"]`, label, true],
+      ...path.map(({ to, label, selector }) => [
+        `Open ${label}`,
+        `Click ${label}. I’ll carry on once the page opens.`,
+        selector,
+        label,
+        to,
+      ]),
       ...guide.steps,
     ];
   }
@@ -519,9 +552,11 @@ window.TechouseStaffHelper = (() => {
       return;
     }
     if (host) {
-      if (tour && steps[step]?.[4] && onRoute(guides[tour].route)) {
-        // The person clicked the highlighted link: move on to the first step on that page.
-        step++;
+      const reached = () =>
+        steps[step]?.[4] && (onRoute(steps[step][4]) || onRoute(guides[tour].route));
+      if (tour && reached()) {
+        // The person clicked the highlighted link: move on to the next step.
+        while (reached()) step++;
         render(1);
         focusStep();
       } else if (tour && !steps[step]?.[4] && !onRoute(guides[tour].route)) {
@@ -534,28 +569,14 @@ window.TechouseStaffHelper = (() => {
     host = document.createElement('aside');
     host.id = 'staff-helper';
     host.setAttribute('aria-label', 'TIP staff guidance');
-    host.innerHTML = `<button type="button" class="staff-helper-launcher" aria-label="Open TIP staff helper" aria-expanded="false" aria-controls="staff-helper-panel"><canvas aria-hidden="true" width="112" height="112"></canvas><span class="staff-helper-greeting" aria-hidden="true">Hi, I’m TIP. Need a hand?</span></button><section id="staff-helper-panel" role="region" aria-label="TIP staff helper" hidden></section>`;
+    host.innerHTML = `<section id="staff-helper-panel" role="region" aria-label="TIP staff helper" hidden></section>`;
     document.body.append(host);
     panel = host.querySelector('#staff-helper-panel');
-    const launcher = host.querySelector('.staff-helper-launcher');
-    const avatar = launcher.querySelector('canvas');
+    avatar = document.createElement('canvas');
+    avatar.width = avatar.height = 112;
+    avatar.className = 'staff-helper-avatar';
+    avatar.setAttribute('aria-hidden', 'true');
     disposeAvatar = window.TechouseTipAvatar.mount(avatar);
-    let press;
-    launcher.addEventListener('click', () => {
-      if (!still()) {
-        press?.cancel();
-        press = avatar.animate(
-          [{ transform: 'scale(.88)' }, { transform: 'scale(1.08)', offset: 0.58 }, { transform: 'none' }],
-          { duration: 250, easing: 'ease-out' },
-        );
-      }
-      if (open) close();
-      else {
-        open = true;
-        render();
-        panel.querySelector('button').focus();
-      }
-    });
     panel.addEventListener('click', (event) => {
       const topic = event.target.closest('[data-guide]');
       if (topic) return propose(topic.dataset.guide);
@@ -579,12 +600,12 @@ window.TechouseStaffHelper = (() => {
       }
       if (!tour) return;
       let direction = 1;
-      if (action === 'next' && steps[step]?.[4] && !onRoute(guides[tour].route)) {
+      if (action === 'next' && steps[step]?.[4] && !onRoute(steps[step][4])) {
         const note = panel.querySelector('.staff-helper-target-note');
-        if (note) note.textContent = `Click the highlighted ${steps[step][3]} in the menu first. That’s the step.`;
+        if (note) note.textContent = `Click the highlighted ${steps[step][3]} first. That’s the step.`;
         return;
       }
-      if (action === 'back' && steps[step - 1]?.[4] && onRoute(guides[tour].route)) return;
+      if (action === 'back' && steps[step - 1]?.[4]) return;
       if (action === 'next' && step + 1 < steps.length) step++;
       else if (action === 'back' && step > 0) {
         step--;
@@ -613,7 +634,7 @@ window.TechouseStaffHelper = (() => {
         answer = 'Here are the closest guides. Pick one:';
       } else
         answer = security
-          ? 'Open Account security in the menu to change your password, authenticator, email notifications or quote verification.'
+          ? 'Open Settings in the menu to change your password, authenticator, email notifications or customer email checks.'
           : 'I couldn’t match that to a guide yet. Try other words, like “add solar product”, or show all guides.';
       render();
       panel.querySelector('#staff-helper-input')?.focus({ preventScroll: true });
@@ -637,6 +658,13 @@ window.TechouseStaffHelper = (() => {
     },
     true,
   );
+  document.addEventListener('click', (event) => {
+    if (!host || !event.target.closest?.('[data-ask-tip]')) return;
+    if (open) return close();
+    open = true;
+    render();
+    panel.querySelector('button').focus();
+  });
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || !open || document.querySelector('dialog[open]')) return;
     if (!host?.contains(document.activeElement)) return;

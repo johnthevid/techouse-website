@@ -202,10 +202,17 @@ test('browser: system admin sees Team accounts tab and 30 personalized greetings
   await sys.page.click('#security-tab-accounts');
   await sys.page.waitForSelector('#team-accounts-list .team-account-row');
 
+  // Settings links to this tab directly; signed in, the page uses the shared menu.
+  await sys.page.goto(f.env.APP_ORIGIN + '/office.html#/office/settings');
+  await sys.page.getByRole('link', { name: 'Team accounts' }).click();
+  await sys.page.waitForSelector('#security-tab-accounts[aria-selected="true"]');
+  assert.equal(await sys.page.locator('#security-pane-accounts').isVisible(), true);
+  assert.equal(await sys.page.locator('.office-menu-nav').isVisible(), true);
+
   await sys.page.goto(f.env.APP_ORIGIN + '/office.html#/office');
   await sys.page.waitForSelector('#office-overview-live h1');
   const dexHeading = await sys.page.locator('#office-overview-live h1').textContent();
-  assert.match(dexHeading, /Dex/, `Expected Dex in overview greeting, got: ${dexHeading}`);
+  assert.match(dexHeading, /^Good (morning|afternoon|evening), Dex$/, `Expected a greeting for Dex, got: ${dexHeading}`);
 
   const greetingCount = await sys.page.evaluate(() => {
     const all = Object.values(window.TechouseGreetings.bands).flat();
@@ -247,9 +254,16 @@ test('browser: system admin sees Team accounts tab and 30 personalized greetings
   await staff.page.waitForSelector('#account-security:not([hidden])');
   assert.equal(await staff.page.locator('#security-tab-accounts').isHidden(), true);
 
+  await staff.page.goto(f.env.APP_ORIGIN + '/admin#security-accounts');
+  await staff.page.waitForSelector('#security-tab-password[aria-selected="true"]');
+  assert.equal(await staff.page.locator('#security-pane-accounts').isHidden(), true);
+  await staff.page.goto(f.env.APP_ORIGIN + '/office.html#/office/settings');
+  await staff.page.getByRole('link', { name: /^Your password/ }).waitFor();
+  assert.equal(await staff.page.getByRole('link', { name: 'Team accounts' }).count(), 0);
+
   await staff.page.goto(f.env.APP_ORIGIN + '/office.html#/office');
   await staff.page.waitForSelector('#office-overview-live h1');
   const staffHeading = await staff.page.locator('#office-overview-live h1').textContent();
-  assert.match(staffHeading, /Techouse/, `Expected Techouse in overview greeting, got: ${staffHeading}`);
+  assert.match(staffHeading, /^Good (morning|afternoon|evening), Techouse$/, `Expected a greeting for Techouse, got: ${staffHeading}`);
   await staff.context.close();
 });

@@ -457,7 +457,13 @@ window.TechouseCatalogue = (() => {
       const card = previewFocus
         ? document.querySelector(`[data-product-id="${CSS.escape(previewFocus)}"]`)
         : null;
-      if (refocus && card) card.scrollIntoView({ block: 'center', behavior: 'instant' });
+      // Not scrollIntoView: from inside the frame it would also scroll the back office around it.
+      const box = refocus && card?.getBoundingClientRect();
+      if (box)
+        window.scrollTo({
+          top: scrollY + box.top - (innerHeight - box.height) / 2,
+          behavior: 'instant',
+        });
       else window.scrollTo({ top: y, behavior: 'instant' });
     });
     window.parent.postMessage({ type: 'techouse-products-preview-ready' }, location.origin);

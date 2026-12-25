@@ -1,0 +1,466 @@
+/* Back office: Reports, Settings and Account security. Uses the tokens and .of- parts from office-shell.css. */
+/* Reports */
+.rp-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-bottom: 28px;
+}
+body.office-shell #rp-range-label {
+  margin: 0 0 8px;
+  font-weight: 650;
+}
+.rp-updated {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--of-muted);
+  font-size: 15px;
+}
+.rp-headlines {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 28px;
+}
+.of-empty + .rp-headlines {
+  margin-top: 16px;
+}
+.rp-headlines > div {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 24px 26px 26px;
+}
+.rp-headlines > div + div {
+  border-left: 1px solid var(--of-line);
+}
+.rp-headlines :is(span, small) {
+  color: var(--of-muted);
+  font-size: 16px;
+}
+.rp-headlines small {
+  font-size: 15px;
+}
+.rp-headlines strong {
+  display: flex;
+  align-items: center;
+  min-height: 50px;
+  font: 680 40px/1.2 var(--display);
+  letter-spacing: -0.035em;
+}
+.rp-headlines strong[data-words] {
+  font-size: 28px;
+}
+.rp-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 0.87fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  margin-bottom: 28px;
+}
+.rp-bars {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 16px 24px 30px;
+  list-style: none;
+}
+.rp-bars li {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) 40px;
+  gap: 12px;
+  align-items: center;
+}
+.rp-bars b {
+  text-align: right;
+}
+.rp-track span {
+  display: block;
+  height: 14px;
+  background: var(--of-accent);
+}
+.rp-sources {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.rp-sources :is(th, td) {
+  height: 52px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--of-line);
+  font-weight: 400;
+  text-align: right;
+}
+.rp-sources thead th {
+  height: 44px;
+  border: 0;
+  color: var(--of-muted);
+  font-size: 14px;
+}
+.rp-sources :is(th, td):first-child {
+  padding-left: 24px;
+  text-align: left;
+}
+.rp-sources :is(th, td):last-child {
+  padding-right: 24px;
+  color: var(--of-muted);
+}
+.rp-sources tbody td:nth-child(3) {
+  font-weight: 700;
+}
+.rp-sources small {
+  display: block;
+  color: var(--of-muted);
+  font-size: 14px;
+}
+.rp-fold summary {
+  list-style: none;
+}
+.rp-fold summary::-webkit-details-marker {
+  display: none;
+}
+.rp-fold[open] > summary > svg {
+  transform: rotate(90deg);
+}
+.rp-fold-body {
+  padding: 8px 24px 26px;
+}
+.rp-more > .of-head {
+  padding-bottom: 18px;
+}
+.rp-more > .of-head + .rp-fold > summary {
+  border-top: 1px solid var(--of-line);
+}
+body.office-shell #main .rp-more {
+  --ix-visitors: var(--of-accent);
+  --ix-inquiries: var(--of-gold);
+  --ix-track: var(--of-sage);
+  --ix-slot-0: var(--of-accent);
+  --ix-slot-1: var(--of-gold);
+  --ix-slot-2: var(--of-field-line);
+  --ix-ok-ink: var(--of-ink);
+  --ix-warn-ink: var(--of-red);
+}
+body.office-shell #main .rp-fold-body :is(table, li, dt, dd, p, summary, small, thead th, .ix-key, .ix-x-axis, .ix-series-label, .ix-tip, .ix-countries span) {
+  font-size: 15px;
+}
+body.office-shell #main .rp-fold-body :is(.ix-gridlines text, .ix-x-axis, .ix-tip) {
+  font-size: 13px;
+}
+body.office-shell #main .rp-fold-body :is(.ix-funnel-step, .ix-bar-label) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+body.office-shell #main .rp-fold-body .ix-table-view summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+body.office-shell #main .rp-fold-body .ix-split span {
+  border-radius: 0;
+}
+body.office-shell #main .rp-fold-body tbody th a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+body.office-shell #main .rp-sub {
+  margin: 20px 0 10px;
+  font: 650 16px/1.35 var(--font);
+}
+body.office-shell #main .rp-sub:first-child {
+  margin-top: 0;
+}
+.rp-fold-body output {
+  padding: 13px 16px;
+  border: 1px solid var(--of-line);
+  background: var(--of-page);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.rp-clear {
+  margin-top: 28px;
+}
+body.office-shell #main .rp-clear > .of-muted {
+  margin: 0;
+}
+html[data-office-look] body.office-shell .button.rp-danger {
+  border-color: var(--of-red);
+  color: var(--of-red);
+}
+
+/* Settings */
+.st-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+body.office-shell .st-columns .of-head {
+  padding-bottom: 14px;
+}
+body.office-shell .st-columns .of-head + .of-row,
+.st-look {
+  border-top: 1px solid var(--of-line);
+}
+body.office-shell .st-columns .of-row {
+  min-height: 68px;
+}
+.st-lock {
+  display: grid;
+  color: var(--of-muted);
+}
+.st-lock svg {
+  width: 22px;
+  height: 22px;
+}
+.st-look {
+  padding: 18px 22px 22px;
+}
+body.office-shell #main .st-look h3 {
+  margin: 0 0 10px;
+  font: 650 16px/1.35 var(--font);
+}
+body.office-shell #main .st-look .of-muted {
+  margin-top: 14px;
+}
+.st-reports {
+  display: none;
+}
+body.office-shell .st-reports .of-row {
+  border-top: 0;
+}
+body.office-shell #main .footer-build {
+  width: auto;
+  margin: 28px 0 0;
+  padding: 0;
+  color: var(--of-muted);
+  font-size: 14px;
+}
+
+/* Contact details and Report a problem */
+.st-form {
+  max-width: 820px;
+  scroll-margin-top: 220px;
+}
+.st-history {
+  margin-top: 16px;
+}
+.st-full {
+  grid-column: 1 / -1;
+}
+.st-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+body.office-shell #main .st-to {
+  margin: 0 0 22px;
+  color: var(--of-muted);
+  overflow-wrap: anywhere;
+}
+.st-to strong {
+  color: var(--of-ink);
+}
+body.office-shell #main .st-form > .button {
+  margin-top: 22px;
+}
+body.office-shell #main .st-form :is([data-bug-history-status], .office-bug-status) {
+  margin: 14px 0 0;
+}
+body.office-shell #main .st-form [data-bug-history-list] {
+  margin-top: 14px;
+}
+body.office-shell .st-form input[type='file'] {
+  min-height: 52px;
+  max-width: 100%;
+  font: 400 16px/1.5 var(--font);
+}
+body.office-shell .office-bug-record {
+  border-color: var(--of-line);
+}
+body.office-shell .settings-lock {
+  border-color: var(--of-line);
+  background: var(--of-sage);
+}
+body.office-shell .settings-lock[data-locked='false'] {
+  border-color: var(--of-gold);
+  background: var(--of-sage);
+}
+body.office-shell .settings-lock-state {
+  font-size: 15px;
+}
+body.office-shell .settings-lock-fields:disabled :is(input, textarea, select) {
+  opacity: 1;
+}
+body.office-shell .settings-unlock-error {
+  color: var(--of-red);
+}
+
+/* Account security, signed in. The sign-in page keeps admin.css. */
+body.account-page.office-shell {
+  display: block;
+}
+body.office-shell > .account-footer {
+  display: none;
+}
+body.office-shell #notice {
+  margin: 0 0 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--of-line-strong);
+  background: var(--of-sage);
+  color: var(--of-ink);
+}
+body.office-shell .security-panel {
+  border: 0;
+  background: transparent;
+  padding: 28px 30px 32px;
+}
+body.office-shell #main .security-panel :is(h2, h3) {
+  margin: 0 0 8px;
+  color: var(--of-ink);
+  font: 680 20px/1.25 var(--display);
+  letter-spacing: -0.035em;
+}
+body.office-shell .security-panel p {
+  color: var(--of-muted);
+  font-size: 15px;
+}
+body.office-shell .security-panel :is(.account-security-note, .account-caution) {
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: var(--of-sage);
+  color: var(--of-ink);
+  font-size: 15px;
+}
+body.office-shell #main .security-panel label {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  color: var(--of-ink);
+  font: 650 16px/1.35 var(--font);
+}
+body.office-shell #main .security-panel .account-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-weight: 400;
+}
+body.office-shell .account-checkbox input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--of-accent);
+}
+body.office-shell .security-panel form,
+body.office-shell #inquiry-verification-settings fieldset {
+  gap: 20px;
+}
+body.office-shell .security-forms-stack {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+body.office-shell .account-mail-connection {
+  gap: 20px;
+  padding: 18px;
+  border-color: var(--of-line);
+}
+body.office-shell :is(.team-account-email, .team-role-badge) {
+  color: var(--of-ink);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+html[data-office-look] body.office-shell .button.account-sensitive-action {
+  border-color: var(--of-red);
+  background: var(--of-card);
+  color: var(--of-red);
+}
+
+@media (max-width: 1000px) {
+  .rp-pair,
+  .st-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 900px) {
+  .st-reports {
+    display: block;
+    margin-bottom: 16px;
+  }
+  .rp-headlines {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rp-headlines > div + div {
+    border-top: 1px solid var(--of-line);
+    border-left: 0;
+  }
+  .rp-fold-body {
+    padding: 8px 18px 22px;
+  }
+  .rp-bars {
+    padding-inline: 22px;
+  }
+  .rp-bars li {
+    grid-template-columns: 112px minmax(0, 1fr) 36px;
+  }
+  body.office-shell .security-panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    padding: 22px 18px 24px;
+  }
+  html[data-office-look] body.office-shell .security-panel .button {
+    width: 100%;
+  }
+}
+@media (max-width: 600px) {
+  .rp-sources :is(th, td):last-child {
+    display: none;
+  }
+  .rp-sources :is(th, td):nth-child(3) {
+    padding-right: 22px;
+  }
+  .rp-sources :is(th, td):first-child {
+    padding-left: 22px;
+  }
+}
+body.office-shell #main #office-bug-report {
+  padding: 30px 32px 32px;
+}
+body.office-shell #main .st-form input::file-selector-button {
+  min-height: 44px;
+  margin-right: 12px;
+  padding: 0 14px;
+  border: 1px solid var(--of-field-line);
+  border-radius: 0;
+  background: var(--of-card);
+  color: var(--of-ink);
+  font: 600 15px/1.2 var(--font);
+  cursor: pointer;
+}
+body.office-shell #main .settings-lock-fields > .of-muted {
+  margin-top: 20px;
+}
+body.office-shell .account-security-tabs {
+  position: relative;
+}
+body.office-shell #main :is(.ix-bar, .ix-cell-bar) {
+  border-radius: 0;
+}
+@media (max-width: 900px) {
+  body.office-shell #main #office-bug-report {
+    padding: 22px 18px 24px;
+  }
+}
+body.office-shell #main #bug-attachment {
+  padding: 4px;
+  border: 1px solid var(--of-field-line);
+  background: var(--of-card);
+  color: var(--of-ink);
+}

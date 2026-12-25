@@ -9,7 +9,7 @@ window.TechouseLeaveGuard = (() => {
   const LABELS = {
     'office-contact-form': 'contact details',
     'office-bug-report': 'bug report',
-    'post-form': 'post',
+    'post-form': 'update',
   };
   const baselines = new WeakMap();
   let leaving = false;
@@ -77,7 +77,10 @@ window.TechouseLeaveGuard = (() => {
       status.textContent = 'Saving…';
       // Each form keeps its own save; the guard only presses it and waits for it to finish.
       const before = snapshot(form);
-      form.requestSubmit(form.querySelector('[data-leave-save-button]') || undefined);
+      form.requestSubmit(
+        // form.elements also finds buttons on the view, outside the form.
+        [...form.elements].find((el) => el.matches('[data-leave-save-button]')) || undefined,
+      );
       const saved = await waitForSave(form, before);
       if (saved) {
         modal.close();

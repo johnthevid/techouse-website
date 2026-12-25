@@ -105,12 +105,11 @@ test('the campaign link builder shares the public hostname from the office subdo
   });
   const page = await context.newPage();
   await page.goto(office + '/office.html#/office/traffic');
-  await page.locator('.ix-more > summary').click();
-  await page.locator('.ix-builder summary').click();
+  await page.locator('[data-fold="link"] > summary').click();
   const builder = page.locator('[data-link-builder]');
   await builder.getByLabel('Page').selectOption('/divisions/solar');
   await builder.getByLabel('Type').selectOption('paid');
-  await builder.getByLabel('Campaign name').fill('December Solar');
+  await builder.getByLabel('Name of the post or ad').fill('December Solar');
   const expected = env.APP_ORIGIN + '/divisions/solar?utm_source=facebook&utm_medium=paid&utm_campaign=december-solar';
   assert.equal(await builder.locator('output').textContent(), expected);
   await builder.getByRole('button', { name: 'Copy link' }).click();

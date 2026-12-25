@@ -21,11 +21,15 @@
       crossorigin
     />
     <link rel="stylesheet" href="/styles.css?v=b028ee1c5533" />
-    <link rel="stylesheet" href="/design-system.css?v=d767ea3dc8a1" />
-    <link rel="stylesheet" href="/admin.css?v=a72cf77e65ce" />
+    <link rel="stylesheet" href="/design-system.css?v=f8a929652977" />
+    <link rel="stylesheet" href="/admin.css?v=c6eb73ddd4d1" />
+    <link rel="stylesheet" href="/office-shell.css?v=a03af7abf0ac" />
+    <link rel="stylesheet" href="/office-settings.css?v=7e73c729d3a4" />
+    <script src="/icons.js?v=20fbb68822e7" defer></script>
     <script src="/vendor/qrcodegen.js?v=2511bc17f40a" defer></script>
-    <script src="/office-theme.js?v=eee8411d224a" defer></script>
-    <script src="/admin.js?v=e13a20dfae3e" defer></script>
+    <script src="/office-theme.js?v=0f68bff259f7" defer></script>
+    <script src="/office-shell.js?v=c921cd865c28" defer></script>
+    <script src="/admin.js?v=4e55ab8a16df" defer></script>
   </head>
   <body class="account-page">
     <header id="header">
@@ -39,11 +43,6 @@
             alt="Techouse"
         /></a>
         <span class="account-header-title">Back office</span>
-        <div class="office-theme-switch account-theme-switch" role="group" aria-label="Back office theme">
-          <button type="button" data-theme-choice="light" aria-pressed="true">Light</button>
-          <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
-          <button type="button" data-theme-choice="grey" aria-pressed="false">Grey</button>
-        </div>
         <a class="button small account-site-link" href="/">Back to website</a>
         <button class="button outline account-signout" id="logout" hidden>Sign out</button>
       </div>
@@ -211,11 +210,8 @@
         ><button class="button" id="saved-codes">I have saved these codes</button>
       </section>
       <section id="account-security" hidden>
-        <a class="back-link" href="/office.html#/office">← Back to overview</a>
-        <div class="account-page-heading"
-          ><h1>Account security</h1><p>Manage sign-in security and inquiry email settings.</p></div
-        >
-        <div class="account-security-tabs" role="tablist" aria-label="Account security settings">
+        <div class="of-card">
+        <div class="account-security-tabs of-steps" role="tablist" aria-label="Account security settings">
           <button
             type="button"
             role="tab"
@@ -249,7 +245,7 @@
             aria-controls="security-pane-verification"
             aria-selected="false"
             tabindex="-1"
-            >Quote verification</button
+            >Customer emails</button
           >
           <button
             type="button"
@@ -521,6 +517,7 @@
             </div>
           </div>
         </article>
+        </div>
       </section>
     </main>
     <footer class="account-footer"

@@ -1,0 +1,419 @@
+/* Back office: Home, Inquiries and Visits. Uses the tokens and .of- parts from office-shell.css. */
+body.office-shell #main :is(.oh-over, .oh-sub, .oh-lead, .oh-need, .oh-saved, .oh-wait, .oh-place) {
+  margin: 0;
+  color: var(--of-muted);
+  font-size: 16px;
+  line-height: 1.55;
+}
+body.office-shell #main .oh-need {
+  color: var(--of-ink);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+body.office-shell #main .oh-saved {
+  color: var(--of-ink);
+}
+.oh-saved:empty {
+  display: none;
+}
+body.office-shell #main .oh-wait {
+  padding: 24px 22px;
+}
+body.office-shell #main :is(h2, .oh-over):focus {
+  outline: 0;
+}
+.of-title-lg {
+  overflow-wrap: anywhere;
+}
+body.office-shell .office-view[data-home] .office-view-text p {
+  white-space: normal;
+}
+
+/* Home */
+body.office-shell #main .oh-first .oh-over {
+  margin-bottom: 8px;
+}
+body.office-shell #main .oh-first .oh-lead {
+  max-width: 480px;
+  margin: 8px 0 22px;
+}
+.oh-start {
+  display: grid;
+  padding: 20px 22px 12px;
+}
+body.office-shell .oh-start .of-link {
+  min-height: 46px;
+}
+
+/* Inquiries: the list, then the open one beside it */
+.oh-inbox {
+  display: grid;
+  grid-template-columns: minmax(0, 0.83fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.oh-list {
+  display: grid;
+  gap: 12px;
+  justify-items: stretch;
+  min-width: 0;
+}
+.oh-list > .of-link {
+  justify-self: start;
+}
+.oh-open {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  scroll-margin-top: 160px;
+}
+.oh-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+}
+html[data-office-look] body.office-shell #main .oh-filter select {
+  width: auto;
+  field-sizing: content;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 4px 0 0;
+  border: 0;
+  background-color: transparent;
+  font-weight: 650;
+  cursor: pointer;
+}
+html[data-office-look] body.office-shell #main .oh-filter option {
+  background-color: var(--of-card);
+  color: var(--of-ink);
+}
+.oh-bar .of-link:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+body.office-shell #main .oh-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+body.office-shell #main .oh-rows li {
+  margin: 0;
+}
+body.office-shell .oh-rows li:first-child .of-row {
+  border-top: 0;
+}
+.oh-rows .of-row {
+  scroll-margin: 220px 0 100px;
+}
+.oh-state,
+.of-row-side time {
+  display: block;
+}
+.oh-state {
+  color: var(--of-ink);
+}
+.oh-state[data-fresh] {
+  font-weight: 700;
+}
+.oh-detail {
+  display: grid;
+  gap: 24px;
+  padding: 30px 28px 32px;
+}
+.oh-detail > * {
+  min-width: 0;
+}
+body.office-shell #main .oh-detail h3,
+body.office-shell #main .oh-visit h3 {
+  margin: 0 0 6px;
+  color: var(--of-ink);
+  font: 650 16px/1.35 var(--font);
+  letter-spacing: 0;
+}
+body.office-shell #main .oh-detail .oh-sub {
+  margin-top: 8px;
+}
+.oh-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+body.office-shell #main .oh-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 16px 0 0;
+}
+body.office-shell #main .oh-facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 150px) minmax(0, 1fr);
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+body.office-shell #main .oh-facts :is(dt, dd) {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+body.office-shell #main .oh-facts dt {
+  color: var(--of-muted);
+}
+body.office-shell #main .oh-facts dd {
+  color: var(--of-ink);
+}
+.oh-visit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 16px 0;
+  border: solid var(--of-line);
+  border-width: 1px 0;
+}
+body.office-shell #main .oh-visit :is(h3, p) {
+  margin: 0;
+}
+.oh-visit small {
+  display: block;
+  color: var(--of-muted);
+  font-size: 15px;
+}
+.oh-visit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+body.office-shell #main .oh-more summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.oh-more summary::-webkit-details-marker {
+  display: none;
+}
+.oh-more summary svg {
+  width: 20px;
+  height: 20px;
+}
+.oh-more[open] summary svg {
+  transform: rotate(180deg);
+}
+body.office-shell #main .oh-more .oh-facts {
+  margin-top: 4px;
+}
+.oh-foot {
+  padding-top: 12px;
+  border-top: 1px solid var(--of-line);
+}
+body.office-shell #main .oh-foot p {
+  flex: 1 0 100%;
+  margin: 0;
+}
+html[data-office-look] body.office-shell .button.oh-danger {
+  border-color: var(--of-red);
+  color: var(--of-red);
+}
+body.office-shell .oh-back {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: 650 16px/1.2 var(--font);
+  cursor: pointer;
+}
+.office-bar-logo[hidden] {
+  display: none;
+}
+
+/* Visits: what needs an answer, then the calendar */
+.oh-visits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.oh-visits > .of-empty {
+  grid-column: 1 / -1;
+}
+.oh-agenda {
+  padding: 26px 28px 28px;
+  scroll-margin-top: 170px;
+}
+.oh-entry + .oh-entry {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--of-line);
+}
+body.office-shell #main .oh-agenda .oh-over {
+  margin-bottom: 6px;
+}
+body.office-shell #main .oh-entry .oh-sub {
+  margin: 8px 0 20px;
+}
+.oh-agenda .of-link {
+  margin-top: 18px;
+}
+.oh-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px 12px;
+}
+.oh-cal-head > div {
+  display: flex;
+  gap: 10px;
+}
+body.office-shell .oh-step {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--of-field-line);
+  background: var(--of-card);
+  color: var(--of-ink);
+  cursor: pointer;
+}
+body.office-shell .oh-step:hover {
+  background: var(--of-sage);
+}
+.oh-step svg {
+  width: 20px;
+  height: 20px;
+}
+body.office-shell #main .oh-grid {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+body.office-shell #main .oh-grid :is(th, td) {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: center;
+}
+body.office-shell #main .oh-grid th {
+  height: 36px;
+  color: var(--of-muted);
+  font: 400 14px/1.2 var(--font);
+  letter-spacing: 0;
+  text-transform: none;
+}
+body.office-shell #main .oh-grid tbody tr {
+  border-top: 1px solid var(--of-line);
+}
+body.office-shell .oh-day {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  justify-items: center;
+  width: 100%;
+  height: 57px;
+  padding: 11px 0 0;
+  border: 0;
+  background: transparent;
+  color: var(--of-ink);
+  font: 400 16px/1.5 var(--font);
+  cursor: pointer;
+}
+body.office-shell .oh-day:hover {
+  background: var(--of-hover);
+}
+body.office-shell .oh-day[data-outside-month] {
+  color: var(--of-muted);
+}
+body.office-shell .oh-day[aria-pressed='true'] {
+  background: var(--of-sage);
+  color: var(--of-ink);
+  font-weight: 700;
+}
+body.office-shell .oh-day[aria-current='date'] > span:first-child {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+body.office-shell .oh-day:focus-visible {
+  outline-offset: -3px;
+}
+.oh-dots {
+  display: flex;
+  gap: 4px;
+}
+.oh-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: var(--of-gold);
+}
+.oh-dot[data-approved='true'] {
+  background: var(--of-accent);
+}
+body.office-shell #main .oh-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: 0;
+  padding: 14px 20px 4px;
+  border-top: 1px solid var(--of-line);
+  color: var(--of-muted);
+  font-size: 15px;
+}
+.oh-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.oh-cal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  padding: 0 20px 10px;
+}
+body.office-shell .oh-cal-foot .of-link[aria-pressed='true'] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+body.office-shell .oh-event {
+  cursor: default;
+}
+
+@media (max-width: 900px) {
+  .oh-inbox,
+  .oh-visits {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .oh-inbox.has-selection > .oh-list,
+  .oh-inbox:not(.has-selection) > .oh-open {
+    display: none;
+  }
+  .oh-detail {
+    padding: 24px 18px 26px;
+  }
+  .oh-contact > .button {
+    flex: 1 1 0;
+  }
+  .oh-agenda {
+    padding: 22px 18px 24px;
+  }
+  .oh-agenda .oh-contact > .button {
+    flex: 0 1 auto;
+  }
+  body.office-shell #main .oh-facts > div {
+    grid-template-columns: minmax(0, 110px) minmax(0, 1fr);
+  }
+}
