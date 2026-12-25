@@ -142,6 +142,12 @@ export function network(request) {
   return groups.slice(0, 4).map((group) => group.replace(/^0+(?=.)/, '')).join(':') + '::/64';
 }
 
+/** The wider /48 block around an IPv6 address, which one customer line can own; '' for IPv4. */
+export const wideNetwork = (request) => {
+  const near = network(request);
+  return near.includes(':') ? near.split(':').slice(0, 3).join(':') + '::/48' : '';
+};
+
 /** True while a limit used with rate() has already turned a request away. */
 export async function overLimit(env, id, max) {
   const record = await query(

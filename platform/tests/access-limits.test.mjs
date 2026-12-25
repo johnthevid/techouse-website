@@ -118,27 +118,65 @@ test('a remembered browser can sign in while the shared account limit is reached
   assert.match(await rememberDevice(f.env, credentials.email), /^__Host-techouse_device=.*; Secure$/);
 });
 
-test('a rush of unverified requests is kept but cannot hide real inquiries', async (t) => {
+test('a flood of one kind of request cannot hide or relabel the others', async (t) => {
   const f = await fixture(t);
   await f.login();
-  const first = await (await post(f.env, '/api/inquiries', partner(1, 'Genuine Person'), '203.0.113.5')).json();
-  for (let i = 0; i < 32; i++)
-    assert.equal(
-      (await post(f.env, '/api/inquiries', partner(100 + i), `2001:db8:1:${i.toString(16)}::1`)).status,
-      201,
-    );
-  const count = (status) =>
-    f.db.prepare('SELECT COUNT(*) AS n FROM inquiries WHERE status=?').get(status).n;
-  assert.equal(count('new'), 30);
-  assert.equal(count('spam'), 3);
+  const genuine = await (
+    await post(f.env, '/api/inquiries', project('ana@example.test'), '203.0.113.5')
+  ).json();
   const columns = 'created,updated,status,topic,division,name,email,phone,location,requirements,token';
-  const insert = f.db.prepare(
-    `INSERT INTO inquiries(id,${columns}) SELECT ?,${columns} FROM inquiries WHERE status='spam' LIMIT 1`,
-  );
-  for (let i = 0; i < 1100; i++) insert.run('S' + i);
+  const copy = (id, status) =>
+    f.db
+      .prepare(
+        `INSERT INTO inquiries(id,${columns}) SELECT ?,created+1000,updated,?,'partnership',division,name,email,phone,location,requirements,token FROM inquiries WHERE id=?`,
+      )
+      .run(id, status, genuine.id);
+  for (let i = 0; i < 1100; i++) copy('P' + i, 'new');
+  for (let i = 0; i < 400; i++) copy('S' + i, 'spam');
   const { inquiries } = (await f.request('/api/admin/inquiries')).value;
-  assert.ok(inquiries.some((item) => item.id === first.id));
-  assert.equal(inquiries.length, 330);
+  assert.ok(inquiries.some((item) => item.id === genuine.id));
+  assert.equal(inquiries.length, 1 + 1000 + 300);
+  const late = await (await post(f.env, '/api/inquiries', partner(1), '203.0.113.6')).json();
+  assert.equal(f.db.prepare('SELECT status FROM inquiries WHERE id=?').get(late.id).status, 'new');
+});
+
+test('a wider IPv6 block has its own, looser inquiry limit', async (t) => {
+  const { env } = await fixture(t);
+  const statuses = [];
+  for (let i = 1; i <= 41; i++)
+    statuses.push((await post(env, '/api/inquiries', partner(i), `2001:db8:1:${i.toString(16)}::1`)).status);
+  assert.equal(statuses.filter((status) => status === 201).length, 40);
+  assert.equal(statuses.at(-1), 429);
+  assert.equal((await post(env, '/api/inquiries', partner(99), '2001:db8:2:1::1')).status, 201);
+  assert.equal((await post(env, '/api/inquiries', partner(98), '203.0.113.5')).status, 201);
+});
+
+test('the email provider running out does not turn customers away; other failures still do', async (t) => {
+  const { env } = await withCodes(t);
+  const ip = '203.0.113.7';
+  globalThis.fetch = async () => new Response('{}', { status: 500 });
+  assert.equal((await post(env, '/api/inquiry/otp/send', { email: 'a@example.test' }, ip)).status, 502);
+  assert.equal((await post(env, '/api/inquiries', project('a@example.test'), ip)).status, 403);
+  globalThis.fetch = async () => new Response('{}', { status: 429 });
+  const send = await post(env, '/api/inquiry/otp/send', { email: 'b@example.test' }, ip);
+  assert.deepEqual(await send.json(), { unverified: true });
+  assert.equal((await post(env, '/api/inquiries', project('b@example.test'), ip)).status, 201);
+});
+
+test('a verified code survives a refusal by the inquiry limit', async (t) => {
+  const { env, db, sent } = await withCodes(t);
+  const email = 'ana@example.test';
+  const { challenge } = await (
+    await post(env, '/api/inquiry/otp/send', { email }, '203.0.113.7')
+  ).json();
+  const code = JSON.parse(sent[0]).text.match(/\b\d{6}\b/)[0];
+  const { proof } = await (
+    await post(env, '/api/inquiry/otp/verify', { email, challenge, code }, '203.0.113.7')
+  ).json();
+  await fill(db, 'inquiry-ip:203.0.113.7', 6);
+  const data = { ...project(email), emailProof: proof };
+  assert.equal((await post(env, '/api/inquiries', data, '203.0.113.7')).status, 429);
+  assert.equal((await post(env, '/api/inquiries', data, '203.0.113.8')).status, 201);
 });
 
 test('one IPv6 network shares the hourly inquiry limit', async (t) => {
@@ -175,6 +213,11 @@ test('staff cannot delete inquiries or change company settings; the system admin
   assert.equal(blocked.status, 403);
   assert.match(blocked.value.error, /system administrator/);
   assert.equal((await save(content('Staff edit'))).status, 200, 'other content stays editable');
+
+  // An older page is told to reload instead of being refused for settings it did not touch.
+  const { version } = (await f.request('/api/admin/content')).value;
+  const stale = await f.request('/api/admin/content', 'PUT', { content: next, version: version - 1 });
+  assert.equal(stale.status, 409);
 
   role('system_admin');
   assert.equal((await f.unlockSettings()).status, 200);
