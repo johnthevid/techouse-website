@@ -128,6 +128,37 @@ export async function rate(env, id, max, seconds = 900) {
   if (record.count > max) fail(429, 'Too many attempts. Please try again later.');
 }
 
+/** The network a request comes from, for limits. One IPv6 connection owns a whole /64 block of
+ * addresses, so the block counts as one visitor; an IPv4 address counts as itself. */
+export function network(request) {
+  const address = (request.headers.get('cf-connecting-ip') || 'local').toLowerCase();
+  if (!address.includes(':')) return address;
+  const mapped = address.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+  if (mapped) return mapped[1];
+  const [head, tail] = address.split('::');
+  const groups = head ? head.split(':') : [];
+  const rest = tail ? tail.split(':') : [];
+  if (tail !== undefined) groups.push(...Array(Math.max(0, 8 - groups.length - rest.length)).fill('0'), ...rest);
+  return groups.slice(0, 4).map((group) => group.replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
+
+/** The wider /48 block around an IPv6 address, which one customer line can own; '' for IPv4. */
+export const wideNetwork = (request) => {
+  const near = network(request);
+  return near.includes(':') ? near.split(':').slice(0, 3).join(':') + '::/48' : '';
+};
+
+/** True while a limit used with rate() has already turned a request away. */
+export async function overLimit(env, id, max) {
+  const record = await query(
+    env,
+    'SELECT count FROM limits WHERE id=? AND expires>=?',
+    await hash(id),
+    Date.now(),
+  ).first();
+  return Boolean(record && record.count > max);
+}
+
 /** Body limit for routes anyone can call without signing in: small, so an anonymous caller
  * cannot make the worker buffer and parse megabytes before any rate limit or validation. */
 export const PUBLIC_BODY_LIMIT = 64_000;
@@ -233,7 +264,7 @@ export async function authenticatorChallenge(env, email, stage, extra = {}) {
 
 export const UNLOCK_SECONDS = 600;
 
-export async function unlockSignature(env, sessionId, expires) {
+async function signature(env, text) {
   const key = await crypto.subtle.importKey(
     'raw',
     unhex(env.AUTH_KEY),
@@ -241,7 +272,37 @@ export async function unlockSignature(env, sessionId, expires) {
     false,
     ['sign'],
   );
-  return hex(await crypto.subtle.sign('HMAC', key, encoder.encode(`unlock.${sessionId}.${expires}`)));
+  return hex(await crypto.subtle.sign('HMAC', key, encoder.encode(text)));
+}
+
+export const unlockSignature = (env, sessionId, expires) =>
+  signature(env, `unlock.${sessionId}.${expires}`);
+
+// A browser that completed a full sign-in is remembered for 90 days. It still needs the password
+// and authenticator; it only has its own attempt limit instead of the one shared by everyone.
+const DEVICE_SECONDS = 90 * 86400;
+const deviceCookie = (env) =>
+  env.COOKIE_SECURE === 'false' ? 'techouse_device' : '__Host-techouse_device';
+
+export async function rememberDevice(env, email) {
+  const value = `${Date.now() + DEVICE_SECONDS * 1000}.${random(16)}`;
+  const signed = `${value}.${await signature(env, `device.${email}.${value}`)}`;
+  return `${deviceCookie(env)}=${signed}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${DEVICE_SECONDS}${env.COOKIE_SECURE === 'false' ? '' : '; Secure'}`;
+}
+
+/** The remembered browser's id for this account, or '' when it is not remembered. */
+export async function knownDevice(request, env, email) {
+  const prefix = deviceCookie(env) + '=';
+  const value = request.headers
+    .get('cookie')
+    ?.split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix))
+    ?.slice(prefix.length);
+  const match = /^(\d{1,16})\.([a-f0-9]{32})\.([a-f0-9]{64})$/.exec(value || '');
+  if (!match || Number(match[1]) < Date.now()) return '';
+  const [, expires, id, given] = match;
+  return equal(given, await signature(env, `device.${email}.${expires}.${id}`)) ? id : '';
 }
 
 export async function unlocked(request, env, record) {

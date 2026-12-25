@@ -18,6 +18,8 @@ import {
 } from './auth.mjs';
 import { validMailAddress } from './mail.mjs';
 
+/** Actions only a system administrator may do. Set one to false to let staff do it too. */
+export const ADMIN_ONLY = { companySettings: true, deleteInquiries: true };
 const VALID_ROLES = ['system_admin', 'staff'];
 const INVITE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours for staff setup links created in Back Office
 const isMissingTable = (error) => /no such table/i.test(String(error?.message));

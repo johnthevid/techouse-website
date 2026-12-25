@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fixture } from './helpers.mjs';
 import worker from '../worker.mjs';
@@ -94,4 +95,49 @@ test('Send inquiry opens verification and submits with the corrected email', asy
   assert.doesNotMatch(emails[3].text, /customer@example.test|office renovation/);
   assert.equal(emails[4].to[0], 'customer@example.test');
   assert.match(emails[4].text, /Please quote a small office renovation/);
+});
+
+test('Send inquiry goes through without a code when none are left today', async (t) => {
+  const { db, env } = await fixture(t);
+  Object.assign(env, { INQUIRY_OTP_ENABLED: 'true', MAIL_FROM: 'alerts@example.test', RESEND_API_KEY: 'fixture' });
+  db.prepare("INSERT INTO mail_settings VALUES(1,'resend','office@example.test',0)").run();
+  const emails = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    emails.push(JSON.parse(options.body));
+    return new Response('{}', { status: 201 });
+  });
+  db.prepare('INSERT INTO limits(id,count,expires) VALUES(?,75,?)').run(
+    createHash('sha256').update('inquiry-email-send-all').digest('hex'),
+    Date.now() + 3600000,
+  );
+  const browser = await chromium.launch({ headless: true, channel: 'chrome' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  await page.route('**/*', async (route) => {
+    const request = route.request();
+    if (!request.url().startsWith(env.APP_ORIGIN)) return route.abort();
+    const response = await worker.fetch(new Request(request.url(), {
+      method: request.method(),
+      headers: await request.allHeaders(),
+      ...(request.postDataBuffer() ? { body: request.postDataBuffer() } : {}),
+    }), env);
+    await route.fulfill({
+      status: response.status,
+      headers: Object.fromEntries(response.headers),
+      body: Buffer.from(await response.arrayBuffer()),
+    });
+  });
+  await page.goto(env.APP_ORIGIN + '/#/inquiry?division=construction');
+  const form = page.locator('#inquiry-form');
+  await form.locator('[name="name"]').fill('Sample Customer');
+  await form.locator('[name="email"]').fill('customer@example.test');
+  await nextInquiryStep(page);
+  await form.locator('[name="location"]').fill('Quezon City');
+  await nextInquiryStep(page);
+  await form.locator('[name="requirements"]').fill('Please quote a small office renovation.');
+  await form.getByRole('button', { name: 'Send inquiry' }).click();
+  await page.locator('.success').waitFor();
+  assert.equal(await page.locator('dialog[open]').count(), 0);
+  assert.match(db.prepare('SELECT note FROM inquiries').get().note, /not verified/);
+  assert.ok(!emails.some((email) => [email.to].flat().includes('customer@example.test')));
 });

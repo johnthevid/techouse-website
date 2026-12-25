@@ -27,11 +27,14 @@ import {
   hash,
   issue,
   json,
+  knownDevice,
+  network,
   origin,
   passwordHash,
   query,
   random,
   rate,
+  rememberDevice,
   seal,
   session,
   totp,
@@ -55,6 +58,7 @@ import {
   validateContent,
 } from './cms-store.mjs';
 import {
+  ADMIN_ONLY,
   accountsRoute,
   applyInvitationProfile,
   getUserProfile,
@@ -62,6 +66,20 @@ import {
 } from './accounts.mjs';
 
 const emailSettingsRole = 'Only a system administrator can change email settings.';
+const companySettingsRole =
+  'Only a system administrator can change contact details, the booking page and map keys.';
+
+/** The permission check below compares with this version, so no other version may be saved. */
+function requireCurrentVersion(given, version) {
+  if (Number(given) !== Number(version)) fail(409, 'Content changed elsewhere. Reload before saving.');
+}
+
+/** Changes to company settings need the right role and a recent password confirmation. */
+async function allowSettingsChange(request, env, active) {
+  if (ADMIN_ONLY.companySettings) await requireSystemAdmin(request, env, companySettingsRole);
+  if (!(await unlocked(request, env, active)))
+    fail(403, 'Confirm your password to change company settings, then save again.');
+}
 
 export {
   MEDIA_LIMIT,
@@ -151,7 +169,7 @@ async function route(request, env, context) {
     );
   }
   if (path === '/api/auth/setup' && request.method === 'POST') {
-    await rate(env, 'setup:' + (request.headers.get('cf-connecting-ip') || 'local'), 10);
+    await rate(env, 'setup:' + network(request), 10);
     const input = await body(request, PUBLIC_BODY_LIMIT);
     if (
       typeof input.token !== 'string' ||
@@ -183,12 +201,7 @@ async function route(request, env, context) {
     return json({ email: invite.email });
   }
   if (path === '/api/auth/forgot-password' && request.method === 'POST') {
-    await rate(
-      env,
-      'password-reset-ip:' + (request.headers.get('cf-connecting-ip') || 'local'),
-      12,
-      3600,
-    );
+    await rate(env, 'password-reset-ip:' + network(request), 12, 3600);
     const input = await body(request, PUBLIC_BODY_LIMIT);
     const email =
       typeof input.email === 'string' ? input.email.trim().toLowerCase().slice(0, 254) : '';
@@ -236,12 +249,7 @@ async function route(request, env, context) {
     return json({ ok: true });
   }
   if (path === '/api/auth/reset-password' && request.method === 'POST') {
-    await rate(
-      env,
-      'password-reset-submit:' + (request.headers.get('cf-connecting-ip') || 'local'),
-      12,
-      3600,
-    );
+    await rate(env, 'password-reset-submit:' + network(request), 12, 3600);
     const input = await body(request, PUBLIC_BODY_LIMIT);
     if (
       typeof input.token !== 'string' ||
@@ -611,7 +619,7 @@ async function route(request, env, context) {
     fail(405, 'Method not allowed.');
   }
   if (path === '/api/auth/login' && request.method === 'POST') {
-    const address = request.headers.get('cf-connecting-ip') || 'local';
+    const address = network(request);
     await rate(env, 'login-ip:' + address, 30);
     const input = await body(request, PUBLIC_BODY_LIMIT);
     const email = String(input.email || '')
@@ -621,7 +629,11 @@ async function route(request, env, context) {
     // Lock an account per network address, so an outsider guessing passwords cannot lock staff
     // out. The wider per-account cap still slows guessing spread across many addresses.
     await rate(env, 'login-user:' + address + ':' + email, 8);
-    await rate(env, 'login-account:' + email, 60);
+    // A browser that has signed in to this account before has its own limit, so attempts made
+    // elsewhere cannot keep its owner out.
+    const device = await knownDevice(request, env, email);
+    if (device) await rate(env, 'login-device:' + device, 10);
+    else await rate(env, 'login-account:' + email, 60);
     const user = await query(env, 'SELECT * FROM users WHERE email=?', email).first();
     const dummy = 'scrypt$16384$8$5$00000000000000000000000000000000$' + '0'.repeat(64);
     if (typeof input.password !== 'string' || input.password.length > 256)
@@ -713,9 +725,11 @@ async function route(request, env, context) {
       'New Techouse sign-in',
       'Your Techouse account signed in after authenticator verification. Contact your administrator if this was unexpected.',
     );
-    return json({ csrf: full.csrf, ...(recoveryCodes ? { recoveryCodes } : {}) }, 200, {
+    const signedIn = json({ csrf: full.csrf, ...(recoveryCodes ? { recoveryCodes } : {}) }, 200, {
       'Set-Cookie': cookie(env, full.token, full.age),
     });
+    signedIn.headers.append('Set-Cookie', await rememberDevice(env, s.email));
+    return signedIn;
   }
   if (path === '/api/auth/session' && request.method === 'GET') {
     const s = await session(request, env, 'admin');
@@ -834,6 +848,7 @@ async function route(request, env, context) {
   if (path === '/api/admin/settings/unlock' && request.method === 'POST') {
     const active = await session(request, env, 'admin');
     csrf(request, active);
+    if (ADMIN_ONLY.companySettings) await requireSystemAdmin(request, env, companySettingsRole);
     await rate(env, 'settings-unlock:' + active.email, 5);
     const input = await body(request);
     const user = await query(env, 'SELECT password FROM users WHERE email=?', active.email).first();
@@ -858,10 +873,10 @@ async function route(request, env, context) {
       // Room for three new photos alongside older content that still carries photos inline.
       const input = await body(request, 12_000_000);
       const value = await storeMedia(env, validateContent(input.content));
-      const { content: current } = await getContent(env);
+      const { content: current, version } = await getContent(env);
       const changed = sensitiveChanged(current.settings || {}, value.settings);
-      if (changed.length && !(await unlocked(request, env, s)))
-        fail(403, 'Confirm your password to change company settings, then save again.');
+      requireCurrentVersion(input.version, version);
+      if (changed.length) await allowSettingsChange(request, env, s);
       const serialized = await saveContent(env, value, input.version);
       await pruneMedia(env, serialized);
       await audit(env, s.email, 'content_saved');
@@ -886,9 +901,9 @@ async function route(request, env, context) {
       const value = await storeMedia(env, validateContent(merged));
       const changed =
         section === 'settings' ? sensitiveChanged(current.content.settings || {}, value.settings) : [];
-      if (changed.length && !(await unlocked(request, env, s)))
-        fail(403, 'Confirm your password to change company settings, then save again.');
       const expectedVersion = input.version ?? current.version;
+      requireCurrentVersion(expectedVersion, current.version);
+      if (changed.length) await allowSettingsChange(request, env, s);
       const serialized = await saveContent(env, value, expectedVersion);
       await pruneMedia(env, serialized);
       await audit(env, s.email, `cms_${section}_saved`);
