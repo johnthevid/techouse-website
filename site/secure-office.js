@@ -36,6 +36,10 @@ window.TechousePlatform = (() => {
         }),
       });
       const value = await response.json();
+      if (response.status === 409)
+        throw Error(
+          'Someone else saved a change first. Your words are still here: copy them, reload the page, then paste them in.',
+        );
       if (!response.ok) throw Error(value.error || 'Could not save online.');
       window.TechouseAdmin.version = value.version;
       window.TechouseBoot = structuredClone(value.content);

@@ -658,7 +658,9 @@ window.TechouseInsights = (() => {
       selected = id;
       confirming = false;
       const url = '#/office/inquiries?id=' + encodeURIComponent(id);
-      if (location.hash !== url) history.replaceState(null, '', url);
+      // From the list, Back returns to the list; from one inquiry to the next, it does not pile up.
+      if (location.hash !== url)
+        history[location.hash.includes('?id=') ? 'replaceState' : 'pushState'](null, '', url);
       draw(true);
       const q = records?.find((item) => item.id === id);
       if (q && !q.seenAt) {

@@ -832,5 +832,6 @@ window.TechouseOfficeUI = (() => {
       event.returnValue = '';
     }
   });
-  return { mount, refresh, markSaved, projectPhotos, addProjectPhotos, keepProjectStep };
+  const isDirty = () => Boolean(dirty && form?.isConnected);
+  return { mount, refresh, isDirty, markSaved, projectPhotos, addProjectPhotos, keepProjectStep };
 })();

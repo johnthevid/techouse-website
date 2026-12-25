@@ -156,6 +156,20 @@ window.TechouseOfficeShell = (() => {
     true,
   );
 
+  /** Holds a form still while it saves; its header buttons too. */
+  function freeze(form, on) {
+    form.inert = on;
+    for (const button of form.elements)
+      if (button.type === 'submit') button.disabled = on;
+  }
+  // Enter in a one-line field must never publish or unpublish by accident.
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.isComposing || !event.target.matches?.('input')) return;
+    const form = event.target.form;
+    if (form?.matches('[data-step-holder]') || form?.querySelector('[data-step-holder]'))
+      event.preventDefault();
+  });
+
   /** One quiet line under the title: saved, not saved yet, failed. */
   function note(text) {
     const line = document.querySelector('[data-view-note]');
@@ -172,5 +186,5 @@ window.TechouseOfficeShell = (() => {
   function unmount() {
     document.body.classList.remove('office-shell');
   }
-  return { mount, unmount, top, websiteTabs, stepTabs, stepPanel, openStep, note, sectionOf };
+  return { mount, unmount, top, websiteTabs, stepTabs, stepPanel, openStep, freeze, note, sectionOf };
 })();

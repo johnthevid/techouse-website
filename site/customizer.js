@@ -635,7 +635,13 @@ window.TechouseContent = (() => {
     const form = document.querySelector('#website-customizer');
     if (!form) return;
     if (event.target.closest('[data-discard-customizer]')) {
-      if (form.dataset.saving !== 'true') render();
+      if (form.dataset.saving === 'true') return;
+      if (
+        window.TechouseOfficeUI?.isDirty() &&
+        !confirm('Discard every change you made on this page?')
+      )
+        return;
+      render();
       return;
     }
     const field = event.target.closest('[data-reset-field]');

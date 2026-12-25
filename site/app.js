@@ -1685,6 +1685,12 @@ document.addEventListener('submit', async (event) => {
     const id = form.dataset.id;
     const previous = posts.find((x) => x.id === id);
     const status = event.submitter?.value === 'published' ? 'published' : 'draft';
+    if (
+      previous?.status === 'published' &&
+      status === 'draft' &&
+      !confirm('Moving this to drafts takes it off the website. Continue?')
+    )
+      return;
     const now = new Date().toISOString();
     const day = String(f.get('date') || '');
     const created = previous?.createdAt || now;
@@ -1705,8 +1711,12 @@ document.addEventListener('submit', async (event) => {
       updatedAt: now,
     };
     const next = previous ? posts.map((p) => (p.id === id ? post : p)) : [post, ...posts];
-    if (!(await saveStore(postKey, next))) {
-      window.TechouseOfficeShell?.note('Not saved. Try again.');
+    // Nothing can be typed while it saves, so no words are left behind.
+    window.TechouseOfficeShell?.freeze(form, true);
+    const saved = await saveStore(postKey, next);
+    window.TechouseOfficeShell?.freeze(form, false);
+    if (!saved) {
+      window.TechouseOfficeShell?.note('Not saved. Your words are still here.');
       return;
     }
     posts = next;

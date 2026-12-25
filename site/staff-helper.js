@@ -479,7 +479,11 @@ window.TechouseStaffHelper = (() => {
     const parts = { projects: 'Projects', products: 'Products', posts: 'Updates' };
     const [, , part, page] = route.split('/');
     if (page) return [website, link(route, 'this page in the list')];
-    if (parts[part]) return [website, link(route, parts[part])];
+    if (parts[part])
+      return [
+        website,
+        link(route, parts[part], `:is(.office-nav-parts, .office-parts) a[href="#${route}"]`),
+      ];
     if (part === 'contact') return [settings, link(route, 'Contact details')];
     if (part === 'bug-report') return [settings, link(route, 'Report a problem')];
     const label = document
