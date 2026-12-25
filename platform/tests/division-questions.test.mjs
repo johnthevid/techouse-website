@@ -562,8 +562,8 @@ test('division pages: own call to action in the header and section bar; menu on 
       document.querySelector('.construction-subnav').classList.contains('has-cta'),
     );
   }
-  // Narrow screens: a menu button names the section and opens the links as a list.
-  await page.setViewportSize({ width: 390, height: 844 });
+  // Narrow windows: a menu button names the section and opens the links as a list.
+  await page.setViewportSize({ width: 700, height: 900 });
   await page.goto(f.env.APP_ORIGIN + '/');
   await page.goto(f.env.APP_ORIGIN + '/#/divisions/construction');
   const toggle = page.locator('.division-subnav-toggle');
@@ -574,6 +574,9 @@ test('division pages: own call to action in the header and section bar; menu on 
   assert.equal(await page.locator('.division-subnav-links a').first().isVisible(), true);
   await page.keyboard.press('Escape');
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+  // Phones: no section bar; the pages are short and Menu holds the links.
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.locator('.division-subnav').isVisible(), false);
   for (const id of ['', '/construction', '/elevators']) {
     await page.goto(f.env.APP_ORIGIN + '/#/divisions' + id);
     await page.locator(id ? `[data-division-page="${id.slice(1)}"]` : '.division-directory').waitFor();
@@ -582,10 +585,16 @@ test('division pages: own call to action in the header and section bar; menu on 
     assert.equal(await page.locator('#header .menu-button').isVisible(), false);
     assert.equal(await page.locator('#header .page-header-call').isVisible(), true);
     await page.locator('.page-action-menu').click();
-    const branches = page.locator('.page-menu-sheet .page-menu-fold');
-    await branches.locator('summary').click();
-    assert.equal(await branches.getByRole('link').count(), 6);
-    assert.equal(await branches.locator('[aria-current="page"]').getAttribute('href'), '/divisions' + id);
+    // The four open divisions are photo links; the page being read is marked.
+    const divisions = page.locator('.page-menu-sheet .pm-tile');
+    assert.equal(await divisions.count(), 5);
+    assert.equal(await page.locator('.page-menu-sheet a.pm-tile').count(), 4);
+    assert.deepEqual(
+      await divisions.evaluateAll((tiles) =>
+        tiles.filter((tile) => tile.getAttribute('aria-current') === 'page').map((tile) => tile.getAttribute('href')),
+      ),
+      id ? ['/divisions' + id] : [],
+    );
     await page.keyboard.press('Escape');
     await page.locator('.page-menu-sheet').waitFor({ state: 'hidden' });
     if (!id) {

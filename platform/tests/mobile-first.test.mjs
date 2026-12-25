@@ -91,25 +91,31 @@ test('phones: bottom action bar, short division banner and hidden bot trap', asy
   const sheet = menuPage.locator('.page-menu-sheet');
   assert.equal(await sheet.isVisible(), true);
   assert.deepEqual(
-    await sheet.locator('a').evaluateAll((links) => links.map((a) => a.textContent.trim())),
+    await sheet.locator('a').evaluateAll((links) =>
+      links.map((a) => a.textContent.replaceAll('\u00ad', '').trim()),
+    ),
     [
-      'Solar energy',
-      'Construction',
+      'Solar energyLower your electricity bills.',
+      'Savings calculator',
+      'Solar projects',
+      'Panels, inverters and batteries',
+      'ConstructionYou are here',
       'Prefabrication',
-      'Real estate development',
       'Elevator engineering',
-      'View all divisions',
+      'Home',
       'About Techouse',
       'News',
       'Be a partner',
-      'Home',
+      'Let’s start building',
+      'Call',
     ],
   );
-  // Divisions sit behind one "Our divisions" row, closed until tapped.
-  assert.equal(await sheet.getByRole('link', { name: 'Solar energy' }).isVisible(), false);
-  assert.equal(await sheet.getByRole('link', { name: 'About Techouse' }).isVisible(), true);
-  await sheet.locator('.page-menu-fold summary').click();
+  // Divisions show at once as photos; one that is not open yet says so and is not a link.
   assert.equal(await sheet.getByRole('link', { name: 'Solar energy' }).isVisible(), true);
+  assert.equal(await sheet.getByRole('link', { name: 'About Techouse' }).isVisible(), true);
+  assert.match(await sheet.locator('div.pm-tile.is-closed').innerText(), /Real estate development\s+Coming soon/);
+  // The whole menu fits this screen without scrolling.
+  assert.equal(await sheet.evaluate((el) => el.scrollHeight <= el.clientHeight), true);
   assert.equal(
     await sheet.locator('[aria-current="page"]').getAttribute('href'),
     '/divisions/construction',
@@ -147,6 +153,26 @@ test('phones: bottom action bar, short division banner and hidden bot trap', asy
   await menuPage.goBack();
   await menuPage.waitForSelector('[data-division-page="construction"]');
   await menuPage.goForward();
+  await menuPage.waitForSelector('.about-chapter');
+  // Solar's own links open its page at the right place, also when it is already open.
+  for (const [name, target] of [
+    ['Savings calculator', '#solar-start'],
+    ['Solar projects', '#projects'],
+    ['Solar projects', '#projects'],
+    ['Savings calculator', '#solar-start'],
+  ]) {
+    await menuPage.locator('.page-action-menu').click();
+    await sheet.getByRole('link', { name }).click();
+    await sheet.waitFor({ state: 'hidden' });
+    await menuPage.waitForFunction((selector) => {
+      const section = document.querySelector(selector);
+      return section && Math.abs(section.getBoundingClientRect().top) < 160;
+    }, target);
+    await menuPage.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  }
+  assert.equal(await menuPage.evaluate(() => location.pathname), '/divisions/solar');
+  await menuPage.locator('.page-action-menu').click();
+  await sheet.getByRole('link', { name: 'About Techouse' }).click();
   await menuPage.waitForSelector('.about-chapter');
   assert.equal(await menuPage.locator('.page-action-main').getAttribute('href'), '/inquiry');
 

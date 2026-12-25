@@ -1,5 +1,5 @@
-/* Compact homepage, the client's chosen "Cinematic chapters" in light mode:
-   photo and chapter on top, round division selectors on paper, Call us / Get a quote fixed at
+/* Compact homepage: photo and chapter on top, then five division tabs and Call us / the division's
+   button as one joined bar (the design Dex approved on 25 December 2026). The buttons stay fixed at
    the bottom for the whole homepage.
    Built by mobile-home.js inside .division-landing. */
 .mh,
@@ -17,12 +17,12 @@
     --mh-ease: cubic-bezier(0.22, 0.7, 0.2, 1);
     --mh-ink: #12221e;
     --mh-green: #173b30;
-    --mh-paper: #f7f6ef;
-    --mh-paper-line: #dfe2d8;
-    --mh-gold-light: #d4af68;
+    --mh-paper: #fffdf6;
+    --mh-paper-line: #dcd9cc;
+    --mh-gold-light: #e6cf8e;
     --mh-gold-sheen: linear-gradient(120deg, #b89657 0%, #e6cf8e 48%, #c7a35c 100%);
-    --mh-pick-h: 120px;
-    --mh-bar-h: calc(72px + env(safe-area-inset-bottom));
+    --mh-pick-h: 82px;
+    --mh-bar-h: calc(65px + env(safe-area-inset-bottom));
   }
   /* The header sits over the photo; it already scrolls away with the page */
   .landing #header {
@@ -47,7 +47,7 @@
   .landing .division-landing > .landing-intro {
     position: absolute;
     z-index: 4;
-    top: 92px;
+    top: 94px;
     left: 20px;
     right: 20px;
     width: auto;
@@ -60,8 +60,8 @@
     display: none;
   }
   .landing .landing-intro h1 {
-    font-size: 40px;
-    line-height: 42px;
+    font-size: 42px;
+    line-height: 46px;
     letter-spacing: -0.045em;
     text-shadow: 0 2px 22px rgba(0, 0, 0, 0.28);
   }
@@ -109,10 +109,11 @@
     pointer-events: none;
     background: linear-gradient(
       180deg,
-      rgba(8, 24, 20, 0.72) 0%,
-      rgba(8, 24, 20, 0.4) 34%,
-      rgba(8, 24, 20, 0.24) 52%,
-      rgba(8, 24, 20, 0.88) 100%
+      rgba(9, 23, 18, 0.55) 0%,
+      rgba(9, 23, 18, 0.3) 30%,
+      rgba(9, 23, 18, 0.12) 52%,
+      rgba(9, 23, 18, 0.78) 80%,
+      rgba(9, 23, 18, 0.96) 100%
     );
   }
 
@@ -122,7 +123,7 @@
     z-index: 3;
     left: 20px;
     right: 20px;
-    bottom: calc(var(--mh-pick-h) + var(--mh-bar-h) + 28px);
+    bottom: calc(var(--mh-pick-h) + var(--mh-bar-h) + 26px);
   }
   .mh-chapter {
     position: absolute;
@@ -153,52 +154,30 @@
     margin: 0;
     font-family: Manrope, Arial, sans-serif;
     font-size: 40px;
-    font-weight: 750;
-    line-height: 42px;
-    letter-spacing: -0.045em;
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
     color: #fff;
     text-shadow: 0 2px 22px rgba(0, 0, 0, 0.28);
   }
   .mh-label {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     margin: 14px 0 0;
-    font-size: 15px;
-    line-height: 22px;
+    font-size: 16px;
+    line-height: 24px;
     color: #fff;
     text-shadow: 0 1px 6px rgba(0, 0, 0, 0.22);
   }
   .mh-label svg {
-    width: 18px;
-    height: 18px;
+    width: 24px;
+    height: 24px;
     flex: none;
-  }
-  .mh-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 22px;
-    min-height: 48px;
-    margin-top: 20px;
-    padding: 0 18px 0 20px;
-    background: var(--mh-gold-sheen);
-    color: var(--mh-ink);
-    font-size: 15px;
-    font-weight: 600;
-    text-decoration: none;
-  }
-  .mh-cta svg {
-    width: 18px;
-    height: 18px;
-  }
-  .mh-cta:focus-visible,
-  .mh-menu a:focus-visible,
-  .mh-menu-button:focus-visible {
-    outline: 2px solid #e6cf8e;
-    outline-offset: 3px;
+    color: var(--mh-gold-light);
   }
 
-  /* Round division selectors on paper, five across */
+  /* Joined bar, top row: five equal division tabs, tint and gold line on the one shown */
   .mh-pick {
     position: absolute;
     z-index: 3;
@@ -208,99 +187,57 @@
     height: var(--mh-pick-h);
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    grid-template-rows: auto 1fr;
-    align-content: start;
-    gap: 5px 0;
-    padding: 8px 4px 0;
     background: var(--mh-paper);
-    border-top: 1px solid var(--mh-paper-line);
-  }
-  .mh-swipe-hint {
-    grid-column: 1 / -1;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 6px;
-    margin: 0;
-    color: var(--mh-green);
-    font-size: 12px;
-    line-height: 16px;
-  }
-  .mh-swipe-hint svg {
-    width: 14px;
-    height: 14px;
   }
   .mh-pick button {
-    display: grid;
-    justify-items: center;
-    align-content: start;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     min-width: 0;
-    padding: 0;
+    padding: 4px 0 0;
     border: 0;
+    border-radius: 0;
     background: none;
-    color: #66746e;
+    box-shadow: inset 0 4px 0 transparent;
+    color: #4f5953;
     font:
-      500 13px/15px 'DM Sans',
+      650 13px/16px 'DM Sans',
       Arial,
       sans-serif;
+    letter-spacing: -0.03em;
     text-align: center;
-    cursor: pointer;
-    transition: color 300ms ease;
-  }
-  /* Each name stays inside its own selector and never splits mid-word ("Constructi / on").
-     414px and up: one line at 13px. Narrower widths are set below. */
-  .mh-pick-name {
-    max-width: 100%;
     white-space: nowrap;
-  }
-  .mh-ring {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border: 1px solid #c8cec4;
-    border-radius: 50%;
-    color: var(--mh-green);
+    cursor: pointer;
     transition:
-      background-color 320ms ease,
-      border-color 320ms ease,
-      color 320ms ease;
+      background-color 300ms ease,
+      box-shadow 300ms ease,
+      color 300ms ease;
   }
-  .mh-ring svg {
-    width: 22px;
-    height: 22px;
+  .mh-pick svg {
+    width: 28px;
+    height: 28px;
+    flex: none;
   }
   .mh-pick button[aria-pressed='true'] {
-    color: var(--mh-ink);
-    font-weight: 600;
-  }
-  .mh-pick button[aria-pressed='true'] .mh-ring {
-    background: var(--mh-gold-light);
-    border-color: var(--mh-gold-light);
-    color: var(--mh-ink);
-  }
-  .mh-pick button:focus-visible {
-    outline: none;
-  }
-  .mh-pick button:focus-visible .mh-ring {
-    outline: 2px solid var(--mh-green);
-    outline-offset: 3px;
+    background: #eef1e6;
+    box-shadow: inset 0 4px 0 #c2a565;
+    color: var(--mh-green);
   }
 
-  /* Call us and the selected division's button: fixed to the bottom for the whole phone homepage */
+  /* Joined bar, bottom row: Call us and the selected division's button, edge to edge. It touches
+     the tabs on the first screen and stays fixed to the bottom for the whole homepage. */
   .landing .mh-bar {
     display: grid;
-    grid-template-columns: 0.72fr 1fr;
-    gap: 10px;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     position: fixed;
     z-index: 25;
     left: 0;
     right: 0;
     bottom: 0;
     height: var(--mh-bar-h);
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
     background: var(--mh-paper);
     border-top: 1px solid var(--mh-paper-line);
     transition:
@@ -308,65 +245,58 @@
       transform 550ms var(--mh-ease);
   }
   .mh-bar a {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     justify-content: center;
     gap: 10px;
-    min-height: 48px;
-    font-size: 16px;
-    font-weight: 600;
+    min-width: 0;
+    min-height: 64px;
+    padding: 0 10px;
+    color: var(--mh-green);
+    font-size: 17px;
+    font-weight: 650;
+    line-height: 1.15;
     text-decoration: none;
   }
   .mh-bar svg {
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
     flex: none;
   }
-  .mh-bar-call {
-    border: 1.5px solid var(--mh-green);
-    color: var(--mh-green);
-  }
-  .mh-bar-quote {
-    background: var(--mh-green);
-    color: #fff;
-  }
-  /* The main button is the selected division's own action, in the division gold. */
-  .landing .mh-bar {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-  .mh-bar .mh-bar-call {
-    padding: 0 16px;
-  }
   .mh-bar .mh-cta {
-    margin-top: 0;
-    padding: 0 12px;
-    gap: 10px;
-    min-width: 0;
     background: var(--mh-gold-sheen);
-    color: var(--mh-ink);
-    font-size: 16px;
+    color: #182522;
   }
   /* A long label ("Let's start shaping possibilities") wraps onto two lines instead of being cut. */
   .mh-bar .mh-cta span {
     min-width: 0;
-    line-height: 1.15;
     text-align: center;
     text-wrap: balance;
   }
-  @media (max-width: 359px) {
-    .mh-bar .mh-bar-call {
-      padding: 0 14px;
-    }
-    .mh-bar .mh-bar-call span {
-      display: none;
-    }
-    .mh-bar .mh-cta {
-      font-size: 15px;
+  .mh-bar .mh-cta.is-closed {
+    background: #e9e6da;
+  }
+  .mh-bar .mh-cta.is-closed svg {
+    display: none;
+  }
+  .mh-pick button:focus-visible,
+  .mh-bar a:focus-visible {
+    outline: 3px solid #bc6e3a;
+    outline-offset: -3px;
+  }
+  @media (max-width: 389px) {
+    .mh-bar a {
+      gap: 6px;
+      padding: 0 6px;
     }
   }
-  .mh-bar a:focus-visible {
-    outline: 2px solid var(--mh-gold-light);
-    outline-offset: 2px;
+  @media (max-width: 359px) {
+    .mh-pick button {
+      font-size: 12px;
+    }
+    .mh-bar a {
+      font-size: 16px;
+    }
   }
   /* Room under the page for the bar */
   html.mh-has-bar .landing #footer,
@@ -405,7 +335,7 @@
     transition-delay: 85ms;
   }
 
-  /* Menu button after the call icon: three bars that become a close mark */
+  /* Menu button: three bars that become a close mark */
   .landing .mh-menu-button {
     display: grid;
     place-items: center;
@@ -417,6 +347,23 @@
     background: none;
     color: #fff;
     cursor: pointer;
+  }
+  .landing #header .mh-menu-button .menu-word {
+    display: inline;
+    font-size: 16px;
+  }
+  .landing .mh-menu-button:focus-visible {
+    outline: 2px solid var(--mh-gold-light);
+    outline-offset: 3px;
+  }
+  /* The open menu holds these links itself; narrow windows have no room for them beside Menu. */
+  html.mh-menu-open .landing #header :is(.partner-header-cta, .banner-global-quote) {
+    display: none;
+  }
+  @media (width < 800px) {
+    .landing #header :is(.partner-header-cta, .banner-global-quote) {
+      display: none;
+    }
   }
   .mh-bars {
     position: relative;
@@ -459,6 +406,7 @@
   html.mh-menu-open body {
     overflow: hidden;
   }
+  /* Open menu: a paper sheet under the header, which turns to paper with it */
   .landing .mh-menu {
     display: flex;
     flex-direction: column;
@@ -466,13 +414,11 @@
     position: fixed;
     z-index: 29;
     inset: 0;
-    padding: 100px 20px calc(24px + env(safe-area-inset-bottom));
+    padding-top: 80px;
     overflow-y: auto;
     overscroll-behavior: contain;
-    background: rgba(8, 24, 20, 0.78);
-    -webkit-backdrop-filter: blur(26px) saturate(1.1);
-    backdrop-filter: blur(26px) saturate(1.1);
-    color: #fff;
+    background: var(--mh-paper);
+    color: #182522;
     opacity: 0;
     visibility: hidden;
     clip-path: inset(0 0 100% 0);
@@ -481,7 +427,6 @@
       opacity 300ms ease,
       visibility 0s linear 520ms;
   }
-  .mh-menu-open .landing .mh-menu,
   html.mh-menu-open .mh-menu {
     opacity: 1;
     visibility: visible;
@@ -491,140 +436,58 @@
       opacity 260ms ease,
       visibility 0s;
   }
-  .mh-menu-list > * {
+  html.mh-menu-open .landing #header {
+    background: var(--mh-paper);
+  }
+  html.mh-menu-open .landing .banner-nav .brand-logo {
+    filter: none;
+  }
+  html.mh-menu-open .landing .mh-menu-button {
+    gap: 10px;
+    height: 48px;
+    margin-right: -8px;
+    padding-inline: 18px;
+    border: 1px solid #b9bcae;
+    color: #182522;
+  }
+  html.mh-menu-open .landing #header .mh-menu-button .menu-word {
+    font-size: 17px;
+    font-weight: 650;
+  }
+  .mh-menu-list {
+    padding: 0 12px 20px;
+  }
+  .mh-menu-pages {
+    padding-top: 10px;
+  }
+  .mh-menu-pages a {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 18px 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.16);
-    font-family: Manrope, Arial, sans-serif;
-    font-size: 26px;
+    min-height: 54px;
+    padding: 0 8px;
+    border-bottom: 1px solid var(--mh-paper-line);
+    color: #182522;
+    font-size: 18px;
     font-weight: 650;
-    letter-spacing: -0.03em;
-    color: #fff;
     text-decoration: none;
-    opacity: 0;
-    transform: translateY(12px);
-    transition:
-      opacity 200ms ease,
-      transform 200ms ease;
   }
-  .mh-menu-list > *:last-child {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.16);
-  }
-  .mh-menu-list svg {
+  .mh-menu-pages svg {
     width: 20px;
     height: 20px;
+    flex: none;
   }
-  .mh-menu-partner > span {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .mh-menu-partner small {
-    font-family: 'DM Sans', Arial, sans-serif;
-    font-size: 14px;
-    font-weight: 500;
-    letter-spacing: 0.01em;
-    color: #e6cf99;
-  }
-  html.mh-menu-open .mh-menu-list > * {
-    opacity: 1;
-    transform: none;
-    transition:
-      opacity 380ms ease,
-      transform 520ms var(--mh-ease);
-  }
-  html.mh-menu-open .mh-menu-list > :nth-child(1) {
-    transition-delay: 120ms;
-  }
-  html.mh-menu-open .mh-menu-list > :nth-child(2) {
-    transition-delay: 170ms;
-  }
-  html.mh-menu-open .mh-menu-list > :nth-child(3) {
-    transition-delay: 220ms;
-  }
-  html.mh-menu-open .mh-menu-list > :nth-child(4) {
-    transition-delay: 270ms;
-  }
-  .mh-menu-foot {
-    display: grid;
-    justify-items: start;
-    gap: 10px;
-    font-size: 15px;
-    opacity: 0;
-    transition: opacity 200ms ease;
-  }
-  .mh-menu-foot a {
-    color: #d6dfda;
-    text-decoration: none;
-  }
-  html.mh-menu-open .mh-menu-foot {
-    opacity: 1;
-    transition: opacity 400ms ease 320ms;
-  }
-  .mh-menu-foot .mh-menu-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 22px;
-    min-height: 52px;
-    margin-bottom: 8px;
-    padding: 0 22px 0 24px;
-    background: #fff;
-    color: var(--mh-green);
-    font-size: 16px;
-    font-weight: 600;
-  }
-  .mh-menu-foot .mh-menu-cta svg {
-    width: 18px;
-    height: 18px;
+  .mh-menu a:focus-visible {
+    outline: 3px solid #bc6e3a;
+    outline-offset: -3px;
   }
 }
 
-/* Short phones (iPhone SE, small Androids): the hero fits the screen so the division selectors
-   sit above the fixed Call us / Get a quote bar instead of underneath it. 100px is the selectors'
-   own height (hint, ring and name). The approved intro headline is unchanged. */
+/* Short phones (iPhone SE, small Androids): the opening fits the screen, so the tabs still sit
+   right on top of the fixed buttons instead of underneath them. */
 @media (width < 600px) and (height < 640px) and (orientation: portrait) {
-  .landing {
-    --mh-pick-h: 100px;
-  }
   .landing .division-landing {
     min-height: 0;
-  }
-}
-/* 375–413px: "Construction" fits on one line at 12px with slightly closer letters. */
-@media (width < 414px) {
-  .mh-pick-name {
-    font-size: 12px;
-    letter-spacing: -0.02em;
-  }
-}
-/* Under 375px it cannot fit on one line: names wrap at the label's soft hyphen ("Construc-tion")
-   or at a space ("Real estate"), onto two lines. */
-@media (width < 375px) {
-  .mh-pick-name {
-    white-space: normal;
-    line-height: 14px;
-  }
-}
-/* Narrow and short (360 × 640): room for two-line names (hint, ring and two lines: 112px). */
-@media (width < 375px) and (height < 640px) and (orientation: portrait) {
-  .landing {
-    --mh-pick-h: 112px;
-  }
-  .mh-chapters {
-    bottom: calc(var(--mh-pick-h) + var(--mh-bar-h) + 16px);
-  }
-}
-/* Narrowest and shortest (320 × 568): the swipe hint gives way so the names, the chapter and the
-   approved headline each keep clear space. The round selectors themselves show there is a choice. */
-@media (width < 360px) and (height < 640px) and (orientation: portrait) {
-  .landing {
-    --mh-pick-h: 92px;
-  }
-  .mh-swipe-hint {
-    display: none;
   }
 }
 
