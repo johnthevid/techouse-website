@@ -585,10 +585,16 @@ test('division pages: own call to action in the header and section bar; menu on 
     assert.equal(await page.locator('#header .menu-button').isVisible(), false);
     assert.equal(await page.locator('#header .page-header-call').isVisible(), true);
     await page.locator('.page-action-menu').click();
-    const branches = page.locator('.page-menu-sheet .page-menu-fold');
-    await branches.locator('summary').click();
-    assert.equal(await branches.getByRole('link').count(), 6);
-    assert.equal(await branches.locator('[aria-current="page"]').getAttribute('href'), '/divisions' + id);
+    // The four open divisions are photo links; the page being read is marked.
+    const divisions = page.locator('.page-menu-sheet .pm-tile');
+    assert.equal(await divisions.count(), 5);
+    assert.equal(await page.locator('.page-menu-sheet a.pm-tile').count(), 4);
+    assert.deepEqual(
+      await divisions.evaluateAll((tiles) =>
+        tiles.filter((tile) => tile.getAttribute('aria-current') === 'page').map((tile) => tile.getAttribute('href')),
+      ),
+      id ? ['/divisions' + id] : [],
+    );
     await page.keyboard.press('Escape');
     await page.locator('.page-menu-sheet').waitFor({ state: 'hidden' });
     if (!id) {

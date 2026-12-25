@@ -45,14 +45,17 @@ test('Compact touch homepage keeps one focused story and landscape calculator re
       await page.waitForSelector('[data-tablet-home]');
       assert.equal(await page.locator('[data-mobile-home]').count(), 0);
     }
-    // Phones and short touch viewports: one chapter over a swipeable photo strip, five round selectors,
-    // Call us and the division's button fixed at the bottom, and a menu
+    // Phones and short touch viewports: one chapter over a swipeable photo strip, then one joined bar: five
+    // division tabs with Call us and the division's button right under them, and a menu
     const phone = width < 600 || height < 600;
     if (phone) {
       await page.waitForSelector('[data-mobile-home]');
       const picks = page.locator('.mh-pick button');
       assert.equal(await picks.count(), 5);
-      assert.equal(await page.locator('.mh-swipe-hint').innerText(), 'Swipe left or right');
+      assert.deepEqual(await page.locator('.mh-pick-name').allInnerTexts(), [
+        'Solar', 'Build', 'Prefab', 'Real estate', 'Elevators',
+      ]);
+      assert.equal(await picks.nth(1).getAttribute('aria-label'), 'Construction');
       if (width === 375) {
         for (const narrow of [320, 390, width]) {
           await page.setViewportSize({ width: narrow, height });
@@ -78,6 +81,22 @@ test('Compact touch homepage keeps one focused story and landscape calculator re
         (els) => new Set(els.map((el) => Math.round(el.getBoundingClientRect().top))).size,
       );
       assert.equal(tops, 1);
+      if (width < 600) {
+        // The tabs share the width equally and the two buttons touch them, edge to edge.
+        const joined = await page.evaluate(() => {
+          const box = (el) => el.getBoundingClientRect();
+          const tabs = [...document.querySelectorAll('.mh-pick button')].map(box);
+          const bar = box(document.querySelector('.mh-bar'));
+          const [call, main] = [...document.querySelectorAll('.mh-bar a')].map(box);
+          return {
+            equal: tabs.every((tab) => Math.abs(tab.width - innerWidth / 5) < 1),
+            touching: tabs.every((tab) => Math.abs(tab.bottom - bar.top) < 1),
+            atBottom: Math.abs(bar.bottom - innerHeight) < 1,
+            split: Math.abs(call.width / innerWidth - 0.4) < 0.01 && Math.abs(main.right - innerWidth) < 1,
+          };
+        });
+        assert.deepEqual(joined, { equal: true, touching: true, atBottom: true, split: true });
+      }
       assert.equal(await page.locator('#header .header-call').isVisible(), false);
       assert.deepEqual(
         await page
@@ -124,17 +143,26 @@ test('Compact touch homepage keeps one focused story and landscape calculator re
       assert.equal(await page.locator('.mh-menu-button').getAttribute('aria-expanded'), 'true');
       assert.deepEqual(
         await page
-          .locator('.mh-menu-list > *')
-          .allInnerTexts()
-          .then((t) => t.map((x) => x.split('\n')[0].trim())),
-        ['Our divisions', 'About Techouse', 'News', 'Be a partner'],
+          .locator('.mh-menu a')
+          .evaluateAll((links) => links.map((a) => a.getAttribute('href'))),
+        [
+          '/divisions/solar',
+          '/divisions/construction',
+          '/divisions/prefabrication',
+          '/divisions/elevators',
+          '/about',
+          '/updates',
+          '/partnership',
+          '/inquiry',
+          'tel:+639855626888',
+        ],
       );
-      const divisionMenu = page.locator('.mh-menu .division-menu-branch');
-      assert.equal(await divisionMenu.getByRole('link').count(), 0);
-      await divisionMenu.locator('summary').press('Enter');
-      assert.equal(await divisionMenu.getByRole('link').count(), 6);
-      assert.equal(await divisionMenu.getByRole('link', { name: 'Construction' }).getAttribute('href'), '/divisions/construction');
-      assert.equal(await divisionMenu.getByRole('link', { name: 'View all divisions' }).getAttribute('href'), '/divisions');
+      const menu = page.locator('.mh-menu');
+      assert.equal(await menu.getByRole('link', { name: 'Construction' }).isVisible(), true);
+      assert.equal(await menu.getByRole('link', { name: 'Be a partner, earn 3%' }).count(), 1);
+      // A division that is not open yet is shown, without a link.
+      assert.match(await menu.locator('.pm-tile.is-closed').innerText(), /Real estate development\s+Coming soon/);
+      assert.equal(await menu.locator('a.is-closed').count(), 0);
       await page.keyboard.press('Escape');
       await page.locator('.mh-pick button[data-index="0"]').click();
       await page.waitForFunction(() =>
@@ -146,6 +174,10 @@ test('Compact touch homepage keeps one focused story and landscape calculator re
         () => document.querySelector('.mh-bar .mh-cta').getAttribute('href') === '/divisions/construction',
       );
       assert.equal(await page.locator('.mh-bar .mh-cta').innerText(), 'Let’s start building');
+      // Real estate is closed: the button says so and leads nowhere.
+      await page.locator('.mh-pick button[data-index="3"]').click();
+      assert.equal(await page.locator('.mh-bar .mh-cta').innerText(), 'Coming soon');
+      assert.equal(await page.locator('.mh-bar .mh-cta').getAttribute('href'), null);
       await page.locator('.mh-pick button[data-index="0"]').click();
       await page.locator('.mh-bar .mh-cta').click();
       await page.waitForURL('**/divisions/solar');
