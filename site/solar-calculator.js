@@ -1,7 +1,7 @@
 /**
- * Solar Calculator model, ported from the Techouse sales workbook ("Calculator" and "Pricelist" sheets).
+ * Solar Calculator model, ported from the Techouse sales workbook.
  * Pure functions only: no DOM access, so the model can be tested in Node and reused by the page.
- * Results are planning illustrations, not quotations. Edit PRICES when the price list changes.
+ * It covers system sizing, equipment and savings. Results are planning illustrations, not quotations.
  */
 (function (root) {
   // WORKBOOK DEFAULTS: Calculator sheet, Residential / SME and C&I client columns.
@@ -18,86 +18,23 @@
     residentialLimit: 24, // Largest residential/SME package (kWp); larger systems use C&I equipment
   };
 
-  // PRICE LIST (PHP per unit). Only the public range tiers are kept in source:
-  // Residential/SME: A2 = list price (high), A0 = best tier (low). C&I: T6 = high, T4 = low.
-  const PRICES = {
-    Accessories: { model: '', A2: 6928, A0: 5862, T6: 5443, T4: 4885 },
-    Installation: { model: '', A2: 8255, A0: 6880, T6: 6350, T4: 5655 },
-    '620w Topcon': { model: 'QM210R THCD-620-66', A2: 9396, A0: 7951, T6: 7080, T4: 6380 },
-    '660w BC': { model: 'QM192 AFCD-660-72', A2: 10980, A0: 9291, T6: 8273, T4: 7456 },
-    '6kw Hybrid Inverter': { model: 'SWH6000L-S1-G2', A2: 66292, A0: 55243, T6: 53461, T4: 47352 },
-    '8kw Hybrid Inverter': { model: 'SWH8000L-S1-G2', A2: 99633, A0: 83028, T6: 80350, T4: 71167 },
-    '10kw Hybrid Inverter': {
-      model: 'SWH010KL-S1 G2',
-      A2: 113565,
-      A0: 94638,
-      T6: 91585,
-      T4: 81118,
-    },
-    '12kw Hybrid Inverter': {
-      model: 'SWH012KL-S1-G2',
-      A2: 117488,
-      A0: 97907,
-      T6: 94749,
-      T4: 83920,
-    },
-    '5.12kwh Battery': { model: 'SWR5.12-L1-SW-SA', A2: 69684, A0: 58964, T6: 58964, T4: 52502 },
-    '10.49kwh Battery': {
-      model: 'SWR10.49-L2-SW-SA',
-      A2: 123758,
-      A0: 104718,
-      T6: 104718,
-      T4: 93242,
-    },
-    '16.07kwh Battery': {
-      model: 'SWR16.07-L2-SW-SA',
-      A2: 175893,
-      A0: 148833,
-      T6: 148833,
-      T4: 132523,
-    },
-    '6kw Grid Tied Inverter': {
-      model: 'SWH6000L-T1-G1',
-      A2: 37564,
-      A0: 31304,
-      T6: 30294,
-      T4: 26832,
-    },
-    '60kw Grid Tied 380V': {
-      model: 'SW060KTL-T1-G2',
-      A2: 202797,
-      A0: 168997,
-      T6: 163546,
-      T4: 144855,
-    },
-    '80kw Grid Tied 380V': {
-      model: 'SW080KTL-T1-G2',
-      A2: 247298,
-      A0: 206081,
-      T6: 199434,
-      T4: 176641,
-    },
-    '100kw Grid Tied 380V': {
-      model: 'SW0100KTL-T1-G2',
-      A2: 315867,
-      A0: 263223,
-      T6: 254732,
-      T4: 225620,
-    },
-    '110kw Grid Tied 380V': {
-      model: 'SW0110KTL-T1-G2',
-      A2: 328430,
-      A0: 273692,
-      T6: 264863,
-      T4: 234593,
-    },
-    '125kw Grid Tied 380V': {
-      model: 'SW0125KTL-T1-G2',
-      A2: 330448,
-      A0: 275374,
-      T6: 266491,
-      T4: 236035,
-    },
+  // MANUFACTURER MODEL NUMBERS shown with each equipment line.
+  const MODELS = {
+    '620w Topcon': 'QM210R THCD-620-66',
+    '660w BC': 'QM192 AFCD-660-72',
+    '6kw Hybrid Inverter': 'SWH6000L-S1-G2',
+    '8kw Hybrid Inverter': 'SWH8000L-S1-G2',
+    '10kw Hybrid Inverter': 'SWH010KL-S1 G2',
+    '12kw Hybrid Inverter': 'SWH012KL-S1-G2',
+    '5.12kwh Battery': 'SWR5.12-L1-SW-SA',
+    '10.49kwh Battery': 'SWR10.49-L2-SW-SA',
+    '16.07kwh Battery': 'SWR16.07-L2-SW-SA',
+    '6kw Grid Tied Inverter': 'SWH6000L-T1-G1',
+    '60kw Grid Tied 380V': 'SW060KTL-T1-G2',
+    '80kw Grid Tied 380V': 'SW080KTL-T1-G2',
+    '100kw Grid Tied 380V': 'SW0100KTL-T1-G2',
+    '110kw Grid Tied 380V': 'SW0110KTL-T1-G2',
+    '125kw Grid Tied 380V': 'SW0125KTL-T1-G2',
   };
 
   const PANELS = {
@@ -157,7 +94,7 @@
     return lines;
   }
 
-  // Customer-facing names for price-list items.
+  // Customer-facing names for equipment items.
   function describe(item) {
     let m;
     if ((m = item.match(/^(\d+)kw Hybrid Inverter$/))) return `${m[1]} kW hybrid inverter`;
@@ -168,14 +105,10 @@
     return item;
   }
 
-  function price(lines, tier) {
-    return lines.reduce((sum, line) => sum + PRICES[line.item][tier] * line.qty, 0);
-  }
-
   /**
    * values: { bill, rate, offset (%), panel ('topcon'|'bc'), nightShare (%), sector, partialBattery (%), storageHours }
-   * Returns the segment and an ordered list of scenarios, each with equipment lines, price range,
-   * monthly generation, savings and simple payback (months).
+   * Returns the segment and an ordered list of scenarios, each with equipment lines,
+   * monthly generation and savings.
    */
   function calculate(values = {}) {
     const d = DEFAULTS;
@@ -193,12 +126,11 @@
     // Workbook "Daily Demand": kW of array needed to meet the whole bill at the peak-sun-hour rate.
     const demand = bill / rate / d.days / d.psh;
     const fullPv = (demand / (1 - d.heatLoss)) * offset;
-    // Homes always use residential pricing and hybrid packages. Businesses use the workbook's
-    // Residential / SME model up to residentialLimit, then C&I equipment and tiers. Without a
+    // Homes always use residential and hybrid packages. Businesses use the workbook's
+    // Residential / SME model up to residentialLimit, then C&I equipment. Without a
     // property type, size alone decides.
     const large = fullPv > d.residentialLimit;
     const segment = values.sector === 'Residential' || !large ? 'residential' : 'commercial';
-    const [high, low] = segment === 'commercial' ? ['T6', 'T4'] : ['A2', 'A0'];
 
     // Hours of full-array output the night share needs: PV x Night % x PSH = PV x (Night % x PSH) hours.
     const nightHours = night * d.psh;
@@ -263,18 +195,16 @@
         ...pickInverters(kwp, plan.inverters, d.inverterRatio),
         ...pickBatteries(plan.battery),
         { item: 'Accessories', qty: panels, label: 'Mounting, cabling and protection' },
-        // Priced per panel, but quoted to the client as one lot.
+        // Counted per panel, but shown to the client as one lot.
         { item: 'Installation', qty: panels, shownQty: 1, label: 'Installation (lot)' },
       ].map((line) => ({
         ...line,
         label: line.label || describe(line.item),
-        model: PRICES[line.item].model,
+        model: MODELS[line.item] || '',
       }));
       const generation = kwp * d.psh * d.days * (1 - d.heatLoss);
       // Without export credits, savings cannot exceed the part of the bill this scenario targets.
       const savings = Math.min(generation * rate, bill * plan.share);
-      const priceLow = price(lines, low);
-      const priceHigh = price(lines, high);
       return {
         id: plan.id,
         title: plan.title,
@@ -285,30 +215,12 @@
         lines,
         generation,
         savings,
-        priceLow,
-        priceHigh,
-        paybackLow: savings > 0 ? priceLow / savings : Infinity,
-        paybackHigh: savings > 0 ? priceHigh / savings : Infinity,
       };
     });
-    return { segment, tiers: { low, high }, demand, fullPv, nightShare: night * 100, scenarios };
+    return { segment, demand, fullPv, nightShare: night * 100, scenarios };
   }
 
-  // Workbook ROI format: whole years plus remaining months, rounded up.
-  function formatPayback(months) {
-    if (!Number.isFinite(months)) return 'Not reached';
-    let years = Math.floor(months / 12);
-    let rest = Math.ceil(months - years * 12);
-    if (rest === 12) {
-      years += 1;
-      rest = 0;
-    }
-    const y = years ? `${years} yr${years === 1 ? '' : 's'}` : '';
-    const m = rest ? `${rest} mo${rest === 1 ? '' : 's'}` : '';
-    return [y, m].filter(Boolean).join(' ') || 'Under 1 mo';
-  }
-
-  const api = { DEFAULTS, PRICES, PANELS, calculate, formatPayback, pickInverters, pickBatteries };
+  const api = { DEFAULTS, PANELS, calculate, pickInverters, pickBatteries };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.TechouseSolarCalculator = api;
 })(typeof window !== 'undefined' ? window : globalThis);
