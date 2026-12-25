@@ -361,7 +361,7 @@ test('elevator photos: staff upload one per type and it replaces the default pho
   // The back office offers an upload for each elevator type.
   const [name, value] = f.getCookie().split('=');
   await context.addCookies([{ name, value, url: f.env.APP_ORIGIN }]);
-  await page.goto(f.env.APP_ORIGIN + '/office.html#/office/customizer');
+  await page.goto(f.env.APP_ORIGIN + '/office.html#/office/customizer/elevators');
   await page.locator('[data-customizer-section="elevator-photos"]').click();
   assert.equal(
     await page.locator('#customizer-elevator-photos [data-banner-upload^="elevator-"]').count(),

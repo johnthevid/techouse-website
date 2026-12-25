@@ -87,13 +87,13 @@ window.TechouseContent = (() => {
     }
   }
   const fields = [
-    ['home', '.landing-kicker', 'Company promise (intro only)'],
+    ['home', '.landing-kicker', 'Company promise'],
     ['home', '#landing-title', 'Main question'],
-    ['home', '#company-title', 'Landing About heading'],
-    ['home', '.company-story p:nth-of-type(1)', 'About story'],
-    ['home', '.company-story-close', 'About closing line'],
-    ['about', '.page-hero h1', 'Detailed About title'],
-    ['about', '.page-hero p', 'Detailed About introduction'],
+    ['home', '#company-title', 'Heading'],
+    ['home', '.company-story p:nth-of-type(1)', 'Story'],
+    ['home', '.company-story-close', 'Closing line'],
+    ['about', '.page-hero h1', 'Page title'],
+    ['about', '.page-hero p', 'Page introduction'],
     ['about', '.content-columns h2', 'Company heading'],
     ['about', '.content-columns > div:first-child p:nth-of-type(1)', 'Company paragraph 1'],
     ['about', '.content-columns > div:first-child p:nth-of-type(2)', 'Company paragraph 2'],
@@ -184,10 +184,10 @@ window.TechouseContent = (() => {
         select.add(opt);
       }
       const label = document.createElement('label');
-      label.className = 'upload-field';
+      label.className = 'pg-file';
       label.innerHTML =
-        'Upload a custom cover<input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" data-post-upload><small>JPEG, PNG or WebP. Images are resized before saving.</small>';
-      select.parentElement.after(label);
+        '<span class="button outline">Change photo</span><input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" data-post-upload><small>JPEG, PNG or WebP. Photos are resized for you.</small>';
+      select.parentElement.before(label);
     }
   }
   // Elevator photos and logos: a picker of every slot (thumbnail, name, status) and one editor
@@ -240,23 +240,93 @@ window.TechouseContent = (() => {
     `<div class="division-page-toggles">${divisions
       .map(
         (id) =>
-          `<label class="division-page-toggle"><input type="checkbox" name="open-${id}" data-default-checked="${!DEFAULT_CLOSED.includes(id)}" ${closedDivisions().includes(id) ? '' : 'checked'}><span><strong>${divisionNames[id]}</strong><small data-open-label>${closedDivisions().includes(id) ? 'Closed · visitors see “Coming soon”' : 'Open to visitors'}</small></span></label>`,
+          `<label class="division-page-toggle" data-division-toggle="${id}"><input type="checkbox" name="open-${id}" data-default-checked="${!DEFAULT_CLOSED.includes(id)}" ${closedDivisions().includes(id) ? '' : 'checked'}><span><strong>${divisionNames[id]}</strong><small data-open-label>${closedDivisions().includes(id) ? 'Closed · visitors see “Coming soon”' : 'Open to visitors'}</small></span></label>`,
       )
       .join('')}</div>`;
   // How long the logo opening plays before the homepage appears. 3.5 s is the approved timing.
   const INTRO_DEFAULT = 3.5;
   function introField() {
     const value = data.settings.introSeconds ?? INTRO_DEFAULT;
-    return `<div class="content-field intro-duration-field"><div class="customizer-field-heading"><label for="custom-intro-seconds">Opening animation duration</label><button type="button" data-reset-field="introSeconds" aria-label="Restore default opening animation duration">Restore default</button></div><div class="intro-duration-control"><input id="custom-intro-seconds" name="introSeconds" type="range" min="1" max="5" step="0.5" value="${escape(value)}" data-default="${INTRO_DEFAULT}" aria-describedby="custom-intro-seconds-note"><output for="custom-intro-seconds" data-intro-seconds-output>${escape(value)} s</output></div><small id="custom-intro-seconds-note">How long the logo and company promise play before the homepage appears, from 1 to 5 seconds. The default is ${INTRO_DEFAULT} seconds. Use Replay intro animation to preview it.</small></div>`;
+    return `<div class="content-field intro-duration-field"><div class="customizer-field-heading"><label for="custom-intro-seconds">Opening animation duration</label><button type="button" data-reset-field="introSeconds" aria-label="Restore default opening animation duration">Restore default</button></div><div class="intro-duration-control"><input id="custom-intro-seconds" name="introSeconds" type="range" min="1" max="5" step="0.5" value="${escape(value)}" data-default="${INTRO_DEFAULT}" aria-describedby="custom-intro-seconds-note"><output for="custom-intro-seconds" data-intro-seconds-output>${escape(value)} s</output></div><small id="custom-intro-seconds-note">How long the logo and company promise play before the homepage appears, from 1 to 5 seconds. The default is ${INTRO_DEFAULT} seconds. Use Replay opening to see it.</small></div>`;
   }
   // Default rate comes from the calculator model; saved settings override it on the public site.
   const defaultRate = () => window.TechouseSolarCalculator?.DEFAULTS.rate ?? 16;
   function rateFields() {
     const rate = data.settings.electricityRate ?? defaultRate();
     const note = data.settings.electricityRateNote || '';
-    return `<div class="content-field"><div class="customizer-field-heading"><label for="custom-electricity-rate">Electricity rate (₱ per kWh)</label><button type="button" data-reset-field="electricityRate" aria-label="Restore default electricity rate">Restore default</button></div><input id="custom-electricity-rate" name="electricityRate" type="number" min="1" max="100" step="0.0001" required value="${escape(rate)}" data-default="${escape(defaultRate())}"><small>Use the all-in residential rate from Meralco’s monthly advisory, for example 15.5510.</small></div><div class="content-field"><div class="customizer-field-heading"><label for="custom-electricity-rate-note">Rate source shown to visitors (optional)</label><button type="button" data-reset-field="electricityRateNote" aria-label="Clear rate source">Clear</button></div><input id="custom-electricity-rate-note" name="electricityRateNote" maxlength="120" value="${escape(note)}" data-default="" placeholder="Meralco, November 2026"></div><div class="content-field"><div class="customizer-field-heading"><label for="custom-referral-commission">Refer &amp; Earn commission (%)</label><button type="button" data-reset-field="referralCommission" aria-label="Restore default referral commission">Restore default</button></div><input id="custom-referral-commission" name="referralCommission" type="number" min="0.1" max="20" step="0.01" required value="${escape(commission())}" data-default="${DEFAULT_COMMISSION}"><small>The share of each closed, signed and paid solar project a partner earns. It updates the partner page, the payout estimator and every Refer &amp; Earn banner. Keep it in step with the signed Solar Sales Agency Agreement.</small></div>${(window.TechouseSettingsLock?.wrap || ((html) => html))(`<div class="content-field"><div class="customizer-field-heading"><label for="custom-google-maps-key">Google Maps API key (optional)</label><button type="button" data-reset-field="googleMapsKey" aria-label="Clear Google Maps API key">Clear</button></div><input id="custom-google-maps-key" name="googleMapsKey" data-default="" autocomplete="off" spellcheck="false" pattern="AIza[0-9A-Za-z_\\-]{35}" maxlength="39" placeholder="AIza…" value="${escape(data.settings.googleMapsKey || '')}"><small>Enables satellite view and roof outlining in solar inquiries, including when Geoapify is configured. Create a browser key with the Maps JavaScript, Places (New) and Maps Static APIs, restricted to this website’s addresses.</small></div><div class="content-field"><label for="custom-geoapify-key">Geoapify API key (optional)</label><input id="custom-geoapify-key" name="geoapifyKey" autocomplete="off" spellcheck="false" maxlength="128" value="${escape(data.settings.geoapifyKey || '')}"><small>Enables the street map for placing a property pin. Restrict this browser key to your website in Geoapify.</small></div><div class="content-field"><div class="customizer-field-heading"><label for="custom-esri-key">ArcGIS API key for satellite view (optional)</label><button type="button" data-reset-field="esriKey" aria-label="Clear ArcGIS API key">Clear</button></div><input id="custom-esri-key" name="esriKey" data-default="" autocomplete="off" spellcheck="false" maxlength="512" value="${escape(data.settings.esriKey || '')}"><small>Shows free Esri satellite photos when visitors pin their roof. Create a key with the Static basemap tiles privilege in a free ArcGIS Location Platform account and restrict it to this website. A Google Maps key, when set, is used instead.</small></div><div class="content-field"><div class="customizer-field-heading"><label for="custom-booking-url">Site visit booking page (optional)</label><button type="button" data-reset-field="bookingUrl" aria-label="Clear booking page">Clear</button></div><input id="custom-booking-url" name="bookingUrl" type="url" data-default="" autocomplete="off" spellcheck="false" maxlength="300" placeholder="https://cal.com/techouse/site-visit" value="${escape(data.settings.bookingUrl || '')}"><small>Paste a Cal.com event link or a Google Calendar appointment schedule link. Customers then book visits there, with confirmations and reminders from that service. Leave it empty to use the built-in visit calendar.</small></div>`, 'Booking page and map keys')}`;
+    return `<div class="content-field"><div class="customizer-field-heading"><label for="custom-electricity-rate">Electricity rate (₱ per kWh)</label><button type="button" data-reset-field="electricityRate" aria-label="Restore default electricity rate">Restore default</button></div><input id="custom-electricity-rate" name="electricityRate" type="number" min="1" max="100" step="0.0001" required value="${escape(rate)}" data-default="${escape(defaultRate())}"><small>Use the all-in residential rate from Meralco’s monthly advisory, for example 15.5510.</small></div><div class="content-field"><div class="customizer-field-heading"><label for="custom-electricity-rate-note">Rate source shown to visitors (optional)</label><button type="button" data-reset-field="electricityRateNote" aria-label="Clear rate source">Clear</button></div><input id="custom-electricity-rate-note" name="electricityRateNote" maxlength="120" value="${escape(note)}" data-default="" placeholder="Meralco, November 2026"></div><div class="content-field"><div class="customizer-field-heading"><label for="custom-referral-commission">Refer &amp; Earn commission (%)</label><button type="button" data-reset-field="referralCommission" aria-label="Restore default referral commission">Restore default</button></div><input id="custom-referral-commission" name="referralCommission" type="number" min="0.1" max="20" step="0.01" required value="${escape(commission())}" data-default="${DEFAULT_COMMISSION}"><small>The share of each closed, signed and paid solar project a partner earns. It updates the partner page, the payout estimator and every Refer &amp; Earn banner. Keep it in step with the signed Solar Sales Agency Agreement.</small></div>`;
   }
-  function page(home, about, top, tabs) {
+  // Booking page and map keys change how customers reach Techouse, so they stay behind the password.
+  function mapFields() {
+    return `${(window.TechouseSettingsLock?.wrap || ((html) => html))(`<div class="content-field"><div class="customizer-field-heading"><label for="custom-google-maps-key">Google Maps API key (optional)</label><button type="button" data-reset-field="googleMapsKey" aria-label="Clear Google Maps API key">Clear</button></div><input id="custom-google-maps-key" name="googleMapsKey" data-default="" autocomplete="off" spellcheck="false" pattern="AIza[0-9A-Za-z_\\-]{35}" maxlength="39" placeholder="AIza…" value="${escape(data.settings.googleMapsKey || '')}"><small>Enables satellite view and roof outlining in solar inquiries, including when Geoapify is configured. Create a browser key with the Maps JavaScript, Places (New) and Maps Static APIs, restricted to this website’s addresses.</small></div><div class="content-field"><label for="custom-geoapify-key">Geoapify API key (optional)</label><input id="custom-geoapify-key" name="geoapifyKey" autocomplete="off" spellcheck="false" maxlength="128" value="${escape(data.settings.geoapifyKey || '')}"><small>Enables the street map for placing a property pin. Restrict this browser key to your website in Geoapify.</small></div><div class="content-field"><div class="customizer-field-heading"><label for="custom-esri-key">ArcGIS API key for satellite view (optional)</label><button type="button" data-reset-field="esriKey" aria-label="Clear ArcGIS API key">Clear</button></div><input id="custom-esri-key" name="esriKey" data-default="" autocomplete="off" spellcheck="false" maxlength="512" value="${escape(data.settings.esriKey || '')}"><small>Shows free Esri satellite photos when visitors pin their roof. Create a key with the Static basemap tiles privilege in a free ArcGIS Location Platform account and restrict it to this website. A Google Maps key, when set, is used instead.</small></div><div class="content-field"><div class="customizer-field-heading"><label for="custom-booking-url">Site visit booking page (optional)</label><button type="button" data-reset-field="bookingUrl" aria-label="Clear booking page">Clear</button></div><input id="custom-booking-url" name="bookingUrl" type="url" data-default="" autocomplete="off" spellcheck="false" maxlength="300" placeholder="https://cal.com/techouse/site-visit" value="${escape(data.settings.bookingUrl || '')}"><small>Paste a Cal.com event link or a Google Calendar appointment schedule link. Customers then book visits there, with confirmations and reminders from that service. Leave it empty to use the built-in visit calendar.</small></div>`, 'Booking page and map keys')}`;
+  }
+  // Every page staff can edit: its row in the list, and the steps its editor shows.
+  const divisionPage = (title, icon, more = [], note = 'Page photo and homepage words') => ({
+    title,
+    icon,
+    note,
+    steps: [...more, ['banners', 'Photo'], ['division-pages', 'Visitors']],
+    preview: 'division',
+  });
+  const editPages = {
+    homepage: {
+      title: 'Homepage',
+      icon: 'home',
+      note: 'Opening message, panels and introduction',
+      steps: [
+        ['opening', 'Opening'],
+        ['banners', 'Panels'],
+        ['landing-about', 'Introduction'],
+      ],
+      preview: 'opening',
+    },
+    about: {
+      title: 'About',
+      icon: 'info',
+      note: 'Company story',
+      steps: [['about', 'Company story']],
+      preview: 'about',
+    },
+    solar: divisionPage(
+      'Solar energy',
+      'solar_power',
+      [['solar-rate', 'Calculator']],
+      'Electricity rate, commission and photo',
+    ),
+    construction: divisionPage('Construction', 'construction'),
+    prefabrication: divisionPage('Prefabrication', 'home_work'),
+    elevators: divisionPage(
+      'Elevators',
+      'elevator',
+      [['elevator-photos', 'Types and logos']],
+      'Photos and brand logos',
+    ),
+    development: divisionPage('Real estate', 'real_estate_agent'),
+    divisions: {
+      title: 'Open and closed pages',
+      icon: 'visibility',
+      note: 'Which division pages visitors can open',
+      steps: [['division-pages', 'Division pages']],
+    },
+    maps: {
+      title: 'Booking and maps',
+      icon: 'pin_drop',
+      note: 'Visit booking page and map keys',
+      steps: [['maps', 'Booking and maps']],
+    },
+  };
+  const pageRoute = (id) => '/office/customizer/' + id;
+  function pageList(top, tabs) {
+    const icon = (name) => window.TechouseIcons.icon(name);
+    const row = ([id, item], i) =>
+      `<a class="of-row pg-row" href="#${pageRoute(id)}" data-edit-page="${id}"${i ? '' : ' aria-current="true"'}>${icon(item.icon)}<span class="of-row-text"><strong>${item.title}</strong><span>${divisions.includes(id) && closedDivisions().includes(id) ? 'Visitors see “Coming soon”' : item.note}</span></span>${icon('chevron_right')}</a>`;
+    const first = editPages.homepage;
+    return `<section class="container admin-shell">${top('Pages', 'Pick the page you want to change.')}${tabs('customizer')}<div class="pg-list"><nav class="of-card" aria-label="Pages you can change">${Object.entries(editPages).map(row).join('')}</nav><section class="of-card pg-look" aria-label="Selected page"><div class="pg-frame" data-page-look><iframe title="The page visitors see" tabindex="-1"></iframe></div><div class="pg-look-foot"><div aria-live="polite"><h2 class="of-title" data-look-title>${first.title}</h2><p class="of-muted" data-look-note>${first.note}</p></div><a class="button" data-look-edit href="#${pageRoute('homepage')}">Edit homepage</a></div></section></div></section>`;
+  }
+  function page(home, about, top, tabs, pageId = '') {
+    if (!pageId) return pageList(top, tabs);
+    const current = editPages[pageId];
+    const own = divisions.includes(pageId) ? pageId : '';
     const roots = {};
     for (const [name, html] of Object.entries({ home, about })) {
       roots[name] = document.createElement('div');
@@ -267,51 +337,60 @@ window.TechouseContent = (() => {
       {
         id: 'opening',
         title: 'Opening message',
-        note: 'Your company promise appears in the logo opening. The main question appears on the homepage.',
+        note: 'The first words visitors read. The promise shows during the logo opening.',
         filter: ([page, selector]) =>
           page === 'home' && !selector.startsWith('[data-banner') && !selector.includes('company'),
       },
       {
         id: 'banners',
-        title: 'Division banners',
-        note: 'Edit each headline, its division label and its photo. Each division has one photo: it also appears on that division’s page, in Our divisions and in the About story.',
+        title: own ? 'Photo and homepage words' : 'Division panels',
+        note: own
+          ? 'The photo shows on this page, on the homepage, in Our divisions and in the About story.'
+          : 'Choose a division to edit its photo, headline and label. The photo also shows on that division’s page, in Our divisions and in the About story.',
         filter: ([, selector]) => selector.startsWith('[data-banner'),
       },
       {
         id: 'landing-about',
-        title: 'Landing About',
-        note: 'The company introduction directly below the banners.',
+        title: 'Introduction',
+        note: 'The company introduction directly below the panels.',
         filter: ([page, selector]) => page === 'home' && selector.includes('company'),
       },
       {
         id: 'about',
-        title: 'Detailed About',
-        note: 'The complete company introduction on the About page. Its story photos are each division’s photo; change them in Division banners.',
+        title: 'Company story',
+        note: 'The words on the About page. Its photos are each division’s photo; change those on the division’s page.',
         filter: ([page]) => page === 'about',
       },
       {
         id: 'solar-rate',
         title: 'Solar calculator',
-        note: 'The electricity rate the solar calculator starts with, and the Refer & Earn commission partners see. Update the rate each month from Meralco’s rate advisory. Visitors can still change it.',
-        filter: () => false,
+        note: 'The rate the calculator starts with, and the Refer & Earn commission partners see. Update the rate each month from Meralco’s advisory. Visitors can still change it.',
+        content: rateFields,
+      },
+      {
+        id: 'maps',
+        title: 'Booking and maps',
+        note: 'Where visitors book a site visit, and the keys that turn on the maps.',
+        content: mapFields,
       },
       {
         id: 'division-pages',
-        title: 'Division pages',
-        note: 'Choose which division pages visitors can open. A closed division keeps its homepage panel, photo and menu links, but its page shows “Coming soon” with a way to send an inquiry.',
-        filter: () => false,
+        title: 'Open or closed',
+        note: 'A closed page keeps its homepage panel, photo and menu links, but shows “Coming soon” with a way to send an inquiry.',
+        content: pageFields,
       },
       {
         id: 'elevator-photos',
         title: 'Elevator photos and logos',
-        note: 'Photos for the elevator types and the brand logos on the Elevators page. Choose one to change it; the preview shows it in place.',
-        filter: () => false,
+        note: 'Choose a photo or logo to change it. The preview shows it in place.',
+        content: photoPicker,
       },
       {
         id: 'images',
-        title: 'Banner images',
-        note: 'Upload JPEG, PNG or WebP. Images are resized for the prototype.',
-        filter: () => false,
+        title: 'Panel photos',
+        note: '',
+        content: () =>
+          `<div class="image-editor-grid">${divisions.map((id) => `<div class="content-field"><label for="banner-upload-${id}">${divisionNames[id]} photo</label><img class="upload-preview" src="${imageURL(data.images[id] || 'assets/' + defaultImages[id])}" data-default-image="${escape('assets/' + defaultImages[id])}" alt="${divisionNames[id]} photo preview"><input id="banner-upload-${id}" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" data-banner-upload="${id}"><label class="restore-image"><input type="checkbox" name="remove-${id}"> Use original image</label></div>`).join('')}</div>`,
       },
     ];
     const defaultImages = {
@@ -321,60 +400,67 @@ window.TechouseContent = (() => {
       development: 'development.c87084358595.jpg',
       elevators: 'Techouse Images/Elevator.b55adcb70afa.webp',
     };
-    return `<section class="container admin-shell">${top('Website customizer', 'Edit your website in focused sections. Review changes here, then save or save and preview. Resets are staged until you save.')}${tabs('customizer')}<form id="website-customizer"><div class="customizer-workspace"><nav class="customizer-sidebar" aria-label="Customizer sections">${groups.map((group, i) => `<button type="button" data-customizer-section="${group.id}" aria-pressed="${i === 0}" aria-controls="customizer-${group.id}"><span>0${i + 1}</span>${group.title}</button>`).join('')}<p>${window.TechouseAdmin ? 'Saved changes publish to your shared website.' : 'Changes stay in this browser.'}</p></nav><div class="customizer-panels">${groups
-      .map(
-        (group, i) =>
-          `<section class="form-card customizer-panel" id="customizer-${group.id}" data-customizer-group="${group.id}" ${i ? 'hidden' : ''}><div class="customizer-section-heading"><div><h2>${group.title}</h2><p>${group.note}</p></div><button type="button" class="text-link" data-reset-section="${group.id}">Reset section</button></div>${
-            group.id === 'solar-rate'
-              ? rateFields()
-              : group.id === 'division-pages'
-                ? pageFields()
-                : group.id === 'elevator-photos'
-                  ? photoPicker()
-                  : group.id === 'images'
-                    ? `<div class="image-editor-grid">${divisions.map((id) => `<div class="content-field"><label for="banner-upload-${id}">${id.charAt(0).toUpperCase() + id.slice(1)}</label><img class="upload-preview" src="${imageURL(data.images[id] || 'assets/' + defaultImages[id])}" data-default-image="${escape('assets/' + defaultImages[id])}" alt="${id} banner preview"><input id="banner-upload-${id}" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif" data-banner-upload="${id}"><label class="restore-image"><input type="checkbox" name="remove-${id}"> Use original image</label></div>`).join('')}</div>`
-                    : fields
-                        .filter(group.filter)
-                        .map(([page, selector, label]) => {
-                          const original = (
-                            roots[page].querySelector(selector)?.textContent || ''
-                          ).trim();
-                          const index = fields.findIndex((f) => f[1] === selector);
-                          return `<div class="content-field"><div class="customizer-field-heading"><label for="custom-text-${index}">${escape(label)}</label><button type="button" data-reset-field="${escape(selector)}" aria-label="Restore default for ${escape(label)}">Restore default</button></div><textarea id="custom-text-${index}" name="${escape(selector)}" rows="${label.includes('paragraph') || label.includes('description') ? 4 : 2}" maxlength="2000" data-default="${escape(original)}">${escape(data.text[selector] ?? original)}</textarea></div>`;
-                        })
-                        .join('') + (group.id === 'opening' ? introField() : '')
-          }</section>`,
-      )
+    const textField = ([page, selector, label]) => {
+      const original = (roots[page].querySelector(selector)?.textContent || '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const index = fields.findIndex((f) => f[1] === selector);
+      return `<div class="content-field"><div class="customizer-field-heading"><label for="custom-text-${index}">${escape(label.replace(/^[a-z]+: ([a-z])/, (_, first) => first.toUpperCase()))}</label><button type="button" data-reset-field="${escape(selector)}" aria-label="Restore default for ${escape(label)}">Restore default</button></div><textarea id="custom-text-${index}" name="${escape(selector)}" rows="2" maxlength="2000" data-default="${escape(original)}">${escape(data.text[selector] ?? original)}</textarea></div>`;
+    };
+    // This page's steps come first. The other groups stay in the form, hidden, so saving keeps
+    // everything; their tab appears only when they hold a change (after Reset the whole website).
+    const steps = [
+      ...current.steps,
+      ...groups
+        .filter((group) => group.id !== 'images' && !current.steps.some(([id]) => id === group.id))
+        .map((group) => [group.id, group.title]),
+    ];
+    const first = steps[0][0];
+    const nextStep = (id) => current.steps[current.steps.findIndex(([step]) => step === id) + 1];
+    const icon = window.TechouseIcons.icon;
+    const panel = (group) => {
+      const next = current.steps.some(([id]) => id === group.id) && nextStep(group.id);
+      return `<section class="of-step customizer-panel" role="tabpanel" aria-labelledby="customizer-tab-${group.id}" id="customizer-${group.id}" data-step-panel="${group.id}" data-customizer-group="${group.id}"${group.id === first ? '' : ' hidden'}><div class="customizer-section-heading pg-head"><h2 class="of-title">${group.title}</h2><p class="of-muted">${group.note}</p></div>${group.content ? group.content() : fields.filter(group.filter).map(textField).join('') + (group.id === 'opening' ? introField() : '')}<div class="of-actions pg-step-end">${next ? `<button type="button" class="button outline" data-step-next="${next[0]}">Next: ${next[1].toLowerCase()} ${icon('arrow_forward')}</button>` : ''}${group.id === 'maps' ? '' : `<button type="button" class="of-link" data-reset-section="${group.id}">Restore this step’s originals</button>`}</div></section>`;
+    };
+    return `<section class="container admin-shell">${top(
+      current.title,
+      'On the website. All changes saved.',
+      '<button class="button outline" type="button" data-discard-customizer>Discard</button><button class="button" type="submit" form="website-customizer">Publish</button>',
+      { back: ['Pages', '/office/customizer'], form: true },
+    )}<form id="website-customizer" class="pg-editor" data-page="${pageId}" data-division="${own}" data-page-preview="${current.preview || ''}"><div class="of-stack"><div class="of-card" data-step-holder><div class="of-steps" role="tablist" aria-label="Steps"${current.steps.length > 1 ? '' : ' data-single'}>${steps
+      .map(([id, label], i) => {
+        const off = i >= current.steps.length;
+        return `<button type="button" role="tab" id="customizer-tab-${id}" aria-controls="customizer-${id}" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-step="${id}" data-customizer-section="${id}"${off ? ' data-other-page hidden' : ''}>${label}</button>`;
+      })
       .join(
         '',
-      )}<aside class="customizer-live-preview" aria-label="Text preview"><h3></h3><p></p></aside></div></div><div class="customizer-savebar"><div><strong id="customizer-save-state">All changes saved</strong><p role="status" id="content-status">Choose a section to start editing.</p></div><div class="customizer-save-actions"><button class="button outline" type="button" data-reset-customizer>Reset all to defaults</button><button class="button outline" type="button" data-discard-customizer>Discard changes</button><button class="button" type="submit">Save changes</button><button class="button outline" type="submit" name="action" value="preview">Save & preview ↗</button></div></div></form></section>`;
+      )}</div>${groups.map(panel).join('')}</div><div class="pg-state"><div><strong id="customizer-save-state">All changes saved</strong><p role="status" id="content-status"></p></div><button type="button" class="of-link draft-review-link" data-review-draft hidden>Review changes</button></div><details class="pg-more"><summary>More</summary><div class="of-actions"><button class="of-link" type="submit" name="action" value="preview">Publish and open the website</button><button class="of-link of-danger" type="button" data-reset-customizer>Restore the whole website’s originals</button></div></details></div></form></section>`;
   }
-  function updateCustomizer(form, message = 'Unsaved changes. Save when you are ready.') {
-    const panel = form.querySelector('.customizer-panel:not([hidden])');
-    const inputs = [...panel.querySelectorAll('textarea')];
-    const preview = form.querySelector('.customizer-live-preview');
-    preview.hidden = !inputs.length;
-    preview.querySelector('h3').textContent = inputs[0]?.value || '';
-    preview.querySelector('p').textContent = inputs
-      .slice(1, 3)
-      .map((input) => input.value)
-      .join('\n\n');
+  function updateCustomizer(form, message = 'Publish when you are ready.') {
     const intro = form.elements.namedItem('introSeconds');
     const introOutput = form.querySelector('[data-intro-seconds-output]');
     if (intro && introOutput) introOutput.textContent = `${intro.value} s`;
-    if (message) {
-      form.querySelector('#customizer-save-state').textContent = 'Unsaved changes';
-      form.querySelector('#content-status').textContent = message;
-    }
+    if (message) form.querySelector('#content-status').textContent = message;
     window.TechouseOfficeUI?.refresh();
+  }
+  function showOpenState(input) {
+    input.closest('label').querySelector('[data-open-label]').textContent = input.checked
+      ? 'Open to visitors'
+      : 'Closed · visitors see “Coming soon”';
   }
   function restoreCustomizerPanel(panel) {
     panel
       .querySelectorAll('textarea, input[data-default]')
-      .forEach((input) => (input.value = input.dataset.default));
+      // Locked settings keep their values until staff unlock them.
+      .forEach((input) => {
+        if (!input.matches(':disabled')) input.value = input.dataset.default;
+      });
     panel
       .querySelectorAll('input[data-default-checked]')
-      .forEach((input) => (input.checked = input.dataset.defaultChecked === 'true'));
+      .forEach((input) => {
+        input.checked = input.dataset.defaultChecked === 'true';
+        showOpenState(input);
+      });
     panel.querySelectorAll('[data-banner-upload]').forEach((input) => {
       delete input.dataset.image;
       input.value = '';
@@ -549,49 +635,40 @@ window.TechouseContent = (() => {
     const form = document.querySelector('#website-customizer');
     if (!form) return;
     if (event.target.closest('[data-discard-customizer]')) {
-      render();
+      if (form.dataset.saving !== 'true') render();
       return;
-    }
-    const section = event.target.closest('[data-customizer-section]');
-    if (section) {
-      form
-        .querySelectorAll('[data-customizer-section]')
-        .forEach((button) => button.setAttribute('aria-pressed', String(button === section)));
-      form
-        .querySelectorAll('[data-customizer-group]')
-        .forEach(
-          (panel) =>
-            (panel.hidden = panel.dataset.customizerGroup !== section.dataset.customizerSection),
-        );
-      updateCustomizer(form, '');
     }
     const field = event.target.closest('[data-reset-field]');
     if (field) {
       const input = form.elements.namedItem(field.dataset.resetField);
       input.value = input.dataset.default;
-      updateCustomizer(form, 'Default text restored. Save to apply.');
+      updateCustomizer(form, 'Original restored. Publish to apply.');
     }
     const resetSection = event.target.closest('[data-reset-section]');
     if (resetSection) {
-      restoreCustomizerPanel(
-        document.getElementById('customizer-' + resetSection.dataset.resetSection),
-      );
-      updateCustomizer(form, 'Section defaults loaded. Save to apply.');
+      const id = resetSection.dataset.resetSection;
+      const panel = document.getElementById('customizer-' + id);
+      // A division's own page only resets that division.
+      const own = form.dataset.division;
+      const part = { banners: 'data-division-editor', 'division-pages': 'data-division-toggle' }[id];
+      restoreCustomizerPanel((own && part && panel.querySelector(`[${part}="${own}"]`)) || panel);
+      updateCustomizer(form, 'Original wording and photos loaded. Publish to apply.');
     }
     if (event.target.closest('[data-reset-customizer]')) {
       form.querySelectorAll('.customizer-panel').forEach(restoreCustomizerPanel);
       updateCustomizer(
         form,
-        'All customizer defaults loaded. Save to apply. Projects and posts are unchanged.',
+        'All originals loaded. Publish to apply. Projects and updates are unchanged.',
       );
     }
   });
+  document.addEventListener('office-step', (event) => {
+    const form = event.target.closest('#website-customizer');
+    if (form) updateCustomizer(form, '');
+  });
   document.addEventListener('change', async (event) => {
     const input = event.target;
-    if (input.matches('.division-page-toggle input'))
-      input.closest('label').querySelector('[data-open-label]').textContent = input.checked
-        ? 'Open to visitors'
-        : 'Closed · visitors see “Coming soon”';
+    if (input.matches('.division-page-toggle input')) showOpenState(input);
     if (input.matches('.restore-image input')) {
       const field = input.closest('.content-field'),
         image = field.querySelector('img'),
@@ -637,7 +714,7 @@ window.TechouseContent = (() => {
       } else {
         const select = form.elements.cover;
         select.add(new Option('Uploaded image', image, true, true));
-        document.querySelector('#cover-preview').src = image;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
       }
     } catch (error) {
       alert(error.message);
@@ -712,9 +789,11 @@ window.TechouseContent = (() => {
         form.querySelector('#content-status').textContent = window.TechouseAdmin
           ? 'Website changes saved online.'
           : 'Website changes saved in this browser.';
+        window.TechouseOfficeShell?.note('On the website. All changes saved.');
         if (event.submitter?.value === 'preview')
           location.hash = form.querySelector('#customizer-about:not([hidden])') ? '/about' : '/';
       }
+      if (!saved) window.TechouseOfficeShell?.note('Not saved. Try again.');
       form.dispatchEvent(new CustomEvent('techouse:customizer-saved', { detail: { saved } }));
     }
     if (form.getAttribute('id') === 'project-editor') {
@@ -867,8 +946,21 @@ window.TechouseContent = (() => {
       const introSeconds = Number(draft.settings?.introSeconds);
       if (Number.isFinite(introSeconds) && introSeconds >= 1 && introSeconds <= 5)
         data.settings.introSeconds = introSeconds;
+      if (Array.isArray(draft.settings?.closedDivisions))
+        data.settings.closedDivisions = draft.settings.closedDivisions.filter((id) =>
+          divisions.includes(id),
+        );
       const view = event.data.view || 'opening';
       const url = new URL(location.href);
+      // A division's own page, open or closed.
+      if (view === 'division' && divisions.includes(event.data.division)) {
+        url.hash = '/divisions/' + event.data.division;
+        history.replaceState(null, '', url.href);
+        renderPage();
+        previousView = view;
+        document.documentElement.dataset.previewRevision = String(latestRevision);
+        return;
+      }
       // Elevator photos and logos preview on the Elevators page, at the slot being edited.
       if (view === 'elevator-photos') {
         url.hash = '/divisions/elevators';
@@ -959,6 +1051,8 @@ window.TechouseContent = (() => {
       data = await window.TechousePlatform.saveContent(next);
     },
     isClosed: (id) => closedDivisions().includes(id),
+    pageTitle: (id) => (Object.hasOwn(editPages, id) ? editPages[id].title : ''),
+    closedDivisions: () => [...closedDivisions()],
     customizationSnapshot: () => structuredClone({ text: data.text, images: data.images }),
     previewFrame,
     startPreview,

@@ -118,8 +118,6 @@ window.TechouseOfficeShell = (() => {
       if (y < pinned) window.scrollBy({ top: y - pinned - 60, behavior: 'instant' });
       return;
     }
-    if (event.target.closest('[data-ask-tip]'))
-      document.querySelector('.staff-helper-launcher')?.click();
     const account = document.querySelector('.office-account[open]');
     if (account && (!account.contains(event.target) || event.target.closest('.office-account div')))
       account.open = false;

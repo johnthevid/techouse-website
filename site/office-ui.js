@@ -21,12 +21,15 @@ window.TechouseOfficeUI = (() => {
     projectStatus = 'all',
     selectedDivision = 'solar',
     frameHeight = 900,
+    frameWidth = 1440,
+    listPage = '',
     fitPreview = () => {};
   let previewRevision = 0,
     lastPreview = '';
   const ids = ['solar', 'construction', 'prefabrication', 'development', 'elevators'];
   // Elevators page slots: a photo per elevator type and a logo per brand.
   let selectedPhoto = 'elevator-passenger';
+  const divisionName = (id) => window.TechouseContent.pageTitle(id);
   const photoIds = () =>
     [...(form?.querySelectorAll('[data-photo-editor]') || [])].map((el) => el.dataset.photoEditor);
   const photoSrc = (id) => {
@@ -49,7 +52,11 @@ window.TechouseOfficeUI = (() => {
       else delete value.images[id];
     }
     const intro = form.elements.namedItem('introSeconds');
-    return { text: value.text, images: value.images, settings: intro ? { introSeconds: Number(intro.value) } : {} };
+    const settings = {
+      ...(intro ? { introSeconds: Number(intro.value) } : {}),
+      closedDivisions: ids.filter((id) => !form.elements.namedItem('open-' + id)?.checked),
+    };
+    return { text: value.text, images: value.images, settings };
   }
   function fingerprint() {
     return {
@@ -78,13 +85,19 @@ window.TechouseOfficeUI = (() => {
       ],
     };
   }
+  // What the preview shows for a step: a division's own page, or the part being edited.
+  const previewView = (group) =>
+    group === 'division-pages' && form.dataset.division ? 'division' : group;
   function sendPreview(animate = false) {
+    if (listPage) return sendListPreview();
     if (!iframe?.contentWindow || !form?.isConnected) return;
     const payload = {
       type: 'techouse-draft-preview',
       draft: draft(),
       animate,
-      view: form.querySelector('.customizer-panel:not([hidden])').dataset.customizerGroup,
+      view: previewView(
+        form.querySelector('.customizer-panel:not([hidden])').dataset.customizerGroup,
+      ),
       division: selectedDivision,
       photo: selectedPhoto,
     };
@@ -94,6 +107,80 @@ window.TechouseOfficeUI = (() => {
     iframe.contentWindow.postMessage(
       { ...payload, revision: ++previewRevision },
       location.origin === 'null' ? '*' : location.origin,
+    );
+  }
+  const listPreviews = { homepage: 'opening', about: 'about' };
+  function sendListPreview() {
+    if (!iframe?.isConnected) return;
+    const view = listPreviews[listPage] || (ids.includes(listPage) ? 'division' : '');
+    if (!view) return;
+    const content = window.TechouseContent.customizationSnapshot();
+    const closedDivisions = window.TechouseContent.closedDivisions();
+    iframe.contentWindow.postMessage(
+      {
+        type: 'techouse-draft-preview',
+        draft: { ...content, settings: { closedDivisions } },
+        view,
+        division: listPage,
+        revision: ++previewRevision,
+      },
+      location.origin === 'null' ? '*' : location.origin,
+    );
+  }
+  // An iframe holding the real website at desktop or phone size, scaled to fit its box.
+  function previewURL() {
+    const url = new URL(location.href);
+    url.searchParams.set('office-preview', '1');
+    url.hash = '/';
+    return url.href;
+  }
+  /** Pages: choosing a page on a wide screen shows it beside the list; phones open its editor. */
+  function mountPageList() {
+    const look = document.querySelector('[data-page-look]');
+    if (!look) return;
+    listPage = 'homepage';
+    iframe = look.querySelector('iframe');
+    const fit = () => {
+      const scale = look.clientWidth / 1440;
+      if (scale) iframe.style.transform = `scale(${scale})`;
+    };
+    resize = new ResizeObserver(fit);
+    resize.observe(look);
+    fit();
+    if (!matchMedia('(max-width: 900px)').matches) iframe.src = previewURL();
+    document.querySelector('.pg-list nav').addEventListener(
+      'click',
+      (event) => {
+        const row = event.target.closest('[data-edit-page]');
+        if (
+          !row ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          matchMedia('(max-width: 900px)').matches
+        )
+          return;
+        event.preventDefault();
+        listPage = row.dataset.editPage;
+        document
+          .querySelectorAll('[data-edit-page]')
+          .forEach((item) =>
+            item === row
+              ? item.setAttribute('aria-current', 'true')
+              : item.removeAttribute('aria-current'),
+          );
+        const title = row.querySelector('strong').textContent;
+        document.querySelector('[data-look-title]').textContent = title;
+        document.querySelector('[data-look-note]').textContent =
+          row.querySelector('.of-row-text > span').textContent;
+        const edit = document.querySelector('[data-look-edit]');
+        edit.href = row.href;
+        edit.textContent = `Edit ${title.toLowerCase()}`;
+        look.hidden = !listPreviews[listPage] && !ids.includes(listPage);
+        if (!iframe.src) iframe.src = previewURL();
+        sendListPreview();
+      },
+      { signal: controller.signal },
     );
   }
   function refresh() {
@@ -130,10 +217,12 @@ window.TechouseOfficeUI = (() => {
     form.querySelector('#customizer-save-state').textContent = dirty
       ? `${changes.length} unsaved ${changes.length === 1 ? 'change' : 'changes'}`
       : 'All changes saved';
-    const notice = form.querySelector('.draft-notice');
-    notice.hidden = !dirty;
-    notice.querySelector('strong').textContent =
-      `${changes.length} ${changes.length === 1 ? 'change has' : 'changes have'} not been saved yet.`;
+    form.querySelector('[data-review-draft]').hidden = !dirty;
+    if (!dirty) form.querySelector('#content-status').textContent = '';
+    if (form.dataset.saving !== 'true')
+      window.TechouseOfficeShell.note(
+        dirty ? 'Not saved yet.' : 'On the website. All changes saved.',
+      );
     form.querySelectorAll('[data-customizer-section]').forEach((button) => {
       const count = changes.filter(
         (change) => change.group === button.dataset.customizerSection,
@@ -141,32 +230,54 @@ window.TechouseOfficeUI = (() => {
       button.querySelector('.change-count')?.remove();
       if (count)
         button.insertAdjacentHTML('beforeend', `<small class="change-count">${count}</small>`);
+      // Steps of other pages show only while they hold a change or are open.
+      if (button.hasAttribute('data-other-page'))
+        button.hidden = !count && button.getAttribute('aria-selected') !== 'true';
     });
+    const own = form.dataset.division;
+    form.querySelectorAll('[data-division-toggle]').forEach((toggle) => {
+      const id = toggle.dataset.divisionToggle;
+      toggle.hidden =
+        Boolean(own) && id !== own && !changes.some((change) => change.name === 'open-' + id);
+    });
+    form.querySelector('.division-edit-tabs').hidden =
+      Boolean(own) &&
+      !changes.some(
+        (change) =>
+          change.group === 'banners' &&
+          (change.image ? change.name !== own : !change.name.includes(`"${own}"`)),
+      );
     const group = form.querySelector('.customizer-panel:not([hidden])').dataset.customizerGroup;
-    // The solar calculator rate has nothing to preview, so its section uses the full width.
-    const noPreview = group === 'solar-rate';
+    // The calculator rate and map keys have nothing to preview, so they use the full width.
+    const noPreview =
+      ['solar-rate', 'maps'].includes(group) ||
+      (group === 'division-pages' && !form.dataset.division);
     form.querySelector('.banner-preview-panel').hidden = noPreview;
-    form.querySelector('.customizer-panels').classList.toggle('with-banner-preview', !noPreview);
-    form.querySelector('.customizer-live-preview').hidden = true;
+    form.classList.toggle('pg-wide', noPreview);
     syncPhotoPicker();
     const about = group === 'about',
       company = group === 'landing-about',
       photos = group === 'elevator-photos';
-    frameHeight = about ? 1500 : company ? 1000 : 900;
+    const phone = matchMedia('(max-width: 900px)').matches;
+    frameWidth = phone ? 390 : 1440;
+    frameHeight = phone ? 844 : about ? 1500 : company ? 1000 : 900;
+    iframe.style.width = frameWidth + 'px';
     iframe.style.height = frameHeight + 'px';
     form.querySelector('.preview-panel-heading h3').textContent = photos
       ? `Elevators page: ${form.querySelector(`[data-photo-select="${selectedPhoto}"] strong`).textContent}`
       : about
-        ? 'Detailed About (live view)'
+        ? 'About'
         : company
-          ? 'Landing About (live view)'
+          ? 'Homepage: introduction'
           : group === 'banners'
-            ? `${selectedDivision.charAt(0).toUpperCase() + selectedDivision.slice(1)} division (live view)`
-            : 'Your banners, as visitors see them';
+            ? `Homepage: ${divisionName(selectedDivision)}`
+            : group === 'division-pages'
+              ? divisionName(form.dataset.division)
+              : 'Homepage';
     const replay = form.querySelector('[data-replay-preview]');
-    replay.hidden = about || group === 'banners' || photos;
-    form.querySelector('[data-final-preview]').hidden = photos;
-    replay.textContent = company ? 'Replay About entrance' : 'Replay intro animation';
+    replay.hidden = about || ['banners', 'division-pages'].includes(group) || photos;
+    form.querySelector('[data-final-preview]').hidden = replay.hidden;
+    replay.textContent = company ? 'Replay entrance' : 'Replay opening';
     fitPreview();
     clearTimeout(previewTimer);
     previewTimer = setTimeout(() => sendPreview(false), 220);
@@ -208,13 +319,15 @@ window.TechouseOfficeUI = (() => {
     refresh();
     if (!dirty) return;
     const modal = dialog();
-    modal.innerHTML = `<div class="office-dialog-heading"><div><h2>${leaving ? 'Save your changes before leaving?' : 'Review your draft changes'}</h2></div><button type="button" data-close-review aria-label="Close changes review">${window.TechouseIcons.icon('close')}</button></div><p>Your website still shows the saved version. Select a change to find it in the editor.</p><div class="draft-change-list">${changes.map((change, i) => `<button type="button" data-find-change="${i}"><strong>${esc(change.label)}</strong><span><small>Saved</small>${esc(change.before.slice(0, 180) || '(default / empty)')}</span><span><small>Draft</small>${esc(change.after.slice(0, 180) || '(default / empty)')}</span><em>Show in editor ↗</em></button>`).join('')}</div><div class="office-dialog-actions"><button type="button" class="button outline" data-close-review>Keep editing</button>${leaving ? '<button type="button" class="button outline" data-discard-leave>Discard & leave</button><button type="button" class="button" data-save-leave>Save & leave</button>' : '<button type="button" class="button outline" data-cancel-editing>Cancel editing</button><button type="button" class="button" data-save-review>Save changes</button>'}</div>`;
+    modal.innerHTML = `<div class="office-dialog-heading"><div><h2>${leaving ? 'Save your changes before leaving?' : 'Review your draft changes'}</h2></div><button type="button" data-close-review aria-label="Close changes review">${window.TechouseIcons.icon('close')}</button></div><p>Your website still shows the saved version. Choose a change to find it in the editor.</p><div class="draft-change-list">${changes.map((change, i) => `<button type="button" data-find-change="${i}"><strong>${esc(change.label)}</strong><span><small>Saved</small>${esc(change.before.slice(0, 180) || '(default / empty)')}</span><span><small>Draft</small>${esc(change.after.slice(0, 180) || '(default / empty)')}</span><em>Show in editor ↗</em></button>`).join('')}</div><div class="office-dialog-actions"><button type="button" class="button outline" data-close-review>Keep editing</button>${leaving ? '<button type="button" class="button outline" data-discard-leave>Discard & leave</button><button type="button" class="button" data-save-leave>Save & leave</button>' : '<button type="button" class="button outline" data-cancel-editing>Cancel editing</button><button type="button" class="button" data-save-review>Save changes</button>'}</div>`;
     modal.onclick = async (event) => {
       const find = event.target.closest('[data-find-change]');
       if (find) {
         const change = changes[Number(find.dataset.findChange)];
         modal.close();
-        form.querySelector(`[data-customizer-section="${change.group}"]`).click();
+        const step = form.querySelector(`[data-customizer-section="${change.group}"]`);
+        step.hidden = false;
+        step.click();
         const division = change.image
           ? change.name
           : change.name.match(/data-banner="([^"]+)/)?.[1];
@@ -251,7 +364,7 @@ window.TechouseOfficeUI = (() => {
           );
         });
         button.disabled = true;
-        editor.requestSubmit(editor.querySelector('button[type="submit"]'));
+        editor.requestSubmit();
         const succeeded = await saved;
         button.disabled = false;
         if (succeeded && editor.isConnected && modal.open) {
@@ -276,21 +389,13 @@ window.TechouseOfficeUI = (() => {
   function mountCustomizer() {
     form = document.querySelector('#website-customizer');
     baseline = fingerprint();
-    const notice = document.createElement('aside');
-    notice.className = 'draft-notice';
-    notice.hidden = true;
-    notice.innerHTML =
-      '<div><strong></strong><p>Review the highlighted differences, save them, or cancel editing.</p></div><button type="button" class="button outline" data-review-draft>Review changes</button><button type="button" class="text-link" data-cancel-draft>Cancel editing</button>';
-    form.prepend(notice);
+    if (form.dataset.division) selectedDivision = form.dataset.division;
     const panel = document.createElement('aside');
-    panel.className = 'banner-preview-panel';
+    panel.className = 'of-preview banner-preview-panel';
     panel.innerHTML =
-      '<div class="preview-panel-heading"><div><h3>Your banners, as visitors see them</h3></div><span class="preview-draft-label">Draft preview</span></div><div class="preview-toolbar"><button type="button" class="button small" data-replay-preview>Replay intro animation</button><button type="button" class="button outline small" data-final-preview>Show final view</button><button type="button" class="text-link" data-expand-preview>Full screen ↗</button></div><div class="banner-preview-viewport"><iframe title="Draft website preview" width="1440" height="900" tabindex="-1"></iframe></div><p class="preview-help">Uses your unsaved copy and images with the actual website layout. Previewing does not save changes.</p>';
-    form.querySelector('.customizer-live-preview').before(panel);
+      '<p>As visitors see it</p><div class="of-card"><div class="banner-preview-viewport"><iframe title="Draft website preview" width="1440" height="900" tabindex="-1"></iframe></div><div class="preview-panel-heading"><h3></h3><p>With your changes, before you publish</p></div></div><div class="preview-toolbar of-actions"><button type="button" class="of-link" data-expand-preview>See it larger</button><button type="button" class="of-link" data-replay-preview>Replay opening</button><button type="button" class="of-link" data-final-preview>Skip to the end</button></div>';
+    form.append(panel);
     iframe = panel.querySelector('iframe');
-    const url = new URL(location.href);
-    url.searchParams.set('office-preview', '1');
-    url.hash = '/';
     iframe.addEventListener(
       'load',
       () => {
@@ -299,7 +404,7 @@ window.TechouseOfficeUI = (() => {
       },
       { signal: controller.signal },
     );
-    iframe.src = url.href;
+    iframe.src = previewURL();
     const viewport = panel.querySelector('.banner-preview-viewport');
     function fit() {
       const expanded = viewport.closest('dialog');
@@ -311,11 +416,11 @@ window.TechouseOfficeUI = (() => {
               4,
           )
         : Infinity;
-      const width = Math.min(viewport.clientWidth, (availableHeight * 1440) / frameHeight);
+      const width = Math.min(viewport.clientWidth, (availableHeight * frameWidth) / frameHeight);
       if (width) {
-        iframe.style.transform = `scale(${width / 1440})`;
+        iframe.style.transform = `scale(${width / frameWidth})`;
         iframe.style.left = expanded ? `calc(50% - ${width / 2}px)` : '0';
-        viewport.style.height = (width * frameHeight) / 1440 + 'px';
+        viewport.style.height = (width * frameHeight) / frameWidth + 'px';
       }
     }
     fitPreview = fit;
@@ -325,15 +430,14 @@ window.TechouseOfficeUI = (() => {
     fit();
     const imageGrid = form.querySelector('#customizer-images .image-editor-grid');
     const bannerPanel = form.querySelector('#customizer-banners');
-    bannerPanel.querySelector('.customizer-section-heading p').textContent =
-      'Choose a division to edit its image, headline and division label together.';
     const nav = document.createElement('div');
-    nav.className = 'banner-image-selector division-edit-tabs';
+    nav.className = 'of-chips division-edit-tabs';
+    nav.setAttribute('role', 'group');
     nav.setAttribute('aria-label', 'Division to customize');
     nav.innerHTML = ids
       .map(
         (id) =>
-          `<button type="button" data-image-select="${id}" aria-pressed="${id === selectedDivision}">${id.charAt(0).toUpperCase() + id.slice(1)}</button>`,
+          `<button type="button" class="of-chip" data-image-select="${id}" aria-pressed="${id === selectedDivision}">${divisionName(id)}</button>`,
       )
       .join('');
     bannerPanel.querySelector('.customizer-section-heading').after(nav);
@@ -342,7 +446,6 @@ window.TechouseOfficeUI = (() => {
       editor.className = 'division-editor-group';
       editor.dataset.divisionEditor = id;
       editor.hidden = id !== selectedDivision;
-      editor.innerHTML = `<h3>${id.charAt(0).toUpperCase() + id.slice(1)} division</h3><p class="division-editor-hint">The selected division is highlighted in the live preview.</p>`;
       const imageField = imageGrid
         .querySelector(`[data-banner-upload="${id}"]`)
         .closest('.content-field');
@@ -352,7 +455,7 @@ window.TechouseOfficeUI = (() => {
       for (const input of [...bannerPanel.querySelectorAll('textarea')])
         if (input.name.startsWith(`[data-banner="${id}"]`))
           editor.append(input.closest('.content-field'));
-      bannerPanel.append(editor);
+      bannerPanel.querySelector('.pg-step-end').before(editor);
     }
     for (const [name, label] of [
       ['.page-hero h1', 'Page introduction'],
@@ -364,7 +467,6 @@ window.TechouseOfficeUI = (() => {
           .closest('.content-field')
           .insertAdjacentHTML('beforebegin', `<h3 class="about-editor-section">${label}</h3>`);
     }
-    form.querySelector('[data-customizer-section="images"]').remove();
     form.querySelector('#customizer-images').remove();
     // Short fields are easier to scan as headings; paragraphs get room to breathe.
     for (const input of form.querySelectorAll(
@@ -382,10 +484,6 @@ window.TechouseOfficeUI = (() => {
       'click',
       (event) => {
         if (event.target.closest('[data-review-draft]')) review();
-        if (event.target.closest('[data-cancel-draft]')) {
-          dirty = false;
-          render();
-        }
         if (event.target.closest('[data-replay-preview]')) {
           clearTimeout(previewTimer);
           sendPreview(true);
@@ -426,7 +524,9 @@ window.TechouseOfficeUI = (() => {
             '<div class="preview-fullscreen-heading"><strong>Draft website preview</strong><div class="fullscreen-preview-actions"><button type="button" class="button outline small" data-full-replay>Replay intro</button><button type="button" class="button outline small" data-full-final>Final view</button><button type="button" class="button outline small" data-full-close>Close preview</button></div></div>';
           const group = form.querySelector('.customizer-panel:not([hidden])').dataset
             .customizerGroup;
-          modal.querySelector('[data-full-replay]').hidden = ['about', 'banners'].includes(group);
+          modal.querySelector('[data-full-replay]').hidden = modal.querySelector(
+            '[data-full-final]',
+          ).hidden = form.querySelector('[data-replay-preview]').hidden;
           modal.querySelector('[data-full-replay]').textContent =
             group === 'landing-about' ? 'Replay entrance' : 'Replay intro';
           modal.append(viewport);
@@ -441,7 +541,7 @@ window.TechouseOfficeUI = (() => {
             sendPreview(false);
           };
           modal.addEventListener('close', () => {
-            panel.querySelector('.preview-toolbar').after(viewport);
+            panel.querySelector('.preview-panel-heading').before(viewport);
             modal.remove();
             fit();
           });
@@ -672,6 +772,7 @@ window.TechouseOfficeUI = (() => {
     clearTimeout(previewTimer);
     lastPreview = '';
     form = null;
+    listPage = '';
     baseline = null;
     dirty = false;
     iframe = null;
@@ -679,6 +780,7 @@ window.TechouseOfficeUI = (() => {
     document.querySelector('#draft-review-dialog')?.remove();
     controller = new AbortController();
     if (document.querySelector('#website-customizer')) mountCustomizer();
+    mountPageList();
     mountProjects();
   }
   window.addEventListener('message', (event) => {

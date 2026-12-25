@@ -42,12 +42,12 @@ test('TIP is staff-only and guides current tasks without making writes', async (
   assert.equal(await page.locator('#staff-helper').count(), 0);
   assert.equal(await page.getByRole('link', { name: 'Employee back office' }).count(), 0);
   await page.goto(f.env.APP_ORIGIN + '/office.html#/office');
-  const launcher = page.getByRole('button', { name: 'Open TIP staff helper' });
+  const launcher = page.locator('.office-side [data-ask-tip]');
   await launcher.click();
   const panel = page.locator('#staff-helper-panel');
   assert.equal(await launcher.getAttribute('aria-expanded'), 'true');
   await page.locator('#staff-helper-input').fill('How do I add a project?');
-  await page.getByRole('button', { name: 'Ask TIP' }).click();
+  await panel.getByRole('button', { name: 'Ask TIP' }).click();
   // TIP asks before starting a walkthrough, and stays on the current page until the user agrees.
   await panel.getByRole('heading', { name: 'Want me to show you, step by step?' }).waitFor();
   assert.match(page.url(), /#\/office$/);
@@ -57,12 +57,14 @@ test('TIP is staff-only and guides current tasks without making writes', async (
   assert.match(page.url(), /#\/office$/);
   await panel.getByRole('button', { name: 'Show me on screen' }).click();
   // Navigation is a step of its own: TIP highlights the menu link and waits for the click.
-  await panel.getByRole('heading', { name: 'Open Projects' }).waitFor();
+  await panel.getByRole('heading', { name: 'Open Website' }).waitFor();
   assert.match(page.url(), /#\/office$/);
   await page.locator('.staff-helper-highlight').waitFor();
   await panel.getByRole('button', { name: 'Next step' }).click();
-  await panel.getByText('Click the highlighted Projects in the menu first.', { exact: false }).waitFor();
+  await panel.getByText('Click the highlighted Website first.', { exact: false }).waitFor();
   assert.match(page.url(), /#\/office$/);
+  await page.locator('.office-menu-nav [data-tab="website"]').click();
+  await panel.getByRole('heading', { name: 'Open Projects' }).waitFor();
   await page.locator('.office-menu-nav a[href="#/office/projects"]').click();
   await page.waitForURL('**#/office/projects');
   await panel.getByRole('heading', { name: 'Start a separate project' }).waitFor();
@@ -75,7 +77,8 @@ test('TIP is staff-only and guides current tasks without making writes', async (
   await panel.getByRole('button', { name: 'Back to topics' }).click();
   await panel.getByRole('button', { name: 'Edit public contact details' }).click();
   await panel.getByRole('button', { name: 'Yes, show me' }).click();
-  await page.locator('.office-menu-nav a[href="#/office/contact"]').click();
+  await page.locator('.office-menu-nav [data-tab="settings"]').click();
+  await page.locator('#main a[href="#/office/contact"]').click();
   await page.waitForURL('**#/office/contact');
   assert.match(
     await page.locator('.staff-helper-highlight').evaluate((el) => getComputedStyle(el).boxShadow),
@@ -91,12 +94,12 @@ test('TIP is staff-only and guides current tasks without making writes', async (
     ['Can you delete this inquiry?', 'Delete an inquiry'],
   ]) {
     await page.locator('#staff-helper-input').fill(question);
-    await page.getByRole('button', { name: 'Ask TIP' }).click();
+    await panel.getByRole('button', { name: 'Ask TIP' }).click();
     await panel.locator('.staff-helper-step-label', { hasText: heading }).waitFor();
     await panel.getByRole('button', { name: 'Back to topics' }).click();
   }
   await page.locator('#staff-helper-input').fill('zebra crossing');
-  await page.getByRole('button', { name: 'Ask TIP' }).click();
+  await panel.getByRole('button', { name: 'Ask TIP' }).click();
   await panel.getByRole('status').getByText(/couldn’t match/).waitFor();
   await panel.getByRole('button', { name: /Show all \d+ guides/ }).click();
   assert.ok((await panel.locator('[data-guide]').count()) >= 18);
@@ -105,7 +108,9 @@ test('TIP is staff-only and guides current tasks without making writes', async (
   assert.equal(await launcher.getAttribute('aria-expanded'), 'false');
   assert(await launcher.evaluate((el) => el === document.activeElement));
 
-  const avatar = launcher.locator('canvas');
+  // The avatar follows the pointer only when motion is allowed.
+  await launcher.click();
+  const avatar = panel.locator('canvas');
   const pixels = () => avatar.evaluate((canvas) => canvas.toDataURL());
   const still = await pixels();
   await page.mouse.move(20, 100);
@@ -113,18 +118,15 @@ test('TIP is staff-only and guides current tasks without making writes', async (
   assert.equal(await pixels(), still);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.waitForFunction((initial) =>
-    document.querySelector('.staff-helper-launcher canvas').toDataURL() !== initial, still);
-  assert.equal(await launcher.evaluate((el) => getComputedStyle(el).borderTopWidth), '0px');
-  assert.match(await avatar.evaluate((el) => getComputedStyle(el).filter), /drop-shadow/);
-  await launcher.click();
-  assert(await avatar.evaluate((el) => el.getAnimations().length > 0));
-  await page.setViewportSize({ width: 1023, height: 768 });
+    document.querySelector('.staff-helper-avatar').toDataURL() !== initial, still);
+  // Phones and upright tablets have no TIP; the menu there is a bottom bar.
+  await page.setViewportSize({ width: 900, height: 768 });
   await page.locator('#staff-helper').waitFor({ state: 'detached' });
   await page.setViewportSize({ width: 390, height: 844 });
-  assert.equal(await launcher.count(), 0);
+  assert.equal(await launcher.isVisible(), false);
   await page.setViewportSize({ width: 1024, height: 768 });
-  await launcher.waitFor();
-  assert.equal(await launcher.getAttribute('aria-expanded'), 'false');
+  await page.locator('#staff-helper').waitFor({ state: 'attached' });
+  assert(await panel.isHidden());
   await page.goto(f.env.APP_ORIGIN + '/#/about');
   assert.equal(await page.locator('#staff-helper').count(), 0);
   assert.equal(writes, 0);

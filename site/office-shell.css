@@ -233,6 +233,8 @@ body.office-shell #main > .admin-shell > :is(.office-view, .office-bar),
   height: var(--view);
   margin-bottom: 28px;
   overflow: hidden;
+  /* A blur here would pin the phone Save bar to the view instead of the screen. */
+  backdrop-filter: none !important;
   background: var(--of-sage);
   color: var(--of-ink);
 }
@@ -679,11 +681,6 @@ html[data-office-look] body.office-shell dialog :is(h2, h3) {
 body.office-shell .back-to-top {
   display: none !important;
 }
-/* TIP opens from the menu, so its floating button never covers a page. */
-body.office-shell .staff-helper-launcher {
-  display: none;
-}
-
 @media (min-width: 1820px) {
   html[data-office-look] body.office-shell {
     --wide: 1480px;

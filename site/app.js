@@ -893,7 +893,8 @@ function adminTabs(active) {
 }
 
 function postRow(p) {
-  return `<div class="post-row"><div class="row-title"><strong>${esc(p.title)}</strong><small>${esc(category(p.division))}${p.sample ? ' · Example content' : ''}</small></div><span class="status ${p.status === 'draft' ? 'draft' : ''}">${p.status === 'published' ? 'Published' : 'Draft'}</span><span class="row-date">${dateText(p.updatedAt)}</span><div class="row-actions">${p.status === 'published' ? `<a href="/updates/${encodeURIComponent(p.id)}" aria-label="View ${esc(p.title)}">View</a>` : ''}<a href="#/office/edit/${encodeURIComponent(p.id)}" aria-label="Edit ${esc(p.title)}">Edit</a><button class="danger" data-delete-post="${esc(p.id)}" aria-label="Delete ${esc(p.title)}">Delete</button></div></div>`;
+  const published = p.status === 'published';
+  return `<a class="of-row pg-update" href="#/office/edit/${encodeURIComponent(p.id)}"><img src="${esc(coverURL(p.cover))}" alt="" width="88" height="62" loading="lazy"><span class="of-row-text"><strong>${esc(p.title)}</strong><span>${esc(category(p.division))} · ${dateText(postDate(p))}${p.sample ? ' · Example' : ''}</span></span><span class="of-row-side${published ? '' : ' pg-draft'}">${published ? 'Published' : 'Draft'}</span></a>`;
 }
 const OFFICE_GREETINGS = {
   earlyMorning: [
@@ -972,14 +973,30 @@ function adminDashboard() {
   return `<section class="container admin-shell" id="office-overview-live" data-greeting="${esc(officeGreeting(name, hour))}">${adminTop(`Good ${part}, ${esc(name)}`, 'Looking for what needs you.', '', { home: true })}${adminTabs('dashboard')}<div class="of-split"><div class="of-stack"><section class="of-card of-pad oh-first" data-home-first><p class="oh-lead" role="status">Loading inquiries…</p></section><section class="of-card" data-home-after hidden></section></div><section class="of-card oh-start"><h2 class="of-title">Start something</h2>${start.map(([icon, label, path]) => `<a class="of-link" href="#${path}">${window.TechouseIcons.icon(icon)}${label}</a>`).join('')}</section></div>${window.TechouseAdmin ? '' : '<p class="of-muted">Local workspace: this page reads demo requests saved in this browser.</p>'}</section>`;
 }
 function adminPosts() {
-  return `<section class="container admin-shell">${adminTop('Website posts', 'Create a post, choose a division, and publish it to Updates. You can edit or remove it at any time.', `<a class="button" href="#/office/new">+ Create a post</a>`)}${adminTabs('posts')}<div class="admin-tools"><div class="filter-buttons" aria-label="Filter posts"><button class="active" data-post-filter="all" aria-pressed="true">All posts (${posts.length})</button><button data-post-filter="published" aria-pressed="false">Published (${publishedPosts().length})</button><button data-post-filter="draft" aria-pressed="false">Drafts (${posts.filter((p) => p.status === 'draft').length})</button></div><input class="search-input" id="post-search" type="search" placeholder="Search posts…" aria-label="Search posts"></div><div class="post-table"><div class="table-heading"><span>Post</span><span>Status</span><span>Updated</span><span style="text-align:right">Actions</span></div><div id="post-rows">${
+  const chip = (id, label, count) =>
+    `<button type="button" class="of-chip" data-post-filter="${id}" aria-pressed="${id === 'all'}">${label} (${count})</button>`;
+  const icon = window.TechouseIcons.icon;
+  return `<section class="container admin-shell">${adminTop('Updates', 'News and stories on the website.')}${adminTabs('posts')}<div class="pg-updates"><div class="pg-find"><label class="pg-search"><span class="visually-hidden">Search updates</span>${icon('search')}<input id="post-search" type="search" placeholder="Search updates"></label><a class="button" href="#/office/new">${icon('add')} Write an update</a></div><div class="pg-show" role="group" aria-labelledby="pg-show-label"><p id="pg-show-label">Show</p><div class="of-chips">${chip('all', 'All', posts.length)}${chip('published', 'Published', publishedPosts().length)}${chip('draft', 'Drafts', posts.filter((p) => p.status === 'draft').length)}</div></div><div class="of-card" id="post-rows">${
     posts.length
       ? [...posts]
           .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
           .map(postRow)
           .join('')
-      : '<div class="empty-state"><h3>Your first update starts here.</h3><p>Create a post to add news to the website.</p><a class="button small" href="#/office/new">Create a post</a></div>'
+      : '<div class="of-empty"><h2 class="of-title">No updates yet</h2><p>Choose Write an update to share your first news.</p></div>'
   }</div></div></section>`;
+}
+// The card beside the editor follows what staff type.
+function previewPost() {
+  const form = $('#post-form');
+  if (!form) return;
+  const value = (name) => form.elements[name].value.trim();
+  $('#post-look-cover').src = coverURL(value('cover'));
+  $('#post-look-title').textContent = value('title') || 'Your headline';
+  $('#post-look-meta').textContent = `${category(value('division'))}${value('date') ? ' · ' + dateText(value('date') + 'T12:00:00+08:00') : ''}${value('sample') === 'true' ? ' · Example' : ''}`;
+  $('#post-look-summary').textContent = value('summary');
+  window.TechouseOfficeShell.note(
+    window.TechouseLeaveGuard?.isDirty() ? 'Not saved yet.' : form.dataset.note,
+  );
 }
 function editorPage(id) {
   const p = id ? posts.find((x) => x.id === id) : null;
@@ -993,7 +1010,59 @@ function editorPage(id) {
     status: 'draft',
     sample: false,
   };
-  return `<section class="container admin-shell"><a class="back-link" href="#/office/posts">← Back to posts</a><div style="height:24px"></div>${adminTop(p ? 'Edit website post' : 'Create a website post', 'Write in plain text, choose a cover, and save a draft or publish to the website.')}<form id="post-form" data-id="${esc(id || '')}"><div class="editor-layout"><div class="form-card"><div class="field"><label for="post-title">Post title *</label><input id="post-title" name="title" required maxlength="120" placeholder="Give your update a clear title" value="${esc(draft.title)}"></div><div class="field"><label for="post-summary">Short introduction *</label><textarea id="post-summary" name="summary" required maxlength="220" rows="3" placeholder="A short summary for the Updates page">${esc(draft.summary)}</textarea></div><div class="field"><label for="post-body">Post content *</label><textarea class="editor-body" id="post-body" name="body" required maxlength="12000" placeholder="Write your update here. Separate paragraphs with a blank line.">${esc(draft.body)}</textarea></div><div class="field"><label for="post-example">Content label</label><select id="post-example" name="sample"><option value="false" ${!draft.sample ? 'selected' : ''}>Regular post</option><option value="true" ${draft.sample ? 'selected' : ''}>Example / presentation content</option></select></div></div><aside class="editor-aside"><h3>Post settings</h3><div class="field"><label for="post-division">Division *</label><select id="post-division" name="division" required>${divisionOptions(draft.division, true)}</select></div><div class="field"><label for="post-date">Post date</label><input id="post-date" name="date" type="date" required value="${esc(manilaDay(draft.createdAt || Date.now()))}"><small>Shown with the post and in the homepage news.</small></div><div class="field"><label for="post-cover">Cover image</label><select id="post-cover" name="cover">${covers.map((name, i) => `<option value="${name}" ${draft.cover === name ? 'selected' : ''}>${['Architecture', 'Solar panels', 'Construction site', 'Building facade'][i]} · illustrative</option>`).join('')}</select></div><img class="editor-cover" id="cover-preview" src="${coverURL(draft.cover)}" alt="Selected illustrative cover"><button class="button" type="submit" name="action" value="published"${p?.status === 'published' ? ' data-leave-save-button' : ''}>${p?.status === 'published' ? 'Update published post' : 'Publish post'} ${arrow}</button><button class="button outline" type="submit" name="action" value="draft"${p?.status === 'published' ? '' : ' data-leave-save-button'}>Save as draft</button><p>Published posts appear in the website’s Updates section. A draft stays in this back office.<br><br>${window.TechouseAdmin ? 'Saved changes publish to the shared website.' : 'Changes save in this browser.'}</p></aside></div></form></section>`;
+  const live = p?.status === 'published';
+  const { stepTabs, stepPanel } = window.TechouseOfficeShell;
+  const icon = window.TechouseIcons.icon;
+  const day = manilaDay(draft.createdAt || Date.now());
+  const note = live
+    ? 'On the website.'
+    : p
+      ? 'Draft. Visitors can’t see it yet.'
+      : 'New. Visitors can’t see it yet.';
+  const head = (title, text) =>
+    `<div class="pg-head"><h2 class="of-title">${title}</h2><p class="of-muted">${text}</p></div>`;
+  const panels = [
+    stepPanel(
+      'post',
+      'photo',
+      `${head('Photo', 'Shown at the top of the update.')}<img class="pg-cover" id="cover-preview" src="${esc(coverURL(draft.cover))}" alt="Selected cover"><div class="of-field"><label for="post-cover">Or use one of our pictures</label><select id="post-cover" name="cover">${covers.map((name, i) => `<option value="${name}" ${draft.cover === name ? 'selected' : ''}>${['Architecture', 'Solar panels', 'Construction site', 'Building facade'][i]}</option>`).join('')}</select></div>`,
+      { first: true, next: ['headline', 'headline'] },
+    ),
+    stepPanel(
+      'post',
+      'headline',
+      `${head('Headline', 'What visitors read first in the list.')}<div class="of-field"><label for="post-title">Headline</label><input id="post-title" name="title" required maxlength="120" placeholder="Give your update a clear headline" value="${esc(draft.title)}"></div><div class="of-field"><label for="post-summary">Short introduction</label><textarea id="post-summary" name="summary" required maxlength="220" rows="3" placeholder="One or two sentences for the Updates page">${esc(draft.summary)}</textarea></div>`,
+      { next: ['text', 'text'] },
+    ),
+    stepPanel(
+      'post',
+      'text',
+      `${head('Text', 'Leave a blank line between paragraphs.')}<div class="of-field"><label for="post-body">Update text</label><textarea class="pg-body" id="post-body" name="body" required maxlength="12000" rows="12" placeholder="Write your update here.">${esc(draft.body)}</textarea></div>`,
+      { next: ['extras', 'extras'] },
+    ),
+    stepPanel(
+      'post',
+      'extras',
+      `${head('Extras', 'Where it belongs and when it happened.')}<div class="of-field"><label for="post-division">Division</label><select id="post-division" name="division" required>${divisionOptions(draft.division, true)}</select></div><div class="of-field"><label for="post-date">Date</label><input id="post-date" name="date" type="date" required value="${esc(day)}"><small>Shown with the update and in the homepage news.</small></div><div class="of-field"><label for="post-example">Kind of update</label><select id="post-example" name="sample"><option value="false" ${!draft.sample ? 'selected' : ''}>Real news</option><option value="true" ${draft.sample ? 'selected' : ''}>Example, labeled as one</option></select></div>`,
+    ),
+  ].join('');
+  // A published update keeps Publish as its save; the other button takes it off the website.
+  const button = (value, label, main) =>
+    `<button class="button${main ? '' : ' outline'}" type="submit" form="post-form" name="action" value="${value}"${(value === 'published') === live ? ' data-leave-save-button' : ''}>${label}</button>`;
+  return `<section class="container admin-shell">${adminTop(
+    p ? esc(p.title) : 'Write an update',
+    note,
+    button('draft', live ? 'Move to drafts' : 'Save draft') + button('published', 'Publish', true),
+    { back: ['Updates', '/office/posts'], form: true },
+  )}<div class="of-split"><form id="post-form" class="of-card" data-id="${esc(id || '')}" data-note="${esc(note)}" data-step-holder>${stepTabs(
+    [
+      ['photo', 'Photo'],
+      ['headline', 'Headline'],
+      ['text', 'Text'],
+      ['extras', 'Extras'],
+    ],
+    'post',
+  )}${panels}</form><aside class="of-preview"><p>As visitors see it</p><div class="of-card pg-post-look"><img id="post-look-cover" src="${esc(coverURL(draft.cover))}" alt=""><div><strong id="post-look-title">${esc(draft.title || 'Your headline')}</strong><p class="of-muted" id="post-look-meta">${esc(category(draft.division))} · ${dateText(draft.createdAt || new Date())}${draft.sample ? ' · Example' : ''}</p><p id="post-look-summary">${esc(draft.summary)}</p></div></div>${live ? `<a class="of-link" href="/updates/${encodeURIComponent(p.id)}" target="_blank" rel="noopener">${icon('open_in_new')}See it on the website</a>` : ''}${p ? `<button type="button" class="of-link of-danger" data-delete-post="${esc(p.id)}">${icon('delete')}Remove update</button>` : ''}</aside></div></section>`;
 }
 function adminInquiries() {
   return `<section class="container admin-shell office-wide">${adminTop('Inquiries', 'Requests from the website, newest first.')}${adminTabs('inquiries')}<div id="office-inquiries" class="oh-inbox"></div></section>`;
@@ -1239,24 +1308,30 @@ function render() {
     title = 'Home · Back office';
     html = adminDashboard();
   } else if (path === '/office/posts') {
-    title = 'Website posts · Back office';
+    title = 'Updates · Back office';
     html = adminPosts();
-  } else if (path === '/office/customizer') {
-    title = 'Website & company info · Back office';
+  } else if (
+    path === '/office/customizer' ||
+    (path.startsWith('/office/customizer/') &&
+      window.TechouseContent.pageTitle(path.split('/')[3]))
+  ) {
+    const pageId = path.split('/')[3] || '';
+    title = `${pageId ? window.TechouseContent.pageTitle(pageId) : 'Pages'} · Back office`;
     html = window.TechouseContent.page(
       window.TechouseBanner.html(divisions, elevatorArt, arrow),
       about(),
       adminTop,
       adminTabs,
+      pageId,
     );
   } else if (path === '/office/projects') {
     title = 'Projects · Back office';
     html = window.TechouseContent.projectsPage(adminTop, adminTabs);
   } else if (path === '/office/new') {
-    title = 'Create a post · Back office';
+    title = 'Write an update · Back office';
     html = editorPage();
   } else if (path.startsWith('/office/edit/')) {
-    title = 'Edit a post · Back office';
+    title = 'Edit an update · Back office';
     html = editorPage(decodeSegment(path.split('/')[3]));
   } else if (path === '/office/inquiries') {
     title = 'Inquiries · Back office';
@@ -1368,7 +1443,7 @@ function filterPosts() {
     .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
   $('#post-rows').innerHTML = matching.length
     ? matching.map(postRow).join('')
-    : '<div class="empty-state"><h3>No matching posts.</h3><p>Try another search or filter.</p></div>';
+    : '<div class="of-empty"><h2 class="of-title">No updates found</h2><p>Try another word, or choose All.</p></div>';
 }
 function openModal(html) {
   const modal = $('#modal');
@@ -1382,7 +1457,7 @@ function confirmDelete(id) {
     ? 'It will be removed from the shared website content.'
     : 'It will be removed from this browser’s sample.';
   openModal(
-    `<h2 id="modal-title">Delete this post?</h2><p>${esc(item.title)}: ${where}${item.status === 'published' ? ' It will also disappear from the website’s Updates section.' : ''}</p><div class="modal-actions"><button class="button outline" data-close-modal>Keep post</button><button class="button ix-danger" id="confirm-delete">Delete post</button></div>`,
+    `<h2 id="modal-title">Remove this update?</h2><p>${esc(item.title)}: ${where}${item.status === 'published' ? ' It will also disappear from the website’s Updates section.' : ''}</p><div class="modal-actions"><button class="button outline" data-close-modal>Keep update</button><button class="button ix-danger" id="confirm-delete">Remove update</button></div>`,
   );
   $('#confirm-delete').addEventListener(
     'click',
@@ -1391,8 +1466,10 @@ function confirmDelete(id) {
       if (!(await saveStore(postKey, next))) return;
       posts = next;
       $('#modal').close();
-      render();
-      showToast('Post deleted.');
+      window.TechouseLeaveGuard?.markSaved($('#post-form'));
+      if (routeInfo().path === '/office/posts') render();
+      else TechouseRouter.go('/office/posts');
+      showToast('Update removed.');
     },
     { once: true },
   );
@@ -1575,9 +1652,11 @@ document.addEventListener('click', (event) => {
 });
 document.addEventListener('input', (event) => {
   if (event.target.id === 'post-search') filterPosts();
+  if (event.target.closest('#post-form')) previewPost();
 });
 document.addEventListener('change', (event) => {
   if (event.target.id === 'post-cover') $('#cover-preview').src = coverURL(event.target.value);
+  if (event.target.closest('#post-form')) previewPost();
 });
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
@@ -1600,7 +1679,7 @@ document.addEventListener('submit', async (event) => {
       summary = String(f.get('summary') || '').trim(),
       body = String(f.get('body') || '').trim();
     if (!title || !summary || !body) {
-      showToast('Add a title, introduction, and post content.');
+      showToast('Add a headline, an introduction and the text.');
       return;
     }
     const id = form.dataset.id;
@@ -1626,12 +1705,15 @@ document.addEventListener('submit', async (event) => {
       updatedAt: now,
     };
     const next = previous ? posts.map((p) => (p.id === id ? post : p)) : [post, ...posts];
-    if (!(await saveStore(postKey, next))) return;
+    if (!(await saveStore(postKey, next))) {
+      window.TechouseOfficeShell?.note('Not saved. Try again.');
+      return;
+    }
     posts = next;
     window.TechouseLeaveGuard?.markSaved(form);
     TechouseRouter.go('/office/posts');
     showToast(
-      status === 'published' ? 'Post published. It is now visible in Updates.' : 'Draft saved.',
+      status === 'published' ? 'Published. Visitors can see it in Updates.' : 'Draft saved.',
     );
   }
   if (event.target.id === 'inquiry-form') {
