@@ -1,0 +1,431 @@
+/* Phones (600px and narrower): the "Middle" phone design Dex approved on 25 December 2026.
+ * Real photos, cream cards with a fine line, green main actions, gold only on accents, square
+ * corners. This file holds the parts every page shares: tokens, header, footer, bottom bar, page
+ * covers, section headings, cards, tabs and question rows. Each page's own layout sits in one of
+ * the phone-*.css files loaded after it. Desktop and tablet layouts are untouched. */
+@media (max-width: 600px) {
+  :root {
+    --pd-page: #f3f0e8;
+    --pd-card: #fffdf6;
+    --pd-line: #dcd9cc;
+    --pd-rule: #cfccbe;
+    --pd-soft-rule: #e3e8dd;
+    --pd-ink: #182522;
+    --pd-muted: #4f5953;
+    --pd-green: #173b30;
+    --pd-gold: linear-gradient(120deg, #b89657 0%, #e6cf8e 48%, #c7a35c 100%);
+    --pd-gold-line: #c2a565;
+    --pd-gold-text: #80622a;
+    --pd-gold-light: #e6cf8e;
+    --pd-edge: 0 0 0 1px var(--pd-line), 0 2px 5px rgba(24, 37, 34, 0.06);
+    --pd-gutter: 12px;
+    --m3-page: var(--pd-page);
+    --page-bar-h: calc(72px + env(safe-area-inset-bottom));
+  }
+  body:not(.office-page) {
+    background: var(--pd-page);
+    color: var(--pd-ink);
+  }
+  html body:not(.office-page) #main:is(#main),
+  html body:not(.office-page) #main:is(#main) > .division-experience {
+    background: var(--pd-page);
+  }
+
+  /* ---- Header: logo and Call -------------------------------------------------------------- */
+  body:not(.office-page, .landing) #header {
+    background: var(--pd-page);
+    border-bottom: 0;
+    box-shadow: none;
+  }
+  body:not(.office-page, .landing) #header > .container.nav {
+    width: auto;
+    margin: 0;
+    padding-inline: 20px var(--pd-gutter);
+  }
+  html.has-page-action-bar body:not(.landing) #header .page-header-call {
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 14px;
+    border: 1px solid var(--pd-rule);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  /* Over a cover photo the header has no box of its own. */
+  html.has-page-action-bar body:not(.landing):has(.division-cover) #header:not(:has(.nav-links.open)) {
+    background: none;
+  }
+  html.has-page-action-bar body:not(.landing):has(.division-cover) #header .page-header-call {
+    border-color: transparent;
+  }
+
+  /* ---- Bottom bar: the page's main button and Menu ------------------------------------------ */
+  html.has-page-action-bar .page-action-bar:not([hidden]) {
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    background: var(--pd-card);
+    border-top: 0;
+    box-shadow: 0 -2px 10px rgba(24, 37, 34, 0.12);
+  }
+  .page-action-bar > * {
+    min-height: 56px;
+    font-size: 17px;
+    font-weight: 650;
+  }
+  .page-action-bar .page-action-main {
+    background: var(--pd-green);
+  }
+  .page-action-bar .page-action-main svg {
+    display: none;
+  }
+  .page-action-bar .page-action-menu {
+    flex-direction: row;
+    gap: 8px;
+    padding-inline: 16px;
+    color: var(--pd-ink);
+    font-size: 17px;
+  }
+
+  /* ---- Footer ------------------------------------------------------------------------------- */
+  body:not(.office-page) #footer {
+    background: var(--pd-card);
+    border-top: 1px solid var(--pd-line);
+  }
+  body:not(.office-page) #footer:is(#footer) > .container {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 26px 22px 20px;
+  }
+  body:not(.office-page) #footer .footer-top {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    border: 0;
+  }
+  body:not(.office-page) #footer .footer-brand {
+    display: contents;
+  }
+  body:not(.office-page) #footer .footer-brand > a {
+    order: 0;
+    margin-bottom: 8px;
+  }
+  body:not(.office-page) #footer .brand-logo {
+    width: 132px;
+    height: auto;
+  }
+  body:not(.office-page) #footer .footer-contact {
+    order: 1;
+    display: flex;
+    flex-flow: row wrap;
+    gap: 0 22px;
+    padding: 0;
+    border: 0;
+  }
+  body:not(.office-page) #footer .footer-contact > span {
+    display: none;
+  }
+  body:not(.office-page) #footer .footer-contact > a:not(.footer-extra-link) {
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+    padding: 0;
+    border: 0;
+    color: var(--pd-ink);
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  body:not(.office-page) #footer .footer-contact > a[href^='tel:'] {
+    order: -1;
+  }
+  body:not(.office-page) #footer .footer-mobile-socials {
+    order: 2;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  body:not(.office-page) #footer .footer-mobile-socials > summary {
+    justify-content: flex-start;
+    gap: 6px;
+    min-height: 46px;
+    color: var(--pd-ink);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  body:not(.office-page) #footer .footer-company-name {
+    order: 3;
+    max-width: none;
+    margin: 8px 0 0;
+    color: var(--pd-muted);
+    font-size: 15px;
+    font-weight: 400;
+  }
+  body:not(.office-page) #footer .footer-copyright {
+    order: 4;
+    margin: 0;
+    color: var(--pd-muted);
+    font-size: 15px;
+  }
+  body:not(.office-page) #footer .footer-studio {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: var(--pd-muted);
+    font-size: 14px;
+  }
+
+  /* ---- Cover: photo with the words and the main button at its foot --------------------------- */
+  html body:not(.office-page) #main .division-cover.division-cover.division-cover {
+    display: flex;
+    flex-direction: column;
+    min-height: 440px;
+    padding: 88px 0 0;
+  }
+  html body:not(.office-page) #main .division-cover > .cover-shade {
+    background: linear-gradient(
+      180deg,
+      rgba(12, 30, 24, 0.62) 0%,
+      rgba(12, 30, 24, 0.3) 34%,
+      rgba(12, 30, 24, 0.62) 62%,
+      rgba(12, 30, 24, 0.92) 100%
+    );
+  }
+  html body:not(.office-page) #main .division-cover.division-cover.division-cover .cover-copy.cover-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    width: auto;
+    max-width: none;
+    margin: auto 0 0;
+    padding: 24px 20px 28px;
+  }
+  html body:not(.office-page) #main .division-cover .cover-copy .back-divisions {
+    display: none;
+  }
+  html body:not(.office-page) #main .division-cover.division-cover.division-cover .cover-copy.cover-copy h1 {
+    margin: 0;
+    color: #fff;
+    font-size: clamp(36px, 10.8vw, 42px);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  html body:not(.office-page) #main .division-cover .cover-copy.cover-copy > p {
+    max-width: none;
+    margin: 0;
+    color: #fff;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  html body:not(.office-page) #main .division-cover.division-cover.division-cover .cover-copy.cover-copy > .button {
+    width: 100%;
+    margin: 8px 0 0;
+  }
+
+  /* The section bar goes: pages are short enough to scroll, and Menu holds the links. */
+  html body:not(.office-page) .division-subnav.division-subnav {
+    display: none;
+  }
+
+  /* ---- Gold button: one per screen, on photos and cards --------------------------------------- */
+  html body:not(.office-page) #main .division-cover .cover-copy > .button,
+  body:not(.office-page) .pd-gold.pd-gold {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 54px;
+    padding: 8px 22px;
+    border: 0;
+    background: var(--pd-gold);
+    box-shadow: none;
+    color: var(--pd-ink);
+    font-size: 17px;
+    font-weight: 650;
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+  }
+
+  /* ---- Sections: heading on the page, cards below it ------------------------------------------ */
+  html body:not(.office-page) #main .division-wrap.division-wrap {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0 var(--pd-gutter) 32px;
+  }
+  html body:not(.office-page) #main .division-wrap.division-wrap.division-wrap > .division-section.division-section {
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  /* Same heading for new sections: <div class="pd-heading"><h2>…</h2></div> */
+  html body:not(.office-page) #main .division-wrap.division-wrap.division-wrap > .division-section.division-section > .section-heading,
+  body:not(.office-page) .pd-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    margin: 0;
+    padding: 36px 10px 16px;
+    text-align: left;
+  }
+  html body:not(.office-page) #main .division-wrap.division-wrap.division-wrap > .division-section.division-section > .section-heading h2,
+  body:not(.office-page) #main .pd-heading h2 {
+    max-width: none;
+    margin: 0;
+    color: var(--pd-ink);
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 28px;
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  html body:not(.office-page) #main .division-wrap.division-wrap.division-wrap > .division-section.division-section > .section-heading > p {
+    margin: 0;
+    color: var(--pd-muted);
+    font-size: 17px;
+    line-height: 1.5;
+  }
+
+  /* ---- Card, and photo card boxes: first one wide, the rest half width ------------------------- */
+  .pd-card {
+    background: var(--pd-card);
+    box-shadow: var(--pd-edge);
+    color: var(--pd-ink);
+  }
+  .pd-boxes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pd-box {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--pd-card);
+    box-shadow: var(--pd-edge);
+    color: var(--pd-ink);
+    text-decoration: none;
+  }
+  .pd-box.is-wide {
+    grid-column: 1 / -1;
+  }
+  .pd-box > img {
+    display: block;
+    width: 100%;
+    height: 130px;
+    object-fit: cover;
+  }
+  .pd-box.is-wide > img {
+    height: 170px;
+  }
+  .pd-box-copy {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    padding: 13px 14px 15px;
+  }
+  .pd-box-title {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.18;
+    letter-spacing: -0.03em;
+  }
+  .pd-box.is-wide .pd-box-title {
+    font-size: 23px;
+  }
+  .pd-box-title > svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--pd-gold-text);
+  }
+  .pd-box-copy > span:not(.pd-box-title) {
+    color: var(--pd-muted);
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  /* ---- Tabs: words with a gold line under the one in use ---------------------------------------- */
+  .pd-tabs {
+    display: flex;
+    margin: 0 0 14px;
+    border-bottom: 1px solid var(--pd-rule);
+  }
+  .pd-tabs > button {
+    flex: 1 1 auto;
+    min-height: 50px;
+    margin: 0 0 -1px;
+    padding: 0 6px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--pd-muted);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 650;
+    text-align: center;
+    cursor: pointer;
+  }
+  .pd-tabs > button:is([aria-pressed='true'], [aria-selected='true']) {
+    border-bottom-color: var(--pd-gold-line);
+    color: var(--pd-ink);
+  }
+
+  /* ---- Question rows: one card, a row per question ------------------------------------------------ */
+  .pd-folds {
+    background: var(--pd-card);
+    box-shadow: var(--pd-edge);
+  }
+  html body:not(.office-page) #main .pd-folds > details {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  html body:not(.office-page) #main .pd-folds > details + details {
+    border-top: 1px solid var(--pd-soft-rule);
+  }
+  html body:not(.office-page) #main .pd-folds > details > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 58px;
+    padding: 10px 20px;
+    color: var(--pd-ink);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.35;
+    list-style: none;
+    cursor: pointer;
+  }
+  html body:not(.office-page) #main .pd-folds > details > summary::-webkit-details-marker {
+    display: none;
+  }
+  html body:not(.office-page) #main .pd-folds > details > :not(summary) {
+    margin: 0;
+    padding: 0 20px 20px;
+    color: var(--pd-muted);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  body:not(.office-page) :is(.pd-box, .pd-tabs > button, .pd-folds summary):focus-visible {
+    outline: 3px solid #bc6e3a;
+    outline-offset: -3px;
+  }
+}
