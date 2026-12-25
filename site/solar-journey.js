@@ -135,7 +135,7 @@ window.TechouseSolar = (() => {
     }
     // Phones open the two guides from a pair of boxes; the panel opens full width below them.
     const boxes = document.createElement('div');
-    boxes.className = 'solar-guide-boxes ps-phone';
+    boxes.className = 'solar-guide-boxes pd-phone';
     const guides = [
       [learningDetails, 'solar_power', 'Understand your options'],
       [technical, 'build', 'See the equipment'],

@@ -234,9 +234,9 @@ window.TechouseCatalogue = (() => {
     const specs = (p.specs || []).filter(Boolean);
     return `<article class="catalogue-product${previewFocus && p.id === previewFocus ? ' is-previewed' : ''}${paged ? ` light-${index % 3}${chosen ? ' is-chosen' : ''}${cutout ? '' : ' is-framed'}` : ''}" data-product-id="${esc(p.id || '')}">
         <figure class="catalogue-product-figure"><div class="catalogue-image">${cutout ? `<picture><source media="(max-width: 600px)" srcset="${cutout}">` : ''}${image ? `<img src="${esc(image)}" alt="${esc(`Skyworth ${p.title}`)}" loading="lazy">` : ''}${cutout ? '</picture>' : ''}</div></figure>
-        <div class="catalogue-copy"><h2>${esc(p.title)}</h2>${p.subtitle ? `<span class="catalogue-product-kicker">${esc(p.subtitle)}</span>` : ''}${p.capacity ? `<strong class="catalogue-capacity"${paged && p.capacity.length > 6 ? ` data-length="${p.capacity.length > 10 ? 'longer' : 'long'}"` : ''}>${paged && p.capacity.includes(' / ') ? `<span class="ps-wide">${esc(p.capacity)}</span><span class="ps-phone">${sizes(p.capacity)}</span>` : esc(p.capacity)}</strong>` : ''}
+        <div class="catalogue-copy"><h2>${esc(p.title)}</h2>${p.subtitle ? `<span class="catalogue-product-kicker">${esc(p.subtitle)}</span>` : ''}${p.capacity ? `<strong class="catalogue-capacity"${paged && p.capacity.length > 6 ? ` data-length="${p.capacity.length > 10 ? 'longer' : 'long'}"` : ''}>${paged && p.capacity.includes(' / ') ? `<span class="pd-wide">${esc(p.capacity)}</span><span class="pd-phone">${sizes(p.capacity)}</span>` : esc(p.capacity)}</strong>` : ''}
         ${specs.length || p.websiteModel ? `<details class="model-specifications"><summary>Technical details</summary>${p.websiteModel ? `<p class="catalogue-image-reference">Pictured: ${esc(p.websiteModel)}</p>` : ''}<ul>${specs.map((spec) => `<li>${esc(spec)}</li>`).join('')}</ul></details>${paged ? specBoxes(specs, p.websiteModel) : ''}` : ''}
-        <div class="catalogue-actions">${pdf ? `<a class="button small" href="${esc(pdf)}" target="_blank" rel="noopener">View datasheet ${icon}</a>` : ''}<a class="text-link" href="/inquiry?division=solar">Enquire${paged ? `<span class="ps-phone"> about this ${nouns[p.category] || 'model'}</span>` : ''} ${icon}</a></div></div>
+        <div class="catalogue-actions">${pdf ? `<a class="button small" href="${esc(pdf)}" target="_blank" rel="noopener">View datasheet ${icon}</a>` : ''}<a class="text-link" href="/inquiry?division=solar">Enquire${paged ? `<span class="pd-phone"> about this ${nouns[p.category] || 'model'}</span>` : ''} ${icon}</a></div></div>
       </article>`;
   }
   // Phones: transparent, trimmed copies of the pictures above for the dark product stage. Any other
@@ -278,7 +278,7 @@ window.TechouseCatalogue = (() => {
     if (short.length % 2) long.push(short.pop());
     const box = ([label, value], wide) =>
       `<div${wide ? ' class="is-wide"' : ''}><dt>${label}</dt><dd>${esc(value)}</dd></div>`;
-    return `<dl class="catalogue-spec-boxes ps-phone">${short.map((b) => box(b)).join('')}${long.map((b) => box(b, true)).join('')}${rest.length ? `<div class="is-wide"><dt>Details</dt>${rest.map((spec) => `<dd class="is-plain">${esc(spec)}</dd>`).join('')}</div>` : ''}</dl>${pictured ? `<p class="catalogue-pictured ps-phone">Pictured: ${esc(pictured)}</p>` : ''}`;
+    return `<dl class="catalogue-spec-boxes pd-phone">${short.map((b) => box(b)).join('')}${long.map((b) => box(b, true)).join('')}${rest.length ? `<div class="is-wide"><dt>Details</dt>${rest.map((spec) => `<dd class="is-plain">${esc(spec)}</dd>`).join('')}</div>` : ''}</dl>${pictured ? `<p class="catalogue-pictured pd-phone">Pictured: ${esc(pictured)}</p>` : ''}`;
   }
   // "5.12 / 10.49 / 16.07 kWh" only wraps after a slash on phones.
   const sizes = (text) =>
@@ -291,7 +291,7 @@ window.TechouseCatalogue = (() => {
     if (list.length < 2) return '';
     const names = list.map((p) => p.capacity || p.title);
     const columns = names.every((name) => name.length <= 11) && list.length % 3 === 0 ? 3 : 2;
-    return `<div class="catalogue-models ps-phone" role="group" aria-label="Models" data-columns="${columns}">${list
+    return `<div class="catalogue-models pd-phone" role="group" aria-label="Models" data-columns="${columns}">${list
       .map(
         (p, i) =>
           `<button type="button" data-model="${i}" aria-pressed="${i === chosenModel(list)}">${sizes(names[i])}${p.capacity ? `<span class="visually-hidden">, ${esc(p.title)}</span>` : ''}</button>`,
@@ -331,13 +331,13 @@ window.TechouseCatalogue = (() => {
     return `<article class="catalogue-page catalogue-refined" data-category="${category}"><div class="container">
       <div class="breadcrumb"><a href="/">Home</a><span>/</span><a href="/divisions/solar">Solar</a><span>/</span><span>${labels[category]}</span></div>
       <section class="catalogue-intro catalogue-banner" aria-labelledby="catalogue-title"><img class="catalogue-banner-image" src="assets/skyworth-products/${category}.jpg" alt="Skyworth ${labels[category].toLowerCase()} installed at a property" fetchpriority="high"><div class="catalogue-banner-shade"></div>
-        <div><h1 id="catalogue-title"><span class="ps-wide">${labels[category]}.</span><span class="ps-phone">Solar equipment</span></h1></div>
+        <div><h1 id="catalogue-title"><span class="pd-wide">${labels[category]}.</span><span class="pd-phone">Solar equipment</span></h1></div>
         <div class="catalogue-intro-copy"><p>${introductions[category]}</p></div>
       </section>
       <nav class="catalogue-tabs" aria-label="Product categories">${Object.entries(labels)
         .map(
           ([id, label]) =>
-            `<a href="/divisions/solar/products/${id}" ${id === category ? 'aria-current="page"' : ''}><span class="ps-wide">${label}</span><span class="ps-phone">${phoneLabels[id]}</span><span class="catalogue-tab-count" aria-label="${products.filter((product) => product.category === id).length} items">${products.filter((product) => product.category === id).length}</span></a>`,
+            `<a href="/divisions/solar/products/${id}" ${id === category ? 'aria-current="page"' : ''}><span class="pd-wide">${label}</span><span class="pd-phone">${phoneLabels[id]}</span><span class="catalogue-tab-count" aria-label="${products.filter((product) => product.category === id).length} items">${products.filter((product) => product.category === id).length}</span></a>`,
         )
         .join('')}</nav>
       <div class="catalogue-products">${modelChips(selected)}${

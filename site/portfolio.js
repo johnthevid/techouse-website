@@ -27,7 +27,7 @@ window.TechousePortfolio = (() => {
       fact: 'System capacity',
       factHint: 'For example, 10.5 kWp',
       kicker: 'Project stories',
-      heading: 'They went solar<span class="ps-wide">.<br>Check their savings.</span>',
+      heading: 'They went solar<span class="pd-wide">.<br>Check their savings.</span>',
       intro: 'Example systems and their monthly savings.',
       noun: 'solar',
     },
@@ -208,10 +208,10 @@ window.TechousePortfolio = (() => {
           .map((p) => {
             const photos = gallery(p);
             const savings = solar ? monthlySavings(p) : null;
-            return `<a class="portfolio-card portfolio-horizontal project-tile" data-project="${esc(p.id)}" href="${projectHref(p)}"><div class="project-gallery"><div class="project-photo-stage"><img class="project-slide-image" src="${imageURL(photos[0].src)}" alt="${esc(photos[0].caption || p.title)}" loading="lazy" width="1200" height="800"></div></div><div class="project-story"><span class="pill">${p.reference ? 'Online reference' : p.sample ? 'Illustrative sample' : 'Techouse project'}</span><h3>${esc(p.title)}</h3><p class="project-tile-facts">${esc(p.location)} <span aria-hidden="true">·</span> ${esc(p.capacity)}</p><strong class="project-tile-capacity ps-phone">${esc(p.capacity)}</strong><span class="project-tile-place ps-phone">${esc(p.location)}</span>${savings === null ? '' : `<div class="project-tile-savings"><span>Monthly savings</span><strong>₱${savings.toLocaleString('en-PH')}<small> / month</small></strong></div>`}<span class="project-tile-action">View project portfolio ${window.TechouseIcons.icon('arrow_outward')}</span></div></a>`;
+            return `<a class="portfolio-card portfolio-horizontal project-tile" data-project="${esc(p.id)}" href="${projectHref(p)}"><div class="project-gallery"><div class="project-photo-stage"><img class="project-slide-image" src="${imageURL(photos[0].src)}" alt="${esc(photos[0].caption || p.title)}" loading="lazy" width="1200" height="800"></div></div><div class="project-story"><span class="pill">${p.reference ? 'Online reference' : p.sample ? 'Illustrative sample' : 'Techouse project'}</span><h3>${esc(p.title)}</h3><p class="project-tile-facts">${esc(p.location)} <span aria-hidden="true">·</span> ${esc(p.capacity)}</p><strong class="project-tile-capacity pd-phone">${esc(p.capacity)}</strong><span class="project-tile-place pd-phone">${esc(p.location)}</span>${savings === null ? '' : `<div class="project-tile-savings"><span>Monthly savings</span><strong>₱${savings.toLocaleString('en-PH')}<small> / month</small></strong></div>`}<span class="project-tile-action">View project portfolio ${window.TechouseIcons.icon('arrow_outward')}</span></div></a>`;
           })
           .join('') || '<p class="empty-state">No published projects in this sector yet.</p>'
-      }</div>${credit ? `<p class="portfolio-credit ps-phone">${esc(credit)}</p>` : ''}`;
+      }</div>${credit ? `<p class="portfolio-credit pd-phone">${esc(credit)}</p>` : ''}`;
       section.querySelector('#portfolio-page-status').textContent =
         `${list.length ? start + 1 : 0}–${Math.min(start + pageSize, list.length)} of ${list.length} · Page ${pages[sector] + 1} of ${total}`;
       // One page needs no paging controls; the heading already counts the projects.
@@ -355,7 +355,7 @@ window.TechousePortfolio = (() => {
       ['Client feedback', project.clientFeedback],
     ].filter(([, text]) => text);
     const source = safeSource(project.source);
-    return `<div class="project-phone ps-phone">${tabs}<div class="project-phone-card"><div class="project-phone-head"><h2>${esc(project.title)}</h2>${solar && project.capacity ? `<strong>${esc(project.capacity)}</strong>` : ''}</div><dl>${rows.map(([name, value]) => `<div><dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>${notes.map((text) => `<p>${esc(text)}</p>`).join('')}</div>${stories.length ? `<div class="project-phone-stories">${stories.map(([title, text]) => `<details><summary>${esc(title)}${window.TechouseIcons.icon('expand_more')}</summary><p>${esc(text)}</p></details>`).join('')}</div>` : ''}${source ? `<a class="project-phone-source" href="${esc(source)}" target="_blank" rel="noopener">See the original project</a>` : ''}</div><div class="project-phone-ask ps-phone"><a href="/inquiry?division=${division}">Ask about a ${solar ? 'system' : 'project'} like this</a></div>`;
+    return `<div class="project-phone pd-phone">${tabs}<div class="project-phone-card"><div class="project-phone-head"><h2>${esc(project.title)}</h2>${solar && project.capacity ? `<strong>${esc(project.capacity)}</strong>` : ''}</div><dl>${rows.map(([name, value]) => `<div><dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>${notes.map((text) => `<p>${esc(text)}</p>`).join('')}</div>${stories.length ? `<div class="project-phone-stories">${stories.map(([title, text]) => `<details><summary>${esc(title)}${window.TechouseIcons.icon('expand_more')}</summary><p>${esc(text)}</p></details>`).join('')}</div>` : ''}${source ? `<a class="project-phone-source" href="${esc(source)}" target="_blank" rel="noopener">See the original project</a>` : ''}</div><div class="project-phone-ask pd-phone"><a href="/inquiry?division=${division}">Ask about a ${solar ? 'system' : 'project'} like this</a></div>`;
   }
   function projectDetails(project) {
     const story = `<h3>Engineering challenges & solutions</h3><p>${esc(project.engineeringChallenges || (project.sample ? 'This is a planning example. No completed engineering work is claimed.' : 'Project engineering notes have not been added yet.'))}</p><h3>Client feedback</h3><p>${esc(project.clientFeedback || (project.sample ? 'No client testimonial — this is an illustrative project.' : 'Client feedback has not been published.'))}</p>`;
@@ -405,7 +405,7 @@ window.TechousePortfolio = (() => {
     const record = findProject(decoded);
     const project = record && presentationProject(record);
     const title = project ? `${esc(kindOf(project).name)} projects` : 'Projects';
-    dialog.innerHTML = `<p class="project-phone-title ps-phone">${title}</p><button type="button" class="project-dialog-close" aria-label="Close project details">${window.TechouseIcons.icon('close')}<span class="ps-phone">Close</span></button>${projectPage(id)}`;
+    dialog.innerHTML = `<p class="project-phone-title pd-phone">${title}</p><button type="button" class="project-dialog-close" aria-label="Close project details">${window.TechouseIcons.icon('close')}<span class="pd-phone">Close</span></button>${projectPage(id)}`;
     dialog.querySelector('.project-portfolio-back')?.remove();
     if (project)
       dialog

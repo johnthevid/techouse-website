@@ -1,20 +1,11 @@
-/* Phones, new design (phone-design.css): Solar page, solar equipment and an opened solar project.
- * Words that differ between phones and wider screens sit side by side in the page: .ps-phone shows
- * on phones only and .ps-wide everywhere else. */
-@media (min-width: 601px) {
-  .ps-phone {
-    display: none !important;
-  }
+/* Phones, new design (phone-design.css): Solar page, solar equipment and an opened solar project. */
+@media not all and (max-width: 600px) {
   /* The phone picture source must not change the picture's box here. */
   .catalogue-image > picture {
     display: contents;
   }
 }
 @media (max-width: 600px) {
-  .ps-wide {
-    display: none !important;
-  }
-
   /* ---- Solar page: cover without a button, then the calculator card --------------------------- */
   html body:not(.office-page) #main [data-division-page='solar'] .division-cover .cover-copy.cover-copy > .button {
     display: none;
@@ -754,7 +745,7 @@
     line-height: 1.15;
     white-space: normal;
   }
-  .catalogue-capacity > .ps-phone > span,
+  .catalogue-capacity > .pd-phone > span,
   .catalogue-models span:not(.visually-hidden) {
     white-space: nowrap;
   }

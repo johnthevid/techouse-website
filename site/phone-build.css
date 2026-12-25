@@ -1,17 +1,6 @@
 /* Phones, new design (phone-design.css): Our divisions, construction, prefabrication and real
- * estate pages, and the division tiles at a page foot.
- * .pd-phone and .pd-wide mark the few pieces that differ between phones and larger screens; the
- * one not in use is display: none, so it is never read out. */
-@media (min-width: 601px) {
-  .pd-phone {
-    display: none !important;
-  }
-}
+ * estate pages, and the division tiles at a page foot. */
 @media (max-width: 600px) {
-  .pd-wide {
-    display: none !important;
-  }
-
   /* ---- Our divisions: photo boxes with the icon beside the name ------------------------------- */
   #main:has(> .division-directory) > :is(.breadcrumb, .cta-band),
   #main > .divisions-introduction > p,

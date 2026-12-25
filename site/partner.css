@@ -1524,15 +1524,3 @@ body.partner-apply-page {
     margin-bottom: 24px;
   }
 }
-
-/* Parts drawn only for phones (.pd-phone) or only for wider screens (.pd-wide). */
-@media not all and (max-width: 600px) {
-  .pd-phone {
-    display: none !important;
-  }
-}
-@media (max-width: 600px) {
-  .pd-wide {
-    display: none !important;
-  }
-}

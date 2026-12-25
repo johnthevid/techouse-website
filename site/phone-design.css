@@ -3,6 +3,19 @@
  * corners. This file holds the parts every page shares: tokens, header, footer, bottom bar, page
  * covers, section headings, cards, tabs and question rows. Each page's own layout sits in one of
  * the phone-*.css files loaded after it. Desktop and tablet layouts are untouched. */
+/* The few pieces that differ sit side by side in the page: .pd-phone shows on phones only and
+ * .pd-wide everywhere else. The one not in use is display: none, so it is never read out. */
+@media not all and (max-width: 600px) {
+  .pd-phone {
+    display: none !important;
+  }
+}
+@media (max-width: 600px) {
+  .pd-wide {
+    display: none !important;
+  }
+}
+
 @media (max-width: 600px) {
   :root {
     --pd-page: #f3f0e8;
@@ -41,6 +54,16 @@
     width: auto;
     margin: 0;
     padding-inline: 20px var(--pd-gutter);
+  }
+  body:not(.office-page, .landing) #header a:has(> .brand) {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  html.has-page-action-bar body:not(.office-page, .landing) #header .brand-logo {
+    width: 148px;
+    height: auto;
+    margin-left: -8px; /* the picture has its own clear edge */
   }
   html.has-page-action-bar body:not(.landing) #header .page-header-call {
     gap: 8px;
@@ -85,9 +108,16 @@
   }
 
   /* ---- Footer ------------------------------------------------------------------------------- */
-  body:not(.office-page) #footer {
+  html body:not(.office-page) #footer:not(.office-footer):not(.office-footer) {
+    padding-block: 0;
     background: var(--pd-card);
     border-top: 1px solid var(--pd-line);
+  }
+  html.has-page-action-bar body:not(.office-page) #footer:not(.office-footer):not(.office-footer) {
+    padding-bottom: var(--page-bar-h);
+  }
+  html.mh-has-bar body.landing #footer:not(.office-footer):not(.office-footer) {
+    padding-bottom: var(--mh-bar-h, 64px);
   }
   body:not(.office-page) #footer:is(#footer) > .container {
     width: auto;
@@ -109,9 +139,10 @@
     order: 0;
     margin-bottom: 8px;
   }
-  body:not(.office-page) #footer .brand-logo {
-    width: 132px;
+  body:not(.office-page) #footer:is(#footer) .footer-brand .brand-logo {
+    width: 148px;
     height: auto;
+    margin: -2px 0 -2px -8px; /* the picture has its own clear edge */
   }
   body:not(.office-page) #footer .footer-contact {
     order: 1;
