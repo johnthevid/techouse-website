@@ -17,7 +17,7 @@ Approved by Dex on 25 December. Built on top of PR 56 and PR 58; merge those fir
 - **What:** hardening of the request limits and staff permissions, built on the pull request below it.
 - **Email codes:** when the day's codes run out, project inquiries are accepted without one. The inquiry's note says the email address is not verified, and no receipt is emailed.
 - **Sign-in:** a browser that completed a full sign-in is remembered for 90 days and has its own attempt limit. The password and authenticator are still required.
-- **Limits:** counted per network (`network` in `platform/auth.mjs`). During an unusual rush, unverified requests are kept under Spam with a note, so check Spam. The inbox lists up to 1,000 inquiries plus the latest 300 spam items.
+- **Limits:** counted per network (`network` in `platform/auth.mjs`). The inbox lists up to 1,000 project inquiries, 1,000 partner applications and the latest 300 spam items, so one kind cannot push out another. A code stays usable when a limit makes the customer wait.
 - **Staff accounts:** deleting inquiries, and changing contact details, the booking link or map keys, is for system administrators only. Staff set the status to Closed or Spam instead. `ADMIN_ONLY` in `platform/accounts.mjs` turns either rule off.
 - **Checks:** new `access-limits.test.mjs`, one new browser test and the related tests. The full suite was not run. No database change is needed.
 - **Status:** draft pull request, not merged or deployed.

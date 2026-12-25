@@ -34,6 +34,9 @@ export async function inquiryEmailReadiness(env, query) {
     return 'Use a verified Resend sender that can reach customer inboxes before enabling verification.';
   return '';
 }
+// Set for an hour when the email provider itself refuses because its allowance is used up.
+const PROVIDER_FULL = 'inquiry-email-provider-full';
+
 // Codes sent in a day: in total (the email provider's allowance) and to one network.
 const dailyCodes = (request) => [
   [`inquiry-email-send-day:${network(request)}`, 20],
@@ -42,6 +45,7 @@ const dailyCodes = (request) => [
 
 /** True once no more codes can be sent today. Inquiries are then accepted without one. */
 export async function inquiryCodesUsedUp(request, env) {
+  if (await overLimit(env, PROVIDER_FULL, 0)) return true;
   for (const [id, max] of dailyCodes(request)) if (await overLimit(env, id, max)) return true;
   return false;
 }
@@ -124,8 +128,12 @@ export async function inquiryEmailRoute(request, env, action, { query, rate, bod
       'Techouse Construction | Your quote verification code',
       `Enter this code on the Techouse Construction quote form to verify your email address.\n\n${code}\n\nThis code expires in 10 minutes. If you did not request a quote, you can ignore this email.`,
     );
-  } catch {
+  } catch (error) {
     await query(env, 'DELETE FROM inquiry_email_codes WHERE challenge=?', challenge).run();
+    if (error.providerStatus === 429) {
+      await rate(env, PROVIDER_FULL, Infinity, 3600);
+      return json({ unverified: true });
+    }
     fail(502, 'We could not send the code. Try again in a minute or contact Techouse.');
   }
   return json({ challenge }, 201);

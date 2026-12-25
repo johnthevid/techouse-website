@@ -1,7 +1,7 @@
 import { calendarRange } from './calendar-view.mjs';
 import { divisionNames, emailInquiryTicket, inquiryProof, inquiryCodesUsedUp, inquiryEmailRequired } from './inquiry-email.mjs';
 import { alertTeam } from './mail.mjs';
-import { network } from './auth.mjs';
+import { network, overLimit, wideNetwork } from './auth.mjs';
 import { ADMIN_ONLY, requireSystemAdmin } from './accounts.mjs';
 /** Visitor analytics and stored inquiries.
  * Privacy: no cookies, no IP addresses. A visitor is a salted hash of the day, network address
@@ -436,19 +436,20 @@ export async function insightsRoute(request, env, path, tools) {
         201,
       );
     const verifyEmail = topic === 'project' && (await inquiryEmailRequired(env, query));
+    // Checked before the code is used, so a customer who must wait can still send with it later.
+    const contact = 'inquiry-contact:' + (record.email || record.phone).toLowerCase();
+    const wide = wideNetwork(request);
+    for (const [id, max] of [['inquiry-ip:' + address, 6], [contact, 4], [wide && 'inquiry-wide:' + wide, 40]])
+      if (id && (await overLimit(env, id, max - 1)))
+        await limited(Promise.reject(Object.assign(Error('Too many requests.'), { status: 429 })), fail);
     const proof = verifyEmail && (await inquiryProof(env, query, record.email, input.emailProof));
     const verified = Boolean(proof);
     if (verifyEmail && !verified && !(await inquiryCodesUsedUp(request, env)))
       fail(403, 'Verify your email before sending this inquiry.');
     await limited(rate(env, 'inquiry-ip:' + address, 6, 3600), fail);
-    await limited(rate(env, 'inquiry-contact:' + (record.email || record.phone).toLowerCase(), 4, 3600), fail);
-    let spamReason = inquirySpamReason(record);
-    // Far more unverified requests than usual: keep them all, but out of the main list.
-    if (!spamReason && !verified)
-      await rate(env, 'inquiry-unverified-all', 30, 3600).catch((error) => {
-        if (error.status !== 429) throw error;
-        spamReason = 'Received during an unusual rush of unverified requests, so it may be genuine.';
-      });
+    await limited(rate(env, contact, 4, 3600), fail);
+    if (wide) await limited(rate(env, 'inquiry-wide:' + wide, 40, 3600), fail);
+    const spamReason = inquirySpamReason(record);
     const status = spamReason ? 'spam' : 'new';
     const note = [
       spamReason && 'Automatically flagged for review. ' + spamReason,
@@ -670,10 +671,12 @@ export async function insightsRoute(request, env, path, tools) {
 
   if (path === '/api/admin/inquiries' && method === 'GET') {
     await session(request, env, 'admin');
-    // Spam has its own share of the list, so a flood of it cannot push real inquiries out.
+    // Project inquiries, partner applications and spam each have their own share of the list, so
+    // a flood of one kind cannot push out the others.
     const { results } = await query(
       env,
-      `SELECT * FROM (SELECT * FROM inquiries WHERE status<>'spam' ORDER BY created DESC LIMIT 1000)
+      `SELECT * FROM (SELECT * FROM inquiries WHERE status<>'spam' AND topic='project' ORDER BY created DESC LIMIT 1000)
+       UNION ALL SELECT * FROM (SELECT * FROM inquiries WHERE status<>'spam' AND topic<>'project' ORDER BY created DESC LIMIT 1000)
        UNION ALL SELECT * FROM (SELECT * FROM inquiries WHERE status='spam' ORDER BY created DESC LIMIT 300)
        ORDER BY created DESC`,
     ).all();
