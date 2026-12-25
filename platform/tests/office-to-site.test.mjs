@@ -1,0 +1,230 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fixture } from './helpers.mjs';
+import worker from '../worker.mjs';
+const require = createRequire(process.env.PLAYWRIGHT_MODULE || import.meta.url);
+const { chromium } = require('playwright');
+
+// The back office and the public website share one database. Staff work in one browser and a
+// signed-out visitor looks at the public pages in another.
+async function twoBrowsers(t, f) {
+  await f.login();
+  const browser = await chromium.launch({ headless: true, channel: 'chrome' });
+  t.after(() => browser.close());
+  const errors = [];
+  const open = async (signedIn, viewport) => {
+    const context = await browser.newContext({ viewport });
+    if (signedIn) {
+      const [name, value] = f.getCookie().split('=');
+      await context.addCookies([{ name, value, url: f.env.APP_ORIGIN }]);
+    }
+    await context.route('**/*', async (route) => {
+      const r = route.request();
+      if (!r.url().startsWith(f.env.APP_ORIGIN)) return route.abort();
+      const response = await worker.fetch(
+        new Request(r.url(), {
+          method: r.method(),
+          headers: await r.allHeaders(),
+          ...(r.postDataBuffer() ? { body: r.postDataBuffer() } : {}),
+        }),
+        f.env,
+      );
+      await route.fulfill({
+        status: response.status,
+        headers: Object.fromEntries(response.headers),
+        body: Buffer.from(await response.arrayBuffer()),
+      });
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('dialog', (dialog) => dialog.accept());
+    return page;
+  };
+  const staff = await open(true, { width: 1440, height: 1000 });
+  const visitor = await open(false, { width: 1440, height: 1000 });
+  return {
+    staff,
+    visitor,
+    errors,
+    office: async (route) => {
+      await staff.goto(f.env.APP_ORIGIN + '/office.html#' + route);
+      await staff.reload();
+    },
+    visit: async (path) => {
+      await visitor.goto(f.env.APP_ORIGIN + path);
+      await visitor.reload();
+      await visitor.locator('#main').waitFor();
+    },
+    // Everything the server hands a visitor, whether or not a page shows it.
+    sent: async () =>
+      (await worker.fetch(new Request(f.env.APP_ORIGIN + '/api/bootstrap.js'), f.env)).text(),
+  };
+}
+
+test('what staff publish reaches visitors, and drafts do not', async (t) => {
+  const f = await fixture(t);
+  const { staff, visitor, errors, office, visit, sent } = await twoBrowsers(t, f);
+  const saved = () =>
+    staff.waitForResponse(
+      (r) => r.url().endsWith('/api/admin/content') && r.request().method() === 'PUT' && r.ok(),
+    );
+  const save = async (button) => {
+    await Promise.all([saved(), button.click()]);
+    // The screen catches up after the server answers: updates return to the list, the rest say so.
+    await staff.waitForFunction(
+      () =>
+        location.hash === '#/office/posts' ||
+        /All changes saved|Saved/.test(
+          document.querySelector('[data-view-note]')?.textContent,
+        ),
+    );
+  };
+
+  // Updates: a draft stays private, publishing shows it, moving it back hides it.
+  await office('/office/new');
+  const postStep = (id) => staff.locator(`#post-form [data-step="${id}"]`).click();
+  await postStep('headline');
+  await staff.locator('#post-form [name="title"]').fill('Rooftop turnover in Batangas');
+  await staff.locator('#post-form [name="summary"]').fill('A short introduction for visitors.');
+  await postStep('text');
+  await staff.locator('#post-form [name="body"]').fill('The full story for visitors.');
+  await postStep('extras');
+  await staff.locator('#post-form [name="sample"]').selectOption('false');
+  await save(staff.getByRole('button', { name: 'Save draft', exact: true }));
+  assert.doesNotMatch(await sent(), /Rooftop turnover/);
+  await visit('/updates');
+  assert.equal(await visitor.getByText('Rooftop turnover in Batangas').count(), 0);
+  const { id } = JSON.parse(
+    f.db.prepare('SELECT body FROM content WHERE id=1').get().body,
+  ).posts.find((post) => post.title === 'Rooftop turnover in Batangas');
+  await office('/office/edit/' + id);
+  await save(staff.getByRole('button', { name: 'Publish', exact: true }));
+  await visit('/updates');
+  await visitor.getByText('Rooftop turnover in Batangas').first().waitFor();
+  await visit('/updates/' + id);
+  await visitor.getByText('The full story for visitors.').first().waitFor();
+  await office('/office/edit/' + id);
+  await save(staff.getByRole('button', { name: 'Move to drafts', exact: true }));
+  assert.doesNotMatch(await sent(), /Rooftop turnover/);
+
+  // Projects.
+  await office('/office/projects');
+  await staff.locator('[data-new-project]').click();
+  const projectStep = (step) => staff.locator(`#project-editor [data-step="${step}"]`).click();
+  await projectStep('basics');
+  const field = (name) => staff.locator(`#project-editor [name="${name}"]`);
+  await field('title').fill('Laguna rooftop array');
+  await field('location').fill('Laguna');
+  await field('capacity').fill('12 kWp');
+  await field('description').fill('A finished rooftop for visitors to see.');
+  await save(staff.locator('[data-save-project-draft]'));
+  assert.doesNotMatch(await sent(), /Laguna rooftop array/);
+  // A project needs a photo before visitors can see it.
+  const photo = Buffer.from(
+    await staff.evaluate(() => {
+      const canvas = Object.assign(document.createElement('canvas'), { width: 800, height: 600 });
+      canvas.getContext('2d').fillRect(0, 0, 800, 600);
+      return canvas.toDataURL('image/jpeg').split(',')[1];
+    }),
+    'base64',
+  );
+  await staff
+    .locator('#project-upload')
+    .setInputFiles({ name: 'roof.jpg', mimeType: 'image/jpeg', buffer: photo });
+  await staff.locator('[data-project-photos] img').first().waitFor({ state: 'attached' });
+  await save(staff.locator('[data-publish-project]'));
+  assert.match(await sent(), /Laguna rooftop array/);
+  await visit('/divisions/solar');
+  await visitor.getByText('Laguna rooftop array').first().waitFor({ state: 'attached' });
+
+  // Products.
+  await office('/office/products');
+  await staff.locator('[data-pick-product="builtin-1"]').click();
+  await staff.locator('[data-product-form] [data-step="basics"]').click();
+  await staff.locator('[data-product-form] [name="title"]').fill('Visitor test panel');
+  await save(staff.locator('[data-publish-product]'));
+  await visit('/divisions/solar/products/panels');
+  await visitor.getByText('Visitor test panel').first().waitFor();
+  await office('/office/products');
+  await staff.locator('[data-pick-product="builtin-1"]').click();
+  await save(staff.locator('[data-save-product-draft]'));
+  assert.doesNotMatch(await sent(), /Visitor test panel/);
+  await visit('/divisions/solar/products/panels');
+  assert.equal(await visitor.getByText('Visitor test panel').count(), 0);
+
+  // Page wording and closing a division page.
+  const publish = staff.locator('button[form="website-customizer"][type="submit"]');
+  await office('/office/customizer/about');
+  const intro = staff.locator('#website-customizer textarea:visible').first();
+  await intro.fill('About us, edited by staff');
+  await save(publish);
+  await visit('/about');
+  await visitor.getByText('About us, edited by staff').first().waitFor();
+  await office('/office/customizer/divisions');
+  await staff.locator('[name="open-elevators"]').uncheck();
+  await save(publish);
+  assert.match(await sent(), /"closedDivisions":\[[^\]]*"elevators"/);
+  await visit('/divisions/elevators');
+  const closed = await visitor.locator('#main').innerText();
+  await office('/office/customizer/divisions');
+  await staff.locator('[name="open-elevators"]').check();
+  await save(publish);
+  await visit('/divisions/elevators');
+  assert.notEqual(await visitor.locator('#main').innerText(), closed);
+  assert.deepEqual(errors, []);
+});
+
+test('an inquiry and a visit request from the website arrive in the back office', async (t) => {
+  const f = await fixture(t);
+  const { staff, visitor, errors, office, visit } = await twoBrowsers(t, f);
+  await visit('/inquiry?division=solar');
+  const form = visitor.locator('#inquiry-form');
+  await form.locator('[name="name"]').fill('Visitor <b>Reyes</b>');
+  await form.locator('[name="email"]').fill('visitor@example.test');
+  await form.locator('[name="phone"]').fill('09171234567');
+  await form.locator('[name="location"]').fill('Lipa City');
+  await form.locator('[name="requirements"]').fill('A small warehouse extension.');
+  await Promise.all([
+    visitor.waitForResponse((r) => r.url().endsWith('/api/inquiries') && r.status() < 300),
+    form.locator('button[type="submit"]').click(),
+  ]);
+  await visitor.locator('#modal [data-request-visit]').click();
+  const card = visitor.locator('.visit-card');
+  await card.waitFor();
+  if (!(await card.locator('[data-date]:enabled').count()))
+    await card.locator('[data-month="1"]').click();
+  await card.locator('[data-date]:enabled').first().click();
+  await card.locator('[name="time"]:enabled').first().check();
+  await Promise.all([
+    visitor.waitForResponse((r) => r.url().endsWith('/api/inquiries/visit') && r.ok()),
+    card.locator('[type="submit"]').click(),
+  ]);
+  const row = f.db.prepare('SELECT id,visit FROM inquiries').get();
+  const booked = JSON.parse(row.visit);
+
+  // Home puts it first, Inquiries has the words, Visits has the day.
+  await office('/office');
+  await staff.locator('[data-home-first]').getByText('Visitor <b>Reyes</b>').first().waitFor();
+  await office('/office/inquiries?id=' + row.id);
+  await staff.locator('#ix-detail-name').waitFor();
+  assert.equal(await staff.locator('#ix-detail-name').textContent(), 'Visitor <b>Reyes</b>');
+  await staff.getByText('A small warehouse extension.').first().waitFor();
+  await office('/office/calendar');
+  const entry = staff.locator(`[data-visit-entry="${row.id}"]`);
+  await entry.getByRole('button', { name: 'Confirm visit' }).click();
+  await staff.getByText('Visit confirmed. Call or email to tell them.').waitFor();
+  assert.ok(JSON.parse(f.db.prepare('SELECT visit FROM inquiries').get().visit).approvedAt);
+
+  // The booked time is no longer offered to other visitors until staff free it up.
+  const offered = async () =>
+    (await f.request('/api/inquiries/visit?date=' + booked.date)).value.available;
+  assert.ok(!(await offered()).includes(booked.time));
+  await staff.locator(`.oh-day[data-calendar-date="${booked.date}"]`).click();
+  await entry.getByText('confirmed').first().waitFor();
+  await entry.getByRole('button', { name: 'Free up this time' }).click();
+  await entry.waitFor({ state: 'detached' });
+  assert.ok((await offered()).includes(booked.time));
+  assert.deepEqual(errors, []);
+});

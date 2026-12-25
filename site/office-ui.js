@@ -319,7 +319,7 @@ window.TechouseOfficeUI = (() => {
     refresh();
     if (!dirty) return;
     const modal = dialog();
-    modal.innerHTML = `<div class="office-dialog-heading"><div><h2>${leaving ? 'Save your changes before leaving?' : 'Review your draft changes'}</h2></div><button type="button" data-close-review aria-label="Close changes review">${window.TechouseIcons.icon('close')}</button></div><p>Your website still shows the saved version. Choose a change to find it in the editor.</p><div class="draft-change-list">${changes.map((change, i) => `<button type="button" data-find-change="${i}"><strong>${esc(change.label)}</strong><span><small>Saved</small>${esc(change.before.slice(0, 180) || '(default / empty)')}</span><span><small>Draft</small>${esc(change.after.slice(0, 180) || '(default / empty)')}</span><em>Show in editor ↗</em></button>`).join('')}</div><div class="office-dialog-actions"><button type="button" class="button outline" data-close-review>Keep editing</button>${leaving ? '<button type="button" class="button outline" data-discard-leave>Discard & leave</button><button type="button" class="button" data-save-leave>Save & leave</button>' : '<button type="button" class="button outline" data-cancel-editing>Cancel editing</button><button type="button" class="button" data-save-review>Save changes</button>'}</div>`;
+    modal.innerHTML = `<div class="office-dialog-heading"><div><h2>${leaving ? 'Save your changes before leaving?' : 'Review your draft changes'}</h2></div><button type="button" data-close-review aria-label="Close changes review">${window.TechouseIcons.icon('close')}</button></div><p>Your website still shows the saved version. Choose a change to find it in the editor.</p><div class="draft-change-list">${changes.map((change, i) => `<button type="button" data-find-change="${i}"><strong>${esc(change.label)}</strong><span><small>Saved</small>${esc(change.before.slice(0, 180) || '(default / empty)')}</span><span><small>Draft</small>${esc(change.after.slice(0, 180) || '(default / empty)')}</span><em>Show in editor ↗</em></button>`).join('')}</div><div class="office-dialog-actions"><button type="button" class="button outline" data-close-review>Keep editing</button>${leaving ? '<button type="button" class="button outline" data-discard-leave>Discard & leave</button><button type="button" class="button" data-save-leave>Publish & leave</button>' : '<button type="button" class="button outline" data-cancel-editing>Discard changes</button><button type="button" class="button" data-save-review>Publish</button>'}</div>`;
     modal.onclick = async (event) => {
       const find = event.target.closest('[data-find-change]');
       if (find) {
@@ -345,6 +345,7 @@ window.TechouseOfficeUI = (() => {
       }
       if (event.target.closest('[data-close-review]')) modal.close();
       if (event.target.closest('[data-cancel-editing]')) {
+        if (!confirm('Discard every change you made on this page?')) return;
         modal.close();
         dirty = false;
         render();

@@ -932,3 +932,29 @@ body.office-shell .back-to-top {
     display: none;
   }
 }
+
+/* Review and leave dialogs in every look */
+.office-dialog .draft-change-list > button {
+  border-color: var(--of-line-strong);
+  background: var(--of-page);
+  color: var(--of-ink);
+}
+.office-dialog .draft-change-list :is(strong, small, em) {
+  color: inherit;
+}
+.office-dialog .draft-change-list small {
+  font-size: 13px;
+}
+/* Pasted links and long names wrap instead of widening the page. */
+body.office-shell #main :is(.of-card, .of-row, .office-view-text) :is(p, h2, h3, strong, span, dd, a) {
+  overflow-wrap: anywhere;
+}
+/* Tabbing on phones: keep the focused control clear of the bar at the bottom. */
+@media (max-width: 900px) {
+  html:has(body.office-shell) {
+    scroll-padding-bottom: 110px;
+  }
+  body.office-shell #main :is(button, a, input, select, textarea, summary) {
+    scroll-margin-bottom: 110px;
+  }
+}

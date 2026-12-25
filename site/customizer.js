@@ -647,11 +647,17 @@ window.TechouseContent = (() => {
     const field = event.target.closest('[data-reset-field]');
     if (field) {
       const input = form.elements.namedItem(field.dataset.resetField);
+      if (
+        input.value !== input.dataset.default &&
+        !confirm('Replace what is here with the original?')
+      )
+        return;
       input.value = input.dataset.default;
       updateCustomizer(form, 'Original restored. Publish to apply.');
     }
     const resetSection = event.target.closest('[data-reset-section]');
     if (resetSection) {
+      if (!confirm('Replace everything in this step with the originals?')) return;
       const id = resetSection.dataset.resetSection;
       const panel = document.getElementById('customizer-' + id);
       // A division's own page only resets that division.
@@ -661,6 +667,7 @@ window.TechouseContent = (() => {
       updateCustomizer(form, 'Original wording and photos loaded. Publish to apply.');
     }
     if (event.target.closest('[data-reset-customizer]')) {
+      if (!confirm('Replace the wording and photos of every page with the originals?')) return;
       form.querySelectorAll('.customizer-panel').forEach(restoreCustomizerPanel);
       updateCustomizer(
         form,
