@@ -270,7 +270,7 @@ test('elevator page: types and services share one tabbed section, brands close i
   await page.goto(f.env.APP_ORIGIN + '/#/divisions/elevators');
   await page.waitForSelector('#elevator-range');
   assert.match(
-    await page.locator('#elevator-range h2').textContent(),
+    await page.locator('#elevator-range > .section-heading h2').textContent(),
     /Every elevator,\s*every service\./,
   );
   const typesTab = page.locator('#ev-tab-types');
@@ -310,7 +310,7 @@ test('elevator page: types and services share one tabbed section, brands close i
   // A service slide opens the planner on that service.
   await servicesTab.click();
   await page.locator('[data-ev-slides="services"] [data-slide-go="3"]').click();
-  await page.locator('[data-start-service="parts"]').click();
+  await page.locator('[data-ev-slides="services"] [data-start-service="parts"]').click();
   assert.equal(await page.locator('[data-ev-form="parts"]').isVisible(), true);
   assert.deepEqual(errors, []);
 });
