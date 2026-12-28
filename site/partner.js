@@ -66,7 +66,7 @@ window.TechousePartner = (() => {
   ];
   const fine = [
     [
-      'Chargebacks',
+      'If a client cancels',
       'If a client cancels within their legal cancellation period, or defaults before installation because of misrepresentation, commission already paid is deducted from future payouts.',
     ],
     [
