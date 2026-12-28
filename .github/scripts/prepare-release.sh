@@ -11,6 +11,7 @@ FORCE="${2:-false}"
 OUT="${GITHUB_OUTPUT:-/dev/stdout}"
 MAIN_SHA="$(git rev-parse HEAD)"
 OVERLAY="deployments/techouse-1.0/deploy-overlay.txt"
+LIVE_FILES="deployments/techouse-1.0/live-files"
 # Paths that never change what the live site serves.
 DOCS_ONLY='(\.md$|^deliverables/|^releases/|^\.github/ISSUE_TEMPLATE/)'
 
@@ -41,7 +42,12 @@ git rm -rq --cached .
 find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 git checkout -q "$MAIN_SHA" -- .
 for f in "${KEEP[@]}"; do
-  if git cat-file -e "HEAD:$f" 2>/dev/null; then git checkout -q HEAD -- "$f"; fi
+  # A reviewed copy in live-files/ on main wins over the one already on deploy/techouse.
+  if [ -f "$LIVE_FILES/$f" ]; then
+    cp "$LIVE_FILES/$f" "$f"
+  elif git cat-file -e "HEAD:$f" 2>/dev/null; then
+    git checkout -q HEAD -- "$f"
+  fi
 done
 node deployments/techouse-1.0/refresh-assets.mjs
 sed -i "s/^export default .*/export default '${MAIN_SHA:0:7}';/" platform/release.mjs

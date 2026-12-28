@@ -1,4 +1,6 @@
 # Files the production branch (deploy/techouse) keeps its own copy of.
 # The daily release copies everything else from main, then restores these
 # from deploy/techouse. Remove a line here to let main's copy ship again.
+# To change a kept file, put its new version in live-files/ under the same path; the release
+# uses that copy.
 deployments/techouse-1.0/wrangler.new.jsonc

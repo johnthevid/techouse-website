@@ -22,15 +22,27 @@ Approved by Dex on 25 December. Built on top of PR 56 and PR 58; merge those fir
 - **Checks:** new `access-limits.test.mjs`, one new browser test and the related tests. The full suite was not run. No database change is needed.
 - **Status:** draft pull request, not merged or deployed.
 
+
 ## Inquiry reliability and office permissions (25 December 2026)
 
 - **What:** fixes from the 25 December evaluation. Email settings and the email verification switch are for system administrators only, and staff accounts no longer see those tabs.
 - **Team emails:** each inquiry, partner application and visit request emails the digest recipient at once, without customer details, up to 20 a day (`alertTeam` in `platform/mail.mjs`). It is sent after the customer's answer. The noon summary also retries any of the last seven days that failed.
 - **Inquiry limits:** six accepted inquiries an hour per connection, 40 requests of any kind. A mistake no longer counts toward the six, and the limit message points to the phone and email.
 - **Phone form:** the mobile number is checked in step 1 and may start with a bracket. The phone's Back button goes to the previous step of the inquiry and partner forms (`TechouseRouter.steps`). A failed send shows as a red error box.
-- **Left out:** the overlapping project cards on phones, because the phone redesign replaces those cards.
 - **Checks:** new `inquiry-reliability.test.mjs` and the related tests. The full suite was not run. No database change is needed.
 - **Status:** draft pull request, not merged or deployed.
+
+## New phone design on every public page (25 December 2026)
+
+- **What:** Dex approved the "Middle" phone design (canvas "Techouse redesign: now, middle and new", pages M1 to M16, homepage buttons L2). Phones only, 600px and narrower; desktop and tablet are unchanged.
+- **Where:** `site/phone-design.css` holds the shared parts (tokens `--pd-*`, header, footer, bottom bar, photo tops, headings, boxes, tabs, question rows). Page layouts are in `phone-home.css`, `phone-build.css`, `phone-solar.css`, `phone-elevators.css` and `phone-company.css`, loaded last. `.pd-phone` and `.pd-wide` mark the few pieces that differ between phones and larger screens.
+- **Homepage:** the full-photo opening, swipe and approved intro are kept; the buttons under the photo are one joined bar (five equal tabs, then Call us and the division's button). That bar and menu also show on phones held sideways, as before.
+- **Removed on phones:** the section bar, breadcrumbs, prefab tabs and the bottom call-to-action bands, as in the approved drawings. Legal and scope notes are kept as small text.
+- **3D module:** phones draw an improved turning isometric model with 1, 2 or 3 storeys; larger screens keep the earlier one.
+- **Checks:** quick tests, 21 browser test files for the public pages, screenshots at 320, 360, 390 and 430px against the drawings, and pixel comparison with `main` at 1440 and 768px. Not checked: a real phone, and the live Google map (blocked in the cloud session).
+- **Dex's choices (28 December 2026):** the homepage question on phones uses the lighter Manrope letters of the drawing (`mobile-home.css`), and the partner page's "Chargebacks" row is titled "If a client cancels".
+- **Live equipment page:** production now takes `site/catalogue.js` from `main`, so a layout change is made once.
+- **Release:** Dex asked on 28 December 2026 to merge pull request 57 and release it at once with the Daily release workflow. Check `deploy/techouse` for the result. Pull requests 55, 56 and 58 are not part of it and need `main` merged in; 52 is replaced by this work.
 
 ## 100x skills for cloud sessions (25 December 2026)
 
