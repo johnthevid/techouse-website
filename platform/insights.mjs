@@ -1,5 +1,6 @@
 import { calendarRange } from './calendar-view.mjs';
-import { consumeInquiryProof, emailInquiryTicket, inquiryEmailRequired } from './inquiry-email.mjs';
+import { consumeInquiryProof, divisionNames, emailInquiryTicket, inquiryEmailRequired } from './inquiry-email.mjs';
+import { alertTeam } from './mail.mjs';
 /** Visitor analytics and stored inquiries.
  * Privacy: no cookies, no IP addresses. A visitor is a salted hash of the day, network address
  * and browser, so the same person counts once a day and cannot be followed across days.
@@ -28,6 +29,17 @@ export const dayKey = (time) => new Date(time + MANILA).toISOString().slice(0, 1
 
 const visitTimes = ['09:00', '11:00', '14:00', '16:00'];
 const reservedVisits = "json_valid(visit) AND json_extract(visit, '$.status') = 'reserved'";
+
+// Common ways to write a number, such as (0917) 555 0123, with at least seven digits.
+const validPhone = (value) =>
+  /^[+\d(][\d\s()\-.]{5,34}$/.test(value) && value.replace(/\D/g, '').length >= 7;
+
+/** A full limit on the inquiry form points the customer to the phone instead of a dead end. */
+const limited = (check, fail) =>
+  check.catch((error) => {
+    if (error.status !== 429) throw error;
+    fail(429, 'We could not take another inquiry from this connection right now. Please call or email the team, or try again in an hour.');
+  });
 
 function validVisitDate(date, now) {
   if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
@@ -294,7 +306,7 @@ function inquiryRecord(row) {
 
 /** Returns a Response for analytics/inquiry routes, or null when the path is not one of them. */
 export async function insightsRoute(request, env, path, tools) {
-  const { query, rate, body, fail, json, hash, session, csrf, audit } = tools;
+  const { query, rate, body, fail, json, hash, session, csrf, audit, later } = tools;
   const method = request.method;
   const ownHost = new URL(env.APP_ORIGIN).hostname.replace(/^www\./, '');
   const address = request.headers.get('cf-connecting-ip') || 'local';
@@ -341,7 +353,9 @@ export async function insightsRoute(request, env, path, tools) {
   }
 
   if (path === '/api/inquiries' && method === 'POST') {
-    await rate(env, 'inquiry-ip:' + address, 6, 3600);
+    // Every request counts here; only complete inquiries count toward the lower limit below, so
+    // a mistyped email or number does not lock a real customer out.
+    await limited(rate(env, 'inquiry-try-ip:' + address, 40, 3600), fail);
     const input = await body(request, 128_000);
     const field = (name, max, required = false, min = 1) => {
       const value = clean(input[name], max + 1);
@@ -369,8 +383,13 @@ export async function insightsRoute(request, env, path, tools) {
       fail(400, 'Enter a valid email address.');
     if (topic === 'partnership' && !record.phone)
       fail(400, 'Add a mobile number so the team can call you.');
-    if (record.phone && !/^[+\d][\d\s()\-.]{5,34}$/.test(record.phone))
-      fail(400, 'Enter a valid mobile number, or leave it blank.');
+    if (record.phone && !validPhone(record.phone))
+      fail(
+        400,
+        topic === 'partnership'
+          ? 'Enter a valid mobile number so the team can call you.'
+          : 'Enter a valid mobile number, or leave it blank.',
+      );
     const sector = ['residential', 'commercial', 'industrial'].includes(input.solarSector)
       ? input.solarSector
       : '';
@@ -398,7 +417,8 @@ export async function insightsRoute(request, env, path, tools) {
     const verifyEmail = topic === 'project' && (await inquiryEmailRequired(env, query));
     if (verifyEmail && !(await consumeInquiryProof(env, query, record.email, input.emailProof)))
       fail(403, 'Verify your email before sending this inquiry.');
-    await rate(env, 'inquiry-contact:' + (record.email || record.phone).toLowerCase(), 4, 3600);
+    await limited(rate(env, 'inquiry-ip:' + address, 6, 3600), fail);
+    await limited(rate(env, 'inquiry-contact:' + (record.email || record.phone).toLowerCase(), 4, 3600), fail);
     const spamReason = inquirySpamReason(record);
     const status = spamReason ? 'spam' : 'new';
     const note = spamReason ? 'Automatically flagged for review. ' + spamReason : '';
@@ -458,6 +478,18 @@ export async function insightsRoute(request, env, path, tools) {
       );
     }
     await env.DB.batch(statements);
+    if (!spamReason)
+      await later(
+        alertTeam(env, query, rate, {
+          key: id,
+          subject: topic === 'partnership' ? `New partner application · ${id}` : `New inquiry · ${id}`,
+          title: topic === 'partnership' ? 'New partner application' : 'New inquiry',
+          fields: [
+            ['Reference', id],
+            ...(topic === 'partnership' ? [] : [['Division', divisionNames[record.division]]]),
+          ],
+        }),
+      );
     const ticketEmailed = verifyEmail && !spamReason
       ? await emailInquiryTicket(env, query, id, record, {
           details, site, sector: record.division === 'solar' ? sector : '',
@@ -514,6 +546,18 @@ export async function insightsRoute(request, env, path, tools) {
       JSON.stringify(visit), now, row.id, row.token, row.visit, row.id, date, time,
     ).run();
     if (!result.meta.changes) fail(409, 'That time is no longer available. Choose another time.');
+    await later(
+      alertTeam(env, query, rate, {
+        key: `${row.id}-visit-${now}`,
+        subject: `Site visit requested · ${row.id}`,
+        title: 'Site visit requested',
+        fields: [
+          ['Reference', row.id],
+          ['Date', date],
+          ['Time (Philippine time)', time],
+        ],
+      }),
+    );
     return json({ ok: true, visit });
   }
 

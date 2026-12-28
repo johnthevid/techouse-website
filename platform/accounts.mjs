@@ -105,11 +105,15 @@ export async function applyInvitationProfile(env, tokenDigest, email) {
   }
 }
 
-async function requireSystemAdmin(request, env) {
+export async function requireSystemAdmin(
+  request,
+  env,
+  message = 'Only a system administrator can manage staff accounts.',
+) {
   const active = await session(request, env, 'admin');
   const profile = await getUserProfile(env, active.email);
   if (profile.role !== 'system_admin')
-    fail(403, 'Only a system administrator can manage staff accounts.');
+    fail(403, message);
   return { active, profile };
 }
 
