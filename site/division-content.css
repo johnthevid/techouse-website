@@ -459,21 +459,16 @@ article.construction-type:hover {
 
 /* Section rhythm for Construction, Prefabrication and Elevators: 64px panels divided by a hairline,
    headings 32px above their content, so the pages read as a steady run of panels without dead space. */
-.division-wrap:is(.construction-content, .ev-page) > .division-section,
-.prefab-story-track > .division-section {
+.division-wrap:is(.construction-content, .ev-page) > .division-section {
   padding-block: 64px;
 }
-.division-wrap:is(.construction-content, .ev-page) > .division-section:first-child,
-.prefab-story-track > .division-section:first-child {
+.division-wrap:is(.construction-content, .ev-page) > .division-section:first-child {
   padding-top: 56px;
 }
-.division-wrap:is(.construction-content, .ev-page) > .division-section + .division-section,
-.prefab-story-track > .division-section + .division-section,
-.prefab-story-track + .division-section {
+.division-wrap:is(.construction-content, .ev-page) > .division-section + .division-section {
   border-top: 1px solid #d6d9cd;
 }
-.division-wrap:is(.construction-content, .ev-page) > .division-section > .section-heading,
-.prefab-story-track > .division-section > .section-heading {
+.division-wrap:is(.construction-content, .ev-page) > .division-section > .section-heading {
   margin-bottom: 32px;
 }
 .division-wrap.construction-content > .construction-brief {
@@ -749,165 +744,5 @@ article.construction-type:hover {
   .prefab-module-layout,
   .prefab-applications-layout {
     grid-template-columns: 1fr;
-  }
-}
-
-.prefab-story-track {
-  display: contents;
-}
-.prefab-story-controls {
-  display: none;
-}
-
-@media (max-width: 600px) {
-  /* Three equal tabs (Material 3 primary tabs): the selected one carries the indicator line. */
-  .prefab-story-controls {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-bottom: 1px solid #d1d8cb;
-    scroll-margin-top: 82px;
-  }
-  .prefab-story-controls button {
-    position: relative;
-    min-height: 48px;
-    padding: 0 4px;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    color: #44554f;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.2;
-    cursor: pointer;
-  }
-  .prefab-story-controls button[aria-selected='true'] {
-    color: #173b30;
-  }
-  .prefab-story-controls button[aria-selected='true']::after {
-    content: '';
-    position: absolute;
-    left: 12px;
-    right: 12px;
-    bottom: -1px;
-    height: 3px;
-    background: #173b30;
-  }
-  .prefab-story-controls button:focus-visible {
-    outline: 3px solid #bc6e3a;
-    outline-offset: -3px;
-  }
-  .prefab-story-track {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 100%;
-    gap: 12px;
-    margin-top: 12px;
-    align-items: stretch;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-  }
-  .prefab-story-track::-webkit-scrollbar {
-    display: none;
-  }
-  .prefab-story-track > .division-section,
-  .prefab-story-track > .division-section:first-child {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    padding: 12px 10px 14px;
-    border: 1px solid #d1d8cb;
-    background: #f8f7f1;
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
-  }
-  .prefab-story-track > .division-section > .section-heading {
-    margin-bottom: 12px;
-  }
-  .division-page .prefab-story-track .section-heading h2 {
-    margin: 0;
-    font-size: clamp(24px, 6.5vw, 34px);
-    line-height: 1.05;
-  }
-  .division-page .prefab-story-track .section-heading p {
-    margin-block: 6px 0;
-    font-size: 14px;
-    line-height: 1.4;
-  }
-  .prefab-story-track .prefab-module-layout,
-  .prefab-story-track .prefab-applications-layout {
-    gap: 12px;
-  }
-  .prefab-story-track .m3d-stage {
-    height: clamp(145px, 20svh, 164px);
-  }
-  .prefab-story-track .module-3d figcaption {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 4px 8px;
-    padding: 4px 8px;
-    font-size: 12px;
-  }
-  .prefab-story-track .module-3d figcaption button {
-    min-height: 44px;
-    font-size: 12px;
-  }
-  .prefab-story-track .prefab-module-specs h3 {
-    font-size: 16px;
-    margin-bottom: 6px;
-  }
-  .prefab-story-track .division-specs {
-    gap: 0 12px;
-    margin-block: 0 8px;
-  }
-  .prefab-story-track .division-specs > div {
-    padding: 5px 0;
-  }
-  .prefab-story-track .division-specs dt,
-  .prefab-story-track .division-specs dd {
-    margin-block: 0;
-    font-size: 13px;
-    line-height: 1.35;
-  }
-  .prefab-story-track .division-note {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.45;
-  }
-  .prefab-story-track .division-steps ol {
-    gap: 12px;
-    margin-block: 0;
-  }
-  .prefab-story-track .division-steps li {
-    padding-top: 10px;
-  }
-  .prefab-story-track .step-number {
-    margin-bottom: 6px;
-    font-size: 24px;
-  }
-  .prefab-story-track .division-steps strong,
-  .prefab-story-track .prefab-application-list h3 {
-    font-size: 16px;
-  }
-  .prefab-story-track .division-steps p,
-  .prefab-story-track .prefab-application-list p {
-    margin-block: 4px 0;
-    font-size: 14px;
-    line-height: 1.4;
-  }
-  .prefab-story-track .prefab-supplier-figure img {
-    max-height: 205px;
-    object-fit: contain;
-  }
-  .prefab-story-track .prefab-application-list section {
-    padding: 7px 0;
-  }
-  .prefab-story-track .prefab-application-list h3 {
-    margin: 0;
-  }
-  .prefab-story-track .prefab-application-list > a {
-    display: none;
   }
 }

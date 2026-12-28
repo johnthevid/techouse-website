@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { fixture } from './helpers.mjs';
 import worker from '../worker.mjs';
@@ -41,13 +43,28 @@ test('Phone savings calculator runs full screen, one question at a time, into th
   for (const width of [320, 390]) {
     const { page, errors } = await open(browser, f, width);
     const app = page.locator('dialog.solar-app');
-    // The page shows a short launch card instead of the inline planner.
+    // The page shows a card with the first question instead of the inline planner; the cover
+    // photo has no button of its own.
     assert.equal(await page.locator('.solar-planning-pages').isVisible(), false);
-    assert.equal(await page.locator('[data-app-open]').innerText(), 'Start');
-    // The cover's button opens the calculator straight away.
-    await page.locator('.cover-copy [data-scroll="solar-start"]').click();
+    assert.equal(await page.locator('.cover-copy .button').isVisible(), false);
+    assert.equal(await page.locator('[data-app-open]').innerText(), 'Continue');
+    const types = page.locator('[data-app-type]');
+    assert.deepEqual(await types.allInnerTexts(), ['Home', 'Business', 'Industrial']);
+    assert.equal(await types.nth(0).getAttribute('aria-pressed'), 'true');
+    await types.nth(1).click();
+    assert.equal(await types.nth(0).getAttribute('aria-pressed'), 'false');
+    assert.equal(await types.nth(1).getAttribute('aria-pressed'), 'true');
+    // Continue opens the calculator on the next question, with that property answered.
+    await page.locator('[data-app-open]').click();
     await app.waitFor();
+    assert.equal(await app.getAttribute('data-step'), '2');
+    assert.equal(await page.locator('[data-app-step]').innerText(), '2 of 4');
+    await page.locator('[data-app-back]').click();
     assert.equal(await app.getAttribute('data-step'), '1');
+    assert.equal(
+      await page.locator('[data-choice="sector"][value="Commercial"]').getAttribute('aria-checked'),
+      'true',
+    );
     assert.equal(await page.locator('[data-app-step]').innerText(), '1 of 4');
     const box = await app.boundingBox();
     assert.ok(box.width === width && box.height === 800, 'fills the screen');
@@ -157,5 +174,83 @@ test('Desktop keeps the inline solar planner', async (t) => {
   assert.equal(cards.length, 3);
   assert.ok(Math.abs(cards[0].top - cards[1].top) < 40 && cards[1].left > cards[0].right);
   assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// Phones: "They went solar" is one large project and rows; an opened project has its own tabs.
+test('Phone project list credits its references and opens each project in place', async (t) => {
+  const f = await fixture(t);
+  const context = vm.createContext({ window: {} });
+  vm.runInContext(await readFile(new URL('../../site/portfolio-data.js', import.meta.url), 'utf8'), context);
+  const samples = JSON.parse(JSON.stringify(context.window.TechousePortfolioSamples));
+  const save = (projects) =>
+    f.db.prepare('UPDATE content SET body=? WHERE id=1').run(
+      JSON.stringify({ text: {}, images: {}, projects, posts: [], portfolioVersion: 2 }),
+    );
+  save(samples);
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  t.after(() => browser.close());
+  for (const width of [320, 390]) {
+    const { page, errors } = await open(browser, f, width);
+    const cards = page.locator('#projects .project-tile');
+    assert.equal(await cards.count(), 3);
+    const boxes = await cards.evaluateAll((list) =>
+      list.map((card) => card.querySelector('img').getBoundingClientRect().width),
+    );
+    assert.ok(boxes[0] > width - 40 && boxes.slice(1).every((w) => w === 100), String(boxes));
+    // One line of credit stands for the tag on every card, and nothing overlaps it.
+    assert.equal(await page.locator('#projects .pill:visible').count(), 0);
+    assert.equal(
+      await page.locator('.portfolio-credit').innerText(),
+      'Online references, not Techouse projects. By SolarBio.',
+    );
+    await page.locator('#projects [data-sector="industrial"]').click();
+    assert.match(await page.locator('.portfolio-credit').innerText(), /By SolarNRG and NetSolar\.$/);
+    assert.equal(await cards.count(), 6);
+    await cards.nth(5).click();
+    const dialog = page.locator('#project-detail-dialog');
+    const shown = () => dialog.locator('.project-phone-card').innerText();
+    assert.match(await shown(), /Ionics EMS Plant 2[\s\S]*708\.21 kWp[\s\S]*NetSolar/);
+    assert.match(await shown(), /online reference, not a Techouse project/);
+    assert.match(await shown(), /Monthly savings\s+To be confirmed/);
+    const pressed = dialog.locator('[data-open-project][aria-pressed="true"]');
+    assert.equal(await pressed.innerText(), 'Ionics EMS Plant 2');
+    const tab = await pressed.boundingBox();
+    assert.ok(tab.x >= 0 && tab.x + tab.width <= width, 'The open project’s tab is in view');
+    await dialog.locator('[data-open-project]').first().click();
+    assert.match(await shown(), /Carmona industrial rooftop[\s\S]*790\.96 kWp[\s\S]*SolarNRG/);
+    assert.equal(await dialog.evaluate((d) => d.open), true);
+    assert.equal(
+      await dialog.locator('.project-phone-source').getAttribute('href'),
+      'https://solarnrg.ph/projects/industrial/',
+    );
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+    await dialog.locator('.project-dialog-close').click();
+    await dialog.waitFor({ state: 'detached' });
+    await cards.first().click();
+    await dialog.locator('.project-phone-ask a').click();
+    await page.waitForURL('**/inquiry?division=solar');
+    assert.equal(await dialog.count(), 0);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+  // A Techouse project among the references: each card keeps its own tag, and savings show.
+  save([
+    { ...samples[0], id: 'own', title: 'Our own roof', reference: false, sample: false, provider: '', source: '', monthlySavings: '4500' },
+    samples[1],
+  ]);
+  const { page } = await open(browser, f, 390);
+  assert.deepEqual(await page.locator('#projects .pill:visible').allInnerTexts(), [
+    'Techouse project',
+    'Online reference',
+  ]);
+  assert.match(await page.locator('#projects .project-tile').first().innerText(), /₱4,500/);
+  await page.locator('#projects .project-tile').first().click();
+  const card = await page.locator('.project-phone-card').innerText();
+  assert.match(card, /₱4,500 \/ month/);
+  assert.doesNotMatch(card, /online reference|Installed by/);
   await page.close();
 });

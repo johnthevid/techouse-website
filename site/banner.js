@@ -52,6 +52,20 @@ window.TechouseBanner = (() => {
     const feed = ticker(news);
     return `<div class="banner-nav${feed ? ' has-news' : ''}"><a href="#company" class="banner-company-link" aria-label="About Techouse">${brand}</a><div class="banner-nav-right">${feed}<a class="header-call" href="${window.TechouseContent.contact().tel}" aria-label="Call Techouse at ${esc(window.TechouseContent.contact().phone)}">${window.TechouseIcons.icon('call')}<span>Call us</span></a><a class="partner-header-cta" href="/partnership">${window.TechouseIcons.icon('handshake')}<span>Refer &amp; Earn</span></a><a class="banner-global-quote" href="/inquiry">Request a quote ${arrow}</a></div></div>`;
   }
+  // Phones: photo rows to the next pages, in place of the About button (hidden on larger screens).
+  function companyLinks() {
+    const rows = [
+      ['/about', 'about', 'From elevators to rooftops', 'How five divisions became one team.'],
+      ['/partnership', 'refer', `Refer and earn ${window.TechouseContent.commissionText()}`, 'Know someone going solar?'],
+      ['/updates', 'development', 'News and updates', 'Projects and ideas.'],
+    ];
+    return `<nav class="company-links" aria-label="More from Techouse">${rows
+      .map(
+        ([href, image, title, text]) =>
+          `<a href="${href}"><img src="assets/phone-menu/${image}.webp" alt="" loading="lazy"><span><strong>${title}</strong><small>${text}</small></span>${window.TechouseIcons.icon('arrow_forward')}</a>`,
+      )
+      .join('')}</nav>`;
+  }
   // LANDING MARKUP: intro, banners, About section, and right-edge About cue.
   function html(divisions, art, arrow) {
     return `<section class="division-landing" aria-labelledby="landing-title"><div class="landing-intro"><h1 id="landing-title">What are you <br> building next?</h1><span class="landing-kicker" hidden>We bring the newest technology to the Philippines.</span></div><div class="division-banners" aria-label="Explore Techouse business divisions">${divisions
@@ -70,7 +84,7 @@ window.TechouseBanner = (() => {
       })
       .join(
         '',
-      )}</div></section><section class="landing-company" id="company" aria-labelledby="company-title"><div class="company-intro"><h2 id="company-title">New ways to build.<br> More ways forward.</h2><div class="company-story"><p>Every project starts with a possibility. A roof that could generate energy. A space ready for a new purpose. A building ready for its next chapter.</p><p class="company-story-close">Techouse brings the newest technology to the Philippines.</p><a class="button" href="/about">More about Techouse ↗</a></div></div></section>`;
+      )}</div></section><section class="landing-company" id="company" aria-labelledby="company-title"><div class="company-intro"><h2 id="company-title">New ways to build.<br> More ways forward.</h2><div class="company-story"><p>Every project starts with a possibility. A roof that could generate energy. A space ready for a new purpose. A building ready for its next chapter.</p><p class="company-story-close">Techouse brings the newest technology to the Philippines.</p><a class="button" href="/about">More about Techouse ↗</a></div></div>${companyLinks()}</section>`;
   }
   function mount(returningHome = false) {
     teardown();
