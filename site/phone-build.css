@@ -746,3 +746,12 @@
     display: none;
   }
 }
+
+/* 359px and under: at 15px "Prefabrication" still ran 4px past its text column into the box's
+   padding (phone layout check, 320px). */
+@media (max-width: 359px) {
+  #main .directory-card:not(.directory-solar, .directory-elevators) > .directory-box-copy strong {
+    font-size: 14px;
+    letter-spacing: -0.02em;
+  }
+}

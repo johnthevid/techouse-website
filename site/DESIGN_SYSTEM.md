@@ -64,3 +64,5 @@ On phones (600px and narrower) `mobile-first.css` follows Material 3 patterns wi
 On phones the header carries the logo and Call; the bottom bar carries the page's main button and Menu. Related choices use a row of equal tabs with a gold line under the one in use.
 
 The approved phone look since 25 December 2026 is in `phone-design.css`: section headings sit on the sand page, content sits in cream cards with a fine line, photos carry the division and project boxes, and gold is kept for one main button per view, numbers and thin lines. Reuse its `.pd-boxes`, `.pd-card`, `.pd-tabs`, `.pd-folds`, `.pd-heading` and `.pd-gold` before adding new phone styles, and put a page's own layout in the matching `phone-*.css` file.
+
+On every phone page nothing overlaps, spills out of its box, wraps a short label, or drops below 12px (13px for body text); see "Phone layouts" in `AGENTS.md` and `platform/tests/phone-layout-audit.test.mjs`.

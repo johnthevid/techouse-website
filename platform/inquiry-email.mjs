@@ -1,6 +1,7 @@
 import { createHmac, randomBytes, randomInt } from 'node:crypto';
 import { inquiryEmailLayout, mailSettings, sendMail } from './mail.mjs';
 import { pinEmailMap } from './pin-tiles.mjs';
+import { network, overLimit } from './auth.mjs';
 
 export async function inquiryEmailSettings(env, query) {
   let saved;
@@ -33,6 +34,21 @@ export async function inquiryEmailReadiness(env, query) {
     return 'Use a verified Resend sender that can reach customer inboxes before enabling verification.';
   return '';
 }
+// Set for ten minutes when the email provider itself refuses more emails for now.
+const PROVIDER_FULL = 'inquiry-email-provider-full';
+
+// Codes sent in a day: in total (the email provider's allowance) and to one network.
+const dailyCodes = (request) => [
+  [`inquiry-email-send-day:${network(request)}`, 20],
+  ['inquiry-email-send-all', 75],
+];
+
+/** True once no more codes can be sent today. Inquiries are then accepted without one. */
+export async function inquiryCodesUsedUp(request, env) {
+  if (await overLimit(env, PROVIDER_FULL, 0)) return true;
+  for (const [id, max] of dailyCodes(request)) if (await overLimit(env, id, max)) return true;
+  return false;
+}
 const emailKey = (env, email) => digest(env, 'email', email.trim().toLowerCase());
 const digest = (env, purpose, value) =>
   createHmac('sha256', Buffer.from(env.AUTH_KEY, 'hex'))
@@ -43,8 +59,7 @@ const validIdentifier = (value) => typeof value === 'string' && /^[a-f0-9]{64}$/
 
 export async function inquiryEmailRoute(request, env, action, { query, rate, body, fail, json }) {
   if (!(await inquiryEmailRequired(env, query))) fail(404, 'Email verification is unavailable.');
-  const address = request.headers.get('cf-connecting-ip') || 'local';
-  await rate(env, `inquiry-email:${action}:${address}`, action === 'send' ? 10 : 40);
+  await rate(env, `inquiry-email:${action}:${network(request)}`, action === 'send' ? 10 : 40);
   const input = await body(request);
   const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
   if (
@@ -87,7 +102,13 @@ export async function inquiryEmailRoute(request, env, action, { query, rate, bod
     fail(503, 'Email verification is unavailable. Please call or email Techouse for a quote.');
   await rate(env, 'inquiry-email-resend:' + key, 1, 60);
   await rate(env, 'inquiry-email-hour:' + key, 5, 3600);
-  await rate(env, 'inquiry-email-send-all', 75, 86400);
+  try {
+    for (const [id, max] of dailyCodes(request)) await rate(env, id, max, 86400);
+  } catch (error) {
+    if (error.status !== 429) throw error;
+    // Never turn a customer away because the codes ran out; the team checks the address instead.
+    return json({ unverified: true });
+  }
   const code = String(randomInt(1000000)).padStart(6, '0');
   const challenge = identifier();
   await query(
@@ -107,8 +128,12 @@ export async function inquiryEmailRoute(request, env, action, { query, rate, bod
       'Techouse Construction | Your quote verification code',
       `Enter this code on the Techouse Construction quote form to verify your email address.\n\n${code}\n\nThis code expires in 10 minutes. If you did not request a quote, you can ignore this email.`,
     );
-  } catch {
+  } catch (error) {
     await query(env, 'DELETE FROM inquiry_email_codes WHERE challenge=?', challenge).run();
+    if (error.providerStatus === 429) {
+      await rate(env, PROVIDER_FULL, Infinity, 600);
+      return json({ unverified: true });
+    }
     fail(502, 'We could not send the code. Try again in a minute or contact Techouse.');
   }
   return json({ challenge }, 201);
