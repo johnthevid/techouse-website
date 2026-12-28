@@ -35,7 +35,7 @@ test('phones: bottom action bar, short division banner and hidden bot trap', asy
     });
     await page.goto(f.env.APP_ORIGIN + route);
     await page.evaluate(() => document.fonts.ready.then(() => true));
-    await page.waitForSelector('#main *');
+    await page.waitForSelector('#main :is(h1, h2)');
     await page.waitForTimeout(400);
     return page;
   };
@@ -91,25 +91,31 @@ test('phones: bottom action bar, short division banner and hidden bot trap', asy
   const sheet = menuPage.locator('.page-menu-sheet');
   assert.equal(await sheet.isVisible(), true);
   assert.deepEqual(
-    await sheet.locator('a').evaluateAll((links) => links.map((a) => a.textContent.trim())),
+    await sheet.locator('a').evaluateAll((links) =>
+      links.map((a) => a.textContent.replaceAll('\u00ad', '').trim()),
+    ),
     [
-      'Solar energy',
-      'Construction',
+      'Solar energyLower your electricity bills.',
+      'Savings calculator',
+      'Solar projects',
+      'Panels, inverters and batteries',
+      'ConstructionYou are here',
       'Prefabrication',
-      'Real estate development',
       'Elevator engineering',
-      'View all divisions',
+      'Home',
       'About Techouse',
       'News',
       'Be a partner',
-      'Home',
+      'Let’s start building',
+      'Call',
     ],
   );
-  // Divisions sit behind one "Our divisions" row, closed until tapped.
-  assert.equal(await sheet.getByRole('link', { name: 'Solar energy' }).isVisible(), false);
-  assert.equal(await sheet.getByRole('link', { name: 'About Techouse' }).isVisible(), true);
-  await sheet.locator('.page-menu-fold summary').click();
+  // Divisions show at once as photos; one that is not open yet says so and is not a link.
   assert.equal(await sheet.getByRole('link', { name: 'Solar energy' }).isVisible(), true);
+  assert.equal(await sheet.getByRole('link', { name: 'About Techouse' }).isVisible(), true);
+  assert.match(await sheet.locator('div.pm-tile.is-closed').innerText(), /Real estate development\s+Coming soon/);
+  // The whole menu fits this screen without scrolling.
+  assert.equal(await sheet.evaluate((el) => el.scrollHeight <= el.clientHeight), true);
   assert.equal(
     await sheet.locator('[aria-current="page"]').getAttribute('href'),
     '/divisions/construction',
@@ -132,13 +138,25 @@ test('phones: bottom action bar, short division banner and hidden bot trap', asy
   await sheet.waitFor({ state: 'hidden' });
   assert.match(menuPage.url(), /\/divisions\/construction$/);
   assert.equal(await menuPage.locator('[data-division-page="construction"]').count(), 1);
-  // Sections are cards: each sits on the toned page with its own surface and shadow.
-  assert.ok(
-    await menuPage.locator('#construction-start').evaluate((el) => {
-      const style = getComputedStyle(el);
-      return style.boxShadow !== 'none' && style.backgroundColor !== 'rgba(0, 0, 0, 0)';
-    }),
-  );
+  // Content sits in cards on the toned page, each with its own surface and shadow.
+  for (const card of ['.build-types > .pd-box', '.build-method:not([hidden])', '.construction-process ol', '.pd-folds'])
+    assert.ok(
+      await menuPage.locator(card).first().evaluate((el) => {
+        const style = getComputedStyle(el);
+        return (
+          style.boxShadow !== 'none' &&
+          style.backgroundColor !== 'rgba(0, 0, 0, 0)' &&
+          style.backgroundColor !== getComputedStyle(document.body).backgroundColor
+        );
+      }),
+      card,
+    );
+  // Two ways we build: one card at a time, swapped by its tab.
+  const method = menuPage.locator('.build-method');
+  assert.deepEqual(await method.evaluateAll((cards) => cards.map((c) => c.getClientRects().length > 0)), [true, false]);
+  await menuPage.getByRole('button', { name: 'On your site' }).click();
+  assert.deepEqual(await method.evaluateAll((cards) => cards.map((c) => c.getClientRects().length > 0)), [false, true]);
+  assert.equal(await menuPage.getByRole('button', { name: 'On your site' }).getAttribute('aria-pressed'), 'true');
   await menuPage.locator('.page-action-menu').click();
   await sheet.getByRole('link', { name: 'About Techouse' }).click();
   await menuPage.waitForSelector('.about-chapter');
@@ -147,6 +165,26 @@ test('phones: bottom action bar, short division banner and hidden bot trap', asy
   await menuPage.goBack();
   await menuPage.waitForSelector('[data-division-page="construction"]');
   await menuPage.goForward();
+  await menuPage.waitForSelector('.about-chapter');
+  // Solar's own links open its page at the right place, also when it is already open.
+  for (const [name, target] of [
+    ['Savings calculator', '#solar-start'],
+    ['Solar projects', '#projects'],
+    ['Solar projects', '#projects'],
+    ['Savings calculator', '#solar-start'],
+  ]) {
+    await menuPage.locator('.page-action-menu').click();
+    await sheet.getByRole('link', { name }).click();
+    await sheet.waitFor({ state: 'hidden' });
+    await menuPage.waitForFunction((selector) => {
+      const section = document.querySelector(selector);
+      return section && Math.abs(section.getBoundingClientRect().top) < 160;
+    }, target);
+    await menuPage.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  }
+  assert.equal(await menuPage.evaluate(() => location.pathname), '/divisions/solar');
+  await menuPage.locator('.page-action-menu').click();
+  await sheet.getByRole('link', { name: 'About Techouse' }).click();
   await menuPage.waitForSelector('.about-chapter');
   assert.equal(await menuPage.locator('.page-action-main').getAttribute('href'), '/inquiry');
 
@@ -160,18 +198,19 @@ test('phones: bottom action bar, short division banner and hidden bot trap', asy
     ),
   );
 
-  // Prefab module: the 3D model leads and its specifications fold away on phones only.
+  // Prefab module: the 3D model leads, its storey buttons follow, then its sizes in boxes.
   const prefab = await open(390, 844, '/divisions/prefabrication');
   await prefab.waitForSelector('[data-module-3d] canvas');
-  const specs = prefab.locator('details.prefab-module-specs');
-  assert.equal(await specs.evaluate((d) => d.open), false);
   assert.ok((await prefab.locator('.m3d-stage').boundingBox()).height >= 250);
-  await specs.locator('summary').click();
-  assert.equal(await specs.locator('dt').first().isVisible(), true);
+  assert.equal(await prefab.locator('details.prefab-module-specs').isVisible(), false);
+  assert.equal(await prefab.locator('.module-boxes > div').count(), 4);
+  assert.equal(await prefab.locator('.module-boxes dt').first().isVisible(), true);
+  assert.match(await prefab.locator('.module-boxes').textContent(), /7\.2 × 3\.6 m.*3 storeys.*15 cm, 12 cm.*3,000–5,000/);
   const prefabWide = await open(1366, 800, '/divisions/prefabrication');
   await prefabWide.waitForSelector('[data-module-3d] canvas');
   assert.equal(await prefabWide.locator('details.prefab-module-specs').evaluate((d) => d.open), true);
   assert.equal(await prefabWide.locator('.prefab-module-specs dt').first().isVisible(), true);
+  assert.equal(await prefabWide.locator('.module-boxes').isVisible(), false);
 
   // Touch screens: no accidental text highlight or double-tap zoom; fields stay editable.
   assert.deepEqual(
