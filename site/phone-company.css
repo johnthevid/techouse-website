@@ -1,0 +1,1153 @@
+/* Phones, new design (phone-design.css): Refer and earn, partner application, inquiry form, updates. */
+@media (max-width: 600px) {
+  /* ---- Refer and earn (/partnership) --------------------------------------------------------- */
+  html body:not(.office-page) #main .partner-cover .cover-copy > .button > svg:first-child {
+    display: none;
+  }
+  html body:not(.office-page) #main .partner-cover .cover-copy > .button > svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  /* "You could earn": the amount, then a choice of value and of number of projects. */
+  #main .partner-earn > .section-heading.section-heading.section-heading.section-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #main .partner-content > .partner-earn {
+    position: relative;
+  }
+  #main .partner-content .section-heading.section-heading h2 br {
+    display: none;
+  }
+  #main .partner-earn .partner-calc {
+    display: block;
+    margin: 12px 0 0;
+    padding: 22px 20px 20px;
+    border: 0;
+    border-bottom: 3px solid var(--pd-gold-line);
+    background: var(--pd-green);
+    color: #fff;
+  }
+  #main .partner-calc :is(.partner-calc-result, .partner-calc-controls) {
+    display: block;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #fff;
+  }
+  #main .partner-calc-result > span {
+    display: block;
+    color: #fff;
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 22px;
+    font-weight: 560;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+  #main .partner-calc-result > output {
+    display: block;
+    margin: 0;
+    color: var(--pd-gold-light);
+    font-family: Manrope, Arial, sans-serif;
+    font-size: clamp(46px, 14.8vw, 58px);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.05em;
+  }
+  #main .partner-calc :is(#partner-sum, .partner-range) {
+    display: none;
+  }
+  .partner-quick > p {
+    margin: 16px 0 8px;
+    color: #fff;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .partner-quick > p:first-child {
+    margin-top: 12px;
+  }
+  .partner-quick-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .partner-quick-row > button {
+    min-width: 0;
+    min-height: 50px;
+    padding: 4px;
+    border: 1px solid #b9a468;
+    border-radius: 0;
+    background: none;
+    color: #fff;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .partner-quick-row > button[aria-pressed='true'] {
+    background: var(--pd-gold-light);
+    color: var(--pd-ink);
+  }
+  .partner-quick-row > button:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: -5px;
+  }
+  .partner-quick-row > button[aria-pressed='true']:focus-visible {
+    outline-color: #8d4414;
+  }
+  #main .partner-calc .partner-note {
+    margin: 16px 0 0;
+    padding: 0;
+    border: 0;
+    color: #d3ddd0;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  /* Rows that open: steps, fine print, questions. A plus turns into a minus. */
+  #main .partner-slides,
+  #main .partner-page .partner-fine {
+    display: none;
+  }
+  html body:not(.office-page) #main .partner-page :is(.pd-folds, .partner-questions) > details > summary {
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 60px;
+    padding: 14px 20px;
+    color: var(--pd-ink);
+    font-size: 18px;
+    font-weight: 650;
+    line-height: 1.3;
+  }
+  .partner-page .pd-folds summary > b {
+    flex: none;
+    width: 26px;
+    color: var(--pd-green);
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .partner-page .pd-folds summary > span {
+    flex: 1;
+    min-width: 0;
+  }
+  #main .partner-questions summary > svg {
+    display: none;
+  }
+  #main .partner-page :is(.pd-folds, .partner-questions) > details > summary::after {
+    content: '';
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0 4px 0 auto;
+    background:
+      linear-gradient(currentColor, currentColor) center / 16px 2px no-repeat,
+      linear-gradient(currentColor, currentColor) center / 2px 16px no-repeat;
+  }
+  #main .partner-page :is(.pd-folds, .partner-questions) > details[open] > summary::after {
+    background: linear-gradient(currentColor, currentColor) center / 16px 2px no-repeat;
+  }
+  html body:not(.office-page) #main .partner-page :is(.pd-folds, .partner-questions) > details > p {
+    max-width: none;
+    margin: 0;
+    padding: 0 20px 18px;
+    color: var(--pd-muted);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  html body:not(.office-page) #main .partner-page .partner-questions > details {
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--pd-line);
+    border-width: 0 1px 1px;
+    background: var(--pd-card);
+  }
+  html body:not(.office-page) #main .partner-page .partner-questions > .section-heading + details {
+    border-top-width: 1px;
+  }
+  html body:not(.office-page) #main .partner-page .partner-questions > details:last-child {
+    box-shadow: 0 2px 5px rgba(24, 37, 34, 0.06);
+  }
+
+  /* The deal: two boxes a row with a gold line on top. */
+  #main .partner-termsheet {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    border: 0;
+  }
+  #main .partner-termsheet > div {
+    display: flex;
+    flex-direction: column;
+    min-height: 118px;
+    padding: 14px 14px 14px 16px;
+    border: 0;
+    border-top: 2px solid var(--pd-gold-line);
+    background: var(--pd-card);
+    box-shadow: var(--pd-edge);
+  }
+  #main .partner-termsheet dt {
+    margin: 0;
+    color: var(--pd-muted);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  #main .partner-termsheet dd {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    margin: 0;
+  }
+  #main .partner-termsheet dd strong {
+    color: var(--pd-green);
+    font-family: Manrope, Arial, sans-serif;
+    font-size: clamp(19px, 5.9vw, 23px);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.045em;
+  }
+  #main .partner-termsheet dd span {
+    margin: auto 0 0;
+    padding-top: 8px;
+    color: var(--pd-ink);
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  #main .partner-fine-rows > p {
+    margin: 12px 10px 0;
+    color: var(--pd-muted);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  /* Clear on both sides: one card at a time under its tab. */
+  html body.division-page #main .division-wrap > .division-section .partner-roles-grid.partner-roles-grid {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+  }
+  #main .partner-roles-grid > .partner-role {
+    min-height: 190px;
+    padding: 20px;
+    border: 0;
+    background: var(--pd-card);
+    box-shadow: var(--pd-edge);
+    color: var(--pd-ink);
+  }
+  #main .partner-roles-grid > .partner-role.is-off,
+  #main .partner-role > h3 {
+    display: none;
+  }
+  #main .partner-role ul {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+  }
+  #main .partner-role li {
+    display: flex;
+    gap: 12px;
+    padding: 0;
+    border: 0;
+  }
+  #main .partner-role li > svg {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    color: var(--pd-green);
+  }
+  #main .partner-role li strong {
+    color: var(--pd-ink);
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1.35;
+  }
+
+  /* The bottom bar holds "Become a partner", so the closing band keeps only its reassurance. */
+  #main .partner-close.partner-close {
+    min-height: 0;
+    padding: 0 22px 28px;
+    background: none;
+    color: var(--pd-muted);
+    text-align: left;
+  }
+  #main .partner-close::before,
+  #main .partner-close::after,
+  #main .partner-close :is(h2, a) {
+    display: none;
+  }
+  #main .partner-close > div {
+    display: block;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+  #main .partner-close p {
+    max-width: none;
+    margin: 0;
+    color: var(--pd-muted);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  html body:not(.office-page) #main .division-wrap.partner-content.partner-content {
+    padding-bottom: 16px;
+  }
+
+  /* ---- Header on the form pages: they have no bottom bar, so Call and Menu both stay on top ---- */
+  body:is(.inquiry-page, .partner-apply-page) #header .nav-actions {
+    gap: 8px;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #header :is(.header-call, .menu-button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: auto;
+    min-height: 48px;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid var(--pd-rule);
+    background: none;
+    color: var(--pd-ink);
+    font-size: 16px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #header :is(.header-call, .menu-button) span {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  /* ---- Page title on the forms and Updates ----------------------------------------------------- */
+  body:is(.inquiry-page, .partner-apply-page) #main .breadcrumb,
+  #main:has(> :is(.all-updates, .article)) > .breadcrumb {
+    display: none;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .page-hero.page-hero,
+  #main:has(> .all-updates) > .page-hero.page-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 12px 22px 20px;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .page-hero.page-hero h1,
+  #main:has(> .all-updates) > .page-hero.page-hero h1 {
+    max-width: none;
+    margin: 0;
+    color: var(--pd-ink);
+    font-family: Manrope, Arial, sans-serif;
+    font-size: clamp(32px, 9.7vw, 38px);
+    font-weight: 560;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .page-hero.page-hero h1 br {
+    display: none;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .page-hero.page-hero p,
+  #main:has(> .all-updates) > .page-hero.page-hero p {
+    max-width: none;
+    margin: 0;
+    color: var(--pd-muted);
+    font-size: 17px;
+    line-height: 1.5;
+  }
+
+  /* ---- Stepped forms: partner application and inquiry -------------------------------------------- */
+  body.inquiry-page #main .contact-grid:not([hidden]),
+  body.partner-apply-page #main .partner-apply {
+    display: block;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0 var(--pd-gutter) 28px;
+  }
+  body.inquiry-page #main #inquiry-form-area.is-stepped,
+  body.partner-apply-page #main .partner-apply-card {
+    padding: 0 20px 20px;
+    border: 0;
+    background: var(--pd-card);
+    box-shadow: var(--pd-edge);
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .partner-apply-steps.partner-apply-steps {
+    gap: 0;
+    margin: 0 -20px 20px;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .partner-apply-steps > li {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 0;
+    min-height: 46px;
+    padding: 10px 6px;
+    border: 0;
+    border-bottom: 1px solid var(--pd-line);
+    background: var(--pd-card);
+    color: var(--pd-muted);
+    font-size: clamp(15px, 4.1vw, 16px);
+    font-weight: 650;
+    line-height: 1.4;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .partner-apply-steps > li + li {
+    border-left: 1px solid var(--pd-line);
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .partner-apply-steps > li > span {
+    display: inline;
+    width: auto;
+    height: auto;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .partner-apply-steps > li > span::after {
+    content: '.';
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .partner-apply-steps > li.done {
+    background: #e6ede1;
+    color: var(--pd-green);
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .partner-apply-steps > li[aria-current] {
+    border-color: var(--pd-green);
+    background: var(--pd-green);
+    color: #fff;
+  }
+  /* The strip already names the step; its heading stays for screen readers, which land on it. */
+  body.partner-apply-page #main #partner-apply > fieldset > legend,
+  body.inquiry-page #main .is-stepped > .inquiry-step-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  body.inquiry-page #main .is-stepped.is-stepped > p {
+    margin: 0 0 12px;
+    color: var(--pd-muted);
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .field-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .field {
+    gap: 6px;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .field > label,
+  body.partner-apply-page #main .partner-choice-label {
+    color: var(--pd-ink);
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.4;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main :is(.field > label, .partner-choice-label) small {
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main form .field > :is(input, select, textarea):not([type='checkbox'], [type='radio']) {
+    width: 100%;
+    min-width: 0;
+    height: 54px;
+    min-height: 54px;
+    padding: 0 14px;
+    border: 1px solid #8d948a;
+    border-radius: 0;
+    background-color: #fff;
+    color: var(--pd-ink);
+    font-size: 17px !important; /* mobile-refinement.css forces 16px on touch screens */
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main form .field > textarea:not([type='checkbox'], [type='radio']) {
+    height: auto;
+    min-height: 130px;
+    padding-block: 12px;
+    line-height: 1.45;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main form .field > select {
+    padding-right: 36px;
+    text-overflow: ellipsis;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main form p.form-note {
+    margin: 16px 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--pd-muted);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .partner-apply-actions.partner-apply-actions {
+    gap: 8px;
+    margin: 16px 0 0;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .partner-apply-actions > .button:not([hidden]) {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 54px;
+    padding: 6px 12px;
+    border: 0;
+    background: var(--pd-gold);
+    box-shadow: none;
+    color: var(--pd-ink);
+    font-size: 17px;
+    font-weight: 650;
+    white-space: normal;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .partner-apply-actions > .button svg {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    color: inherit;
+  }
+  body:is(.inquiry-page, .partner-apply-page) #main .partner-apply-back:not([hidden]) {
+    min-height: 54px;
+    margin: 0;
+    padding: 0 16px;
+    border: 1px solid var(--pd-rule);
+    font-size: 17px;
+    font-weight: 650;
+  }
+
+  /* Partner application: choices, review and what happens next. */
+  body.partner-apply-page #main #partner-apply .partner-choice-group {
+    margin: 0 0 22px;
+  }
+  body.partner-apply-page #main .partner-choices {
+    gap: 8px;
+  }
+  body.partner-apply-page #main .partner-choice {
+    min-height: 54px;
+    padding: 8px 14px;
+    border-color: #8d948a;
+    background: #fff;
+    color: var(--pd-ink);
+    font-size: 17px;
+  }
+  body.partner-apply-page #main .partner-choice:has(input:checked) {
+    border-color: var(--pd-green);
+    background: #e6ede1;
+    box-shadow: inset 0 0 0 1px var(--pd-green);
+  }
+  body.partner-apply-page #main :is(.partner-choice, .partner-agree) input {
+    width: 22px;
+    height: 22px;
+  }
+  body.partner-apply-page #main .partner-review {
+    border-top: 0;
+  }
+  body.partner-apply-page #main .partner-review > div {
+    border-color: var(--pd-soft-rule);
+  }
+  body.partner-apply-page #main .partner-review dt {
+    color: var(--pd-muted);
+    font-size: 15px;
+  }
+  body.partner-apply-page #main .partner-agree label {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  body.partner-apply-page #main .partner-apply-aside {
+    background: none;
+    color: var(--pd-ink);
+  }
+  body.partner-apply-page #main .partner-apply-aside > div {
+    padding: 0;
+  }
+  body.partner-apply-page #main .partner-apply-aside :is(img, dl, p) {
+    display: none;
+  }
+  body.partner-apply-page #main .partner-apply-aside h2,
+  body.inquiry-page #main .inquiry-talk > h2 {
+    margin: 0;
+    padding: 36px 10px 16px;
+    color: var(--pd-ink);
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 28px;
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+  body.partner-apply-page #main .partner-apply-aside ol {
+    gap: 8px;
+  }
+  body.partner-apply-page #main .partner-apply-aside li {
+    grid-template-columns: 26px minmax(0, 1fr);
+    align-content: center;
+    column-gap: 16px;
+    row-gap: 2px;
+    min-height: 78px;
+    padding: 16px 20px;
+    background: #cfd8c4;
+    color: var(--pd-ink);
+  }
+  body.partner-apply-page #main .partner-apply-aside li:nth-child(2) {
+    background: #d9a94a;
+  }
+  body.partner-apply-page #main .partner-apply-aside li:nth-child(3) {
+    background: var(--pd-green);
+    color: #fff;
+  }
+  body.partner-apply-page #main .partner-apply-aside li::before {
+    align-self: center;
+    color: inherit;
+    font-size: 38px;
+    font-weight: 600;
+    line-height: 1;
+  }
+  body.partner-apply-page #main .partner-apply-aside li strong {
+    align-self: end;
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 19px;
+    font-weight: 560;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+  body.partner-apply-page #main .partner-apply-aside li span {
+    color: inherit;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  body.partner-apply-page #main .partner-apply-card:has(.partner-apply-done) {
+    padding: 24px 20px;
+  }
+
+  /* Inquiry: "Prefer to talk?" cards take the place of the list beside the form. */
+  body.inquiry-page #main .contact-aside:has(.inquiry-talk) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  body.inquiry-page #main .contact-aside:has(.inquiry-talk) > :not(.inquiry-talk) {
+    display: none;
+  }
+  .inquiry-talk > a {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 76px;
+    padding: 12px 16px;
+    background: var(--pd-card);
+    box-shadow: var(--pd-edge);
+    color: var(--pd-ink);
+    text-decoration: none;
+  }
+  .inquiry-talk > a + a {
+    margin-top: 8px;
+  }
+  .inquiry-talk > a:focus-visible {
+    outline: 3px solid #bc6e3a;
+    outline-offset: -3px;
+  }
+  .inquiry-talk i {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    background: #e6ede1;
+    color: var(--pd-green);
+  }
+  .inquiry-talk i svg {
+    width: 24px;
+    height: 24px;
+  }
+  .inquiry-talk span {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .inquiry-talk b {
+    font-family: Manrope, Arial, sans-serif;
+    font-size: clamp(16px, 4.9vw, 19px);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+  }
+  body.inquiry-page #main .inquiry-talk small {
+    color: var(--pd-muted);
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  .inquiry-talk > a > svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    color: var(--pd-gold-text);
+  }
+
+  /* Inquiry: requests already sent from this phone. */
+  body.inquiry-page.inquiry-overview #main .page-hero.page-hero {
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  body.inquiry-page.inquiry-overview #main .page-hero.page-hero::before {
+    display: none;
+  }
+  body.inquiry-page #main .saved-inquiry-history:not([hidden]) {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0 var(--pd-gutter) 32px;
+  }
+  body.inquiry-page #main .saved-inquiry-history > div:first-child h2 {
+    padding-inline: 10px;
+    font-size: 28px;
+    font-weight: 650;
+  }
+  body.inquiry-page #main .saved-inquiry-history .contact-grid:not([hidden]) {
+    padding: 0;
+  }
+  body.inquiry-page #main #inquiry-form-area.is-stepped:has(> .success) {
+    padding: 12px;
+  }
+  body.inquiry-page #main .saved-inquiry-history :is(.inquiry-expansion-bar span, .ticket-reference, .ticket-reference strong, .inquiry-save-status, .inquiry-delivery-note, .inquiry-summary-facts dt, .inquiry-annual-savings > :is(span, p), .inquiry-next-step p, .inquiry-project-window p) {
+    font-size: 15px;
+  }
+  body.inquiry-page #main .saved-reference-button {
+    border: 0;
+    background-color: var(--pd-card);
+    box-shadow: var(--pd-edge);
+  }
+  body.inquiry-page #main .saved-reference-button :is(.saved-card-kicker, .saved-card-status, .saved-card-open, strong) {
+    font-size: 15px;
+  }
+  body.inquiry-page #main .saved-reference-button .saved-card-location {
+    font-size: 16px;
+  }
+  body.inquiry-page #main .saved-reference-button .saved-card-title {
+    font-size: 20px;
+  }
+  body.inquiry-page #main .inquiry-another-prompt {
+    padding-inline: 10px;
+  }
+  body.inquiry-page #main .inquiry-another-prompt p {
+    font-size: 16px;
+  }
+  body.inquiry-page #main :is(.saved-inquiry-history > .button, .inquiry-next-step > .button),
+  body.partner-apply-page #main .partner-apply-done-links .button {
+    justify-content: center;
+    width: 100%;
+    min-height: 54px;
+    border: 0;
+    background: var(--pd-green);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 650;
+  }
+
+  /* Inquiry: solar pin and elevator answers. */
+  body.inquiry-page #main .pin-card {
+    border-color: var(--pd-line);
+    background: var(--pd-page);
+  }
+  body.inquiry-page #main .pin-head {
+    padding: 16px 16px 4px;
+  }
+  body.inquiry-page #main .pin-head strong {
+    flex-wrap: wrap;
+    color: var(--pd-ink);
+    font-size: 18px;
+  }
+  body.inquiry-page #main .pin-tag {
+    font-size: 14px;
+  }
+  body.inquiry-page #main .pin-head p {
+    color: var(--pd-muted);
+    font-size: 16px;
+  }
+  body.inquiry-page #main .pin-actions {
+    gap: 8px;
+    padding: 12px 16px 16px;
+  }
+  body.inquiry-page #main .pin-choice {
+    min-height: 62px;
+    padding: 8px 14px;
+    border-color: #8d948a;
+    color: var(--pd-ink);
+  }
+  body.inquiry-page #main .pin-choice b {
+    font-size: 17px;
+    font-weight: 650;
+  }
+  body.inquiry-page #main :is(.pin-choice small, .pin-message, .pin-privacy, .pin-status, .pin-offer p, .pin-soon) {
+    font-size: 15px;
+  }
+  body.inquiry-page #main :is(.pin-choice small, .pin-privacy) {
+    color: var(--pd-muted);
+  }
+  body.inquiry-page #main .pin-card :is(.pin-status, .pin-remove, .pin-offer) button {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  body.inquiry-page #main .inquiry-elevator {
+    gap: 12px;
+    padding: 16px;
+    border-color: var(--pd-line);
+    background: var(--pd-page);
+  }
+  body.inquiry-page #main .inquiry-elevator h3 {
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 20px;
+    letter-spacing: -0.03em;
+  }
+  body.inquiry-page #main .inquiry-elevator h3 small {
+    font-size: 16px;
+  }
+  body.inquiry-page #main .inquiry-elevator .text-link {
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  body.inquiry-page #main .inquiry-elevator :is(dt, .inquiry-elevator-note) {
+    color: var(--pd-muted);
+    font-size: 15px;
+  }
+  body.inquiry-page #main .inquiry-elevator dd {
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  /* ---- Updates ------------------------------------------------------------------------------------ */
+  #main > .all-updates.all-updates {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0 var(--pd-gutter);
+  }
+  /* The filter only helps once there is more than one division to pick from. */
+  #main .all-updates .filter-buttons:has(> :only-child) {
+    display: none;
+  }
+  #main .all-updates .filter-buttons {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0;
+    margin: 0 0 14px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--pd-rule);
+    scrollbar-width: none;
+  }
+  #main .all-updates .filter-buttons > button {
+    flex: 1 0 auto;
+    min-height: 50px;
+    padding: 0 12px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: var(--pd-muted);
+    font-size: 16px;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  #main .all-updates .filter-buttons > button[aria-pressed='true'] {
+    border-bottom-color: var(--pd-gold-line);
+    color: var(--pd-ink);
+  }
+  #main .all-updates .post-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin: 0;
+  }
+  #main .all-updates .empty-state {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 3px;
+    min-height: 362px;
+    padding: 14px 16px 76px;
+    border: 0;
+    background: none;
+    color: #fff;
+    text-align: left;
+  }
+  #main .all-updates .empty-state::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 62px;
+    background:
+      linear-gradient(0deg, #091712ed 0%, #091712bd 30%, #09171240 68%, #09171218 100%),
+      url('assets/solar-story/neighborhood-phone.webp') center / cover no-repeat;
+  }
+  #main .all-updates .empty-state > :is(h3, p) {
+    position: relative;
+    max-width: none;
+    margin: 0;
+    color: #fff;
+  }
+  #main .all-updates .empty-state > h3 {
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+  }
+  #main .all-updates .empty-state > p {
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  #main .all-updates .empty-state > .button {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    min-height: 54px;
+    margin: 0;
+    border: 0;
+    background: var(--pd-green);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 650;
+  }
+  #main .all-updates .post-card {
+    display: flex;
+    flex-direction: column;
+    border: 0;
+    background: var(--pd-card);
+    box-shadow: var(--pd-edge);
+  }
+  #main .all-updates .post-card > img {
+    width: 100%;
+    height: 190px;
+    aspect-ratio: auto;
+    object-fit: cover;
+  }
+  #main .all-updates .post-card-content {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px 16px;
+  }
+  #main .all-updates .post-card :is(.post-meta, .post-meta span) {
+    margin: 0;
+    color: var(--pd-muted);
+    font-size: 15px;
+  }
+  #main .all-updates .post-card h3 {
+    margin: 0;
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 23px;
+    font-weight: 600;
+    line-height: 1.18;
+    letter-spacing: -0.03em;
+  }
+  #main .all-updates .post-card p {
+    display: block;
+    margin: 0;
+    color: var(--pd-muted);
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  #main .all-updates .post-card .text-link {
+    margin-top: 6px;
+    padding: 0;
+    border: 0;
+    color: var(--pd-gold-text);
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  /* "Know someone going solar?" and "Have a project in mind?": dark green card, gold button. */
+  #main .all-updates + .partner-strip,
+  #main .article + .cta-band {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+    width: auto;
+    max-width: none;
+    margin: 28px 12px;
+    padding: 24px 20px 20px;
+    border: 0;
+    border-bottom: 3px solid var(--pd-gold-line);
+    background:
+      linear-gradient(180deg, rgba(16, 46, 36, 0.86), rgba(16, 46, 36, 0.96)),
+      url('assets/partner/hero-phone.webp') center / cover no-repeat;
+    color: #fff;
+  }
+  #main .article + .cta-band {
+    background: var(--pd-green);
+  }
+  #main .all-updates + .partner-strip p,
+  #main .article + .cta-band p {
+    max-width: none;
+    margin: 0;
+    color: #fff;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  #main .all-updates + .partner-strip strong,
+  #main .article + .cta-band h2 {
+    display: block;
+    margin: 0 0 6px;
+    color: #fff;
+    font-family: Manrope, Arial, sans-serif;
+    font-size: 24px;
+    font-weight: 560;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+  }
+  #main .article + .cta-band .cta-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+  #main .all-updates + .partner-strip > .text-link,
+  #main .article + .cta-band .button,
+  #main .not-found > .button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 54px;
+    margin: 0;
+    padding: 6px 22px;
+    border: 0;
+    background: var(--pd-gold);
+    color: var(--pd-ink);
+    font-size: 17px;
+    font-weight: 650;
+    text-decoration: none;
+  }
+  #main :is(.partner-strip > .text-link, .not-found > .button):focus-visible {
+    outline: 3px solid #bc6e3a;
+    outline-offset: -3px;
+  }
+
+  /* One update. */
+  #main > .article.article {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 4px 22px 0;
+  }
+  #main > .article .back-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--pd-gold-text);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  #main > .article h1,
+  #main > .not-found h1 {
+    max-width: none;
+    margin: 4px 0 12px;
+    color: var(--pd-ink);
+    font-family: Manrope, Arial, sans-serif;
+    font-size: clamp(30px, 8.8vw, 34px);
+    font-weight: 560;
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  #main > .article .post-meta,
+  #main > .article .post-meta span {
+    color: var(--pd-muted);
+    font-size: 15px;
+  }
+  #main > .article .post-meta {
+    margin: 0 0 14px;
+  }
+  #main > .article .article-lead {
+    margin: 0 0 18px;
+    color: var(--pd-ink);
+    font-size: 18px;
+    line-height: 1.5;
+  }
+  #main > .article > img {
+    width: calc(100% + 20px);
+    max-width: none;
+    height: 230px;
+    margin: 0 -10px 20px;
+    object-fit: cover;
+  }
+  #main > .article .article-body p {
+    margin: 0 0 16px;
+    color: var(--pd-ink);
+    font-size: 17px;
+    line-height: 1.6;
+  }
+  #main > .article .visual-note {
+    margin: 0;
+    color: var(--pd-muted);
+    font-size: 15px;
+  }
+
+  /* Page not found. */
+  #main > .not-found.not-found {
+    width: auto;
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    padding: 12px 22px 40px;
+    text-align: left;
+  }
+  #main > .not-found p {
+    max-width: none;
+    margin: 0 0 20px;
+    color: var(--pd-muted);
+    font-size: 17px;
+    line-height: 1.5;
+  }
+}
+
+/* The narrowest phones: both header buttons fit once Call drops its icon. */
+@media (max-width: 374px) {
+  body:is(.inquiry-page, .partner-apply-page) #header .header-call svg {
+    display: none;
+  }
+}
+/* The email address stays on one line. */
+@media (max-width: 340px) {
+  .inquiry-talk > a > svg {
+    display: none;
+  }
+}

@@ -1,8 +1,8 @@
 /**
- * Compact homepage, client-chosen "Cinematic chapters" in light mode:
- * a photo per division with its chapter (title, label) over it, a strip of
- * round division selectors on paper below, and Call us plus the selected division's button
- * fixed to the bottom of the screen for the whole homepage. The photo strip can be swiped between divisions.
+ * Compact homepage: a photo per division with its chapter (title, label) over it, five division
+ * tabs below, and right under them Call us plus the selected division's button. Tabs and buttons
+ * read as one joined bar on the first screen; the buttons stay fixed to the bottom of the screen
+ * for the whole homepage. The photo strip can be swiped between divisions.
  * Built from the rendered division banners, so CMS banner text and images carry over.
  * The approved intro is untouched: chapter and selectors follow its reveal phases in CSS.
  */
@@ -12,11 +12,23 @@ window.TechouseMobileHome = (() => {
     '(width < 600px), (width < 800px) and (hover: hover), (height < 600px) and (hover: none), (max-width: 1100px) and (height < 600px) and (orientation: landscape) and (hover: hover)';
   const SHORT = {
     solar: 'Solar',
-    construction: 'Construc\u00adtion',
+    construction: 'Build',
     prefabrication: 'Prefab',
     development: 'Real estate',
     elevators: 'Elevators',
   };
+  // Icon, photo focus and one-line description used only by the phone layouts.
+  const PHONE = {
+    solar: { icon: 'solar_power', focus: '50% 50%', about: 'Lower your electricity bills.' },
+    construction: { icon: 'construction', focus: '60% 90%' },
+    prefabrication: { icon: 'home_work', focus: '50% 80%' },
+    development: { icon: 'real_estate_agent', focus: '50% 50%' },
+    elevators: { icon: 'elevator', focus: '40% 50%' },
+  };
+  const phoneIcon = (id) => window.TechouseIcons.icon(PHONE[id]?.icon || 'arrow_forward');
+  // The focus belongs to the standard photo; a photo uploaded by staff is centred.
+  const focus = (id) =>
+    window.TechouseDivisionImage?.(id).saved ? '' : ` style="object-position:${PHONE[id]?.focus || '50% 50%'}"`;
   let teardown = () => {};
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const esc = (text) =>
@@ -39,23 +51,24 @@ window.TechouseMobileHome = (() => {
         cta: panel.querySelector('.banner-cta')?.childNodes[0]?.textContent.trim() || '',
         href: panel.querySelector('.banner-cta')?.getAttribute('href') || `/divisions/${id}`,
         image: img ? img.currentSrc || img.src : '',
+        closed: Boolean(window.TechouseContent?.isClosed?.(id)),
       };
     });
   }
 
-  function markup(items, arrow) {
+  function markup(items) {
     return `<div class="mh" data-mobile-home>
-      <div class="mh-stage"><div class="mh-photos" aria-hidden="true">${items.map((d, i) => `<div class="mh-photo">${d.image ? `<img src="${esc(d.image)}" alt="" draggable="false" ${i ? '' : 'fetchpriority="high"'} decoding="async">` : ''}</div>`).join('')}</div><div class="mh-shade" aria-hidden="true"></div></div>
+      <div class="mh-stage"><div class="mh-photos" aria-hidden="true">${items.map((d, i) => `<div class="mh-photo">${d.image ? `<img src="${esc(d.image)}" alt=""${focus(d.id)} draggable="false" ${i ? '' : 'fetchpriority="high"'} decoding="async">` : ''}</div>`).join('')}</div><div class="mh-shade" aria-hidden="true"></div></div>
       <div class="mh-chapters" aria-live="polite">${items
         .map(
           (d, i) =>
-            `<div class="mh-chapter ${i ? 'is-after' : 'is-on'}" ${i ? 'aria-hidden="true" inert' : ''}><h2 class="mh-title">${d.title}</h2><p class="mh-label">${d.icon}<span>${esc(d.label)}</span></p></div>`,
+            `<div class="mh-chapter ${i ? 'is-after' : 'is-on'}" ${i ? 'aria-hidden="true" inert' : ''}><h2 class="mh-title">${d.title}</h2><p class="mh-label">${phoneIcon(d.id)}<span>${esc(d.label)}</span></p></div>`,
         )
         .join('')}</div>
-      <nav class="mh-pick" aria-label="Choose a division"><p class="mh-swipe-hint">${window.TechouseIcons.icon('arrow_back')} Swipe left or right ${window.TechouseIcons.icon('arrow_forward')}</p>${items
+      <nav class="mh-pick" aria-label="Choose a division">${items
         .map(
           (d, i) =>
-            `<button type="button" data-index="${i}" aria-pressed="${!i}" aria-label="${esc(d.label)}"><span class="mh-ring">${d.icon}</span><span class="mh-pick-name">${esc(SHORT[d.id] || d.label)}</span></button>`,
+            `<button type="button" data-index="${i}" aria-pressed="${!i}" aria-label="${esc(d.label)}">${phoneIcon(d.id)}<span class="mh-pick-name">${esc(SHORT[d.id] || d.label)}</span></button>`,
         )
         .join('')}</nav>
     </div>`;
@@ -63,12 +76,34 @@ window.TechouseMobileHome = (() => {
 
   // Call us and the selected division's button stay at the bottom of the screen on the whole
   // phone homepage: one clear next step, which follows the division being shown.
-  function barMarkup(arrow, first) {
-    return `<div class="mh-bar" data-mobile-home-bar><a class="mh-bar-call" href="${window.TechouseContent.contact().tel}" aria-label="Call us">${window.TechouseIcons.icon('call')}<span>Call us</span></a><a class="mh-bar-quote mh-cta" href="${esc(first.href)}"><span>${esc(first.cta)}</span> ${arrow}</a></div>`;
+  function barMarkup() {
+    return `<div class="mh-bar" data-mobile-home-bar><a class="mh-bar-call" href="${window.TechouseContent.contact().tel}" aria-label="Call us">${window.TechouseIcons.icon('call')}<span>Call us</span></a><a class="mh-bar-quote mh-cta"><span></span>${window.TechouseIcons.icon('arrow_forward')}</a></div>`;
   }
 
-  function menuMarkup(arrow, items) {
-    return `<div class="mh-menu" id="mh-menu" aria-hidden="true" inert><nav class="mh-menu-list" aria-label="Main navigation">${window.TechouseDivisions.navigationDisclosure(items)}<a href="/about">About Techouse ${arrow}</a><a href="/updates">News ${arrow}</a><a class="mh-menu-partner" href="/partnership"><span>Be a partner<small>Earn ${window.TechouseContent.commissionText()} referring solar clients</small></span>${arrow}</a></nav><div class="mh-menu-foot"><a class="mh-menu-cta" href="/inquiry">Start a project ${arrow}</a><a href="mailto:${esc(window.TechouseContent.contact().email)}">${esc(window.TechouseContent.contact().email)}</a><a href="${window.TechouseContent.contact().tel}">${esc(window.TechouseContent.contact().phone)}</a></div></div>`;
+  /**
+   * One division as a photo with its name, for the homepage menu and the menu sheet
+   * (mobile-bar.js). A closed division comes without a link and says "Coming soon".
+   */
+  function tile({ id, label, closed, current }) {
+    const photo = window.TechouseDivisionImage?.(id) || {};
+    const src = photo.saved ? photo.src : `assets/phone-menu/${id}.webp`;
+    const note = closed ? 'Coming soon' : current ? 'You are here' : PHONE[id]?.about || '';
+    // Soft hyphens let the two long single words break in the narrowest boxes.
+    const name = esc(label).replace('Prefabrication', 'Prefab&shy;rication').replace('Construction', 'Construc&shy;tion');
+    const body = `<img src="${esc(src)}" alt=""${focus(id)} decoding="async"><span class="pm-tile-copy">${phoneIcon(id)}<span><strong>${name}</strong>${note ? `<small>${note}</small>` : ''}</span><i class="pm-tile-next">${window.TechouseIcons.icon('arrow_forward')}</i></span>`;
+    return closed
+      ? `<div class="pm-tile is-closed" data-division="${esc(id)}">${body}</div>`
+      : `<a class="pm-tile" data-division="${esc(id)}" href="/divisions/${esc(id)}"${current ? ' aria-current="page"' : ''}>${body}</a>`;
+  }
+  // Divisions still to come go last.
+  const tiles = (items) =>
+    [...items.filter((d) => !d.closed), ...items.filter((d) => d.closed)].map(tile).join('');
+
+  function menuMarkup(items) {
+    const { icon } = window.TechouseIcons;
+    const contact = window.TechouseContent.contact();
+    const next = icon('arrow_forward');
+    return `<div class="mh-menu" id="mh-menu" aria-hidden="true" inert><nav class="mh-menu-list" aria-label="Main navigation"><div class="pm-tiles">${tiles(items)}</div><div class="mh-menu-pages"><a href="/about">About Techouse ${next}</a><a href="/updates">News ${next}</a><a href="/partnership">Be a partner, earn ${window.TechouseContent.commissionText()} ${next}</a></div></nav><div class="pm-foot"><a class="pm-foot-main" href="/inquiry">Start a project</a><a class="pm-foot-call" href="${contact.tel}" aria-label="Call Techouse at ${esc(contact.phone)}">${icon('call')}<span>Call</span></a></div></div>`;
   }
 
   function mount(host, restoreIndex) {
@@ -122,10 +157,9 @@ window.TechouseMobileHome = (() => {
     media.addEventListener('change', () => mount(host, focused), options);
     teardown = () => controller.abort();
     if (!compact) return;
-    const arrow = window.TechouseIcons.icon('arrow_outward');
     const items = read(host);
     if (items.length < 2) return;
-    host.insertAdjacentHTML('beforeend', markup(items, arrow));
+    host.insertAdjacentHTML('beforeend', markup(items));
     const hero = host.querySelector('[data-mobile-home]');
     const stage = hero.querySelector('.mh-stage');
     const track = hero.querySelector('.mh-photos');
@@ -133,7 +167,7 @@ window.TechouseMobileHome = (() => {
     const picks = [...hero.querySelectorAll('.mh-pick button')];
     const last = items.length - 1;
     let on = 0;
-    document.body.insertAdjacentHTML('beforeend', barMarkup(arrow, items[0]));
+    document.body.insertAdjacentHTML('beforeend', barMarkup());
     const bar = document.querySelector('[data-mobile-home-bar]');
     const action = bar.querySelector('.mh-cta');
     document.documentElement.classList.add('mh-has-bar');
@@ -156,8 +190,12 @@ window.TechouseMobileHome = (() => {
         c.setAttribute('aria-hidden', String(k !== i));
       });
       picks.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
-      action.setAttribute('href', items[i].href);
-      action.querySelector('span').textContent = items[i].cta;
+      // A closed division has no page to open yet: its button turns into a plain "Coming soon".
+      const { closed, href, cta } = items[i];
+      if (closed) action.removeAttribute('href');
+      else action.setAttribute('href', href);
+      action.classList.toggle('is-closed', closed);
+      action.querySelector('span').textContent = closed ? 'Coming soon' : cta;
     };
     hero.querySelector('.mh-pick').addEventListener(
       'click',
@@ -248,7 +286,7 @@ window.TechouseMobileHome = (() => {
     addEventListener('resize', () => place(), options);
     show(restoreIndex >= 0 ? restoreIndex : 0);
 
-    // Menu: a button after the call icon; the bars turn into a close mark and a panel drops in.
+    // Menu: the bars turn into a close mark and a panel drops in.
     const actions = document.querySelector('#header .banner-nav-right');
     let menuButton = null;
     let menu = null;
@@ -262,7 +300,7 @@ window.TechouseMobileHome = (() => {
       menuButton.innerHTML =
         '<span class="mh-bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="menu-word" aria-hidden="true"></span>';
       actions.append(menuButton);
-      document.body.insertAdjacentHTML('beforeend', menuMarkup(arrow, items));
+      document.body.insertAdjacentHTML('beforeend', menuMarkup(items));
       menu = document.querySelector('#mh-menu');
       const setMenu = (open) => {
         if (open && scrollY > 0) {
@@ -285,7 +323,7 @@ window.TechouseMobileHome = (() => {
         menu.setAttribute('aria-hidden', String(!open));
         menuButton.setAttribute('aria-expanded', String(open));
         menuButton.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-        if (open) menu.querySelector('summary')?.focus({ preventScroll: true });
+        if (open) menu.querySelector('a')?.focus({ preventScroll: true });
       };
       menuButton.addEventListener(
         'click',
@@ -326,5 +364,5 @@ window.TechouseMobileHome = (() => {
   }
 
   // read() is shared with tablet-home.js, which builds the tablet panels from the same banners.
-  return { mount, read, destroy: () => teardown() };
+  return { mount, read, tiles, destroy: () => teardown() };
 })();
