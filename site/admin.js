@@ -566,11 +566,9 @@
   }
 
   async function loadTeamAccounts() {
-    if (currentRole !== 'system_admin') {
-      accountsTab.hidden = true;
-      return;
-    }
-    accountsTab.hidden = false;
+    const staff = currentRole !== 'system_admin';
+    for (const name of ['accounts', 'email', 'verification']) $('#security-tab-' + name).hidden = staff;
+    if (staff) return;
     try {
       const data = await api('admin/accounts');
       renderTeamAccounts(data);

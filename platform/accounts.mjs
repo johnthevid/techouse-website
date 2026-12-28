@@ -18,6 +18,8 @@ import {
 } from './auth.mjs';
 import { validMailAddress } from './mail.mjs';
 
+/** Actions only a system administrator may do. Set one to false to let staff do it too. */
+export const ADMIN_ONLY = { companySettings: true, deleteInquiries: true };
 const VALID_ROLES = ['system_admin', 'staff'];
 const INVITE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours for staff setup links created in Back Office
 const isMissingTable = (error) => /no such table/i.test(String(error?.message));
@@ -105,11 +107,15 @@ export async function applyInvitationProfile(env, tokenDigest, email) {
   }
 }
 
-async function requireSystemAdmin(request, env) {
+export async function requireSystemAdmin(
+  request,
+  env,
+  message = 'Only a system administrator can manage staff accounts.',
+) {
   const active = await session(request, env, 'admin');
   const profile = await getUserProfile(env, active.email);
   if (profile.role !== 'system_admin')
-    fail(403, 'Only a system administrator can manage staff accounts.');
+    fail(403, message);
   return { active, profile };
 }
 
