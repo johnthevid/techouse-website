@@ -2,9 +2,5 @@
 # The daily release copies everything else from main, then restores these
 # from deploy/techouse. Remove a line here to let main's copy ship again.
 # To change a kept file, put its new version in live-files/ under the same path; the release
-# uses that copy. catalogue.js there has the live product pictures and notes with main's layout,
-# so a layout change in site/catalogue.js must be made in both.
-site/catalogue.js
-platform/tests/solar-catalogue-navigation.test.mjs
-platform/tests/solar-products.test.mjs
+# uses that copy.
 deployments/techouse-1.0/wrangler.new.jsonc

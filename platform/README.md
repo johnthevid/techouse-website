@@ -1,3 +1,5 @@
+> Early platform notes, kept for history. For how the system works today, read [docs/architecture.md](../docs/architecture.md).
+
 ## Stable Build 1 review — 3 November 2026
 
 The local build has been reviewed and tested; this does not change production launch requirements. Startup now refuses to replace a missing key beside an existing database, an unreadable key or an invalid key. Restore the matching database/key backup if recovery is needed. A brand-new data folder still provisions its key automatically.
@@ -23,7 +25,7 @@ Created 30 October 2026. This is a working local foundation and Cloudflare Worke
 Use Node.js 24 or later. From this folder:
 
 ```sh
-node invite.mjs johndavidceasar@gmail.com
+node invite.mjs your-email@example.com
 node local.mjs
 ```
 

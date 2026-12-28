@@ -58,7 +58,11 @@ const identifier = () => randomBytes(32).toString('hex');
 const validIdentifier = (value) => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 
 export async function inquiryEmailRoute(request, env, action, { query, rate, body, fail, json }) {
-  if (!(await inquiryEmailRequired(env, query))) fail(404, 'Email verification is unavailable.');
+  if (!(await inquiryEmailRequired(env, query))) {
+    // A page opened during a database fault may still ask for a code. Let its inquiry through.
+    if (action === 'send') return json({ unverified: true });
+    fail(404, 'Email verification is unavailable.');
+  }
   await rate(env, `inquiry-email:${action}:${network(request)}`, action === 'send' ? 10 : 40);
   const input = await body(request);
   const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
@@ -139,17 +143,17 @@ export async function inquiryEmailRoute(request, env, action, { query, rate, bod
   return json({ challenge }, 201);
 }
 
-export async function consumeInquiryProof(env, query, email, proof) {
-  if (!validIdentifier(proof)) return false;
-  return Boolean(
-    await query(
-      env,
-      'DELETE FROM inquiry_email_codes WHERE email_key=? AND proof=? AND expires>? RETURNING challenge',
-      emailKey(env, email),
-      digest(env, 'proof', proof),
-      Date.now(),
-    ).first(),
-  );
+/** The stored proof that this email was verified, or null. It is used up only when the inquiry is
+ * saved (see saveInquiry in insights.mjs), so a failed save does not cost the visitor a new code. */
+export async function inquiryProof(env, query, email, proof) {
+  if (!validIdentifier(proof)) return null;
+  const values = [emailKey(env, email), digest(env, 'proof', proof), Date.now()];
+  const found = await query(
+    env,
+    'SELECT 1 AS ok FROM inquiry_email_codes WHERE email_key=? AND proof=? AND expires>?',
+    ...values,
+  ).first();
+  return found ? values : null;
 }
 
 export const divisionNames = {

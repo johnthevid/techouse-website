@@ -75,11 +75,17 @@ export async function createEnvironment(folder = resolve(here, '.data')) {
     throw new Error('The local authentication key is invalid. Restore its backup before starting.');
   await chmod(keyPath, 0o600);
   const db = new DatabaseSync(resolve(folder, 'techouse.sqlite'));
-  // Every migration is additive and idempotent (CREATE ... IF NOT EXISTS), applied in name order.
+  // Every migration is additive and idempotent (CREATE ... IF NOT EXISTS), applied in name order
+  // and recorded in the same table Wrangler keeps in production.
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS d1_migrations(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL)',
+  );
   for (const name of (await readdir(resolve(here, 'migrations')))
     .filter((n) => n.endsWith('.sql'))
-    .sort())
+    .sort()) {
     db.exec(await readFile(resolve(here, 'migrations', name), 'utf8'));
+    db.prepare('INSERT OR IGNORE INTO d1_migrations(name) VALUES(?)').run(name);
+  }
   await chmod(resolve(folder, 'techouse.sqlite'), 0o600);
   const mediaDir = resolve(folder, 'media');
   await mkdir(mediaDir, { recursive: true, mode: 0o700 });

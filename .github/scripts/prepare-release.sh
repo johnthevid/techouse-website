@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds the next production tree for deploy/techouse in a separate worktree:
 # main's files, plus the deploy-only files in deploy-overlay.txt, with fresh
-# asset versions. Writes skip=true|false and reason=... to $GITHUB_OUTPUT.
+# asset versions and the release id in platform/release.mjs.
+# Writes skip=true|false and reason=... to $GITHUB_OUTPUT.
 # Usage: prepare-release.sh <worktree-dir> [force]
 set -euo pipefail
 
@@ -49,9 +50,11 @@ for f in "${KEEP[@]}"; do
   fi
 done
 node deployments/techouse-1.0/refresh-assets.mjs
+sed -i "s/^export default .*/export default '${MAIN_SHA:0:7}';/" platform/release.mjs
 git add -A
 
-if git diff --cached --quiet; then
+# The release id alone is not a change.
+if git diff --cached --quiet -- . ':(exclude)platform/release.mjs'; then
   [ "$FORCE" = "true" ] || skip "production already matches main"
 fi
 echo "Files changing on deploy/techouse:"

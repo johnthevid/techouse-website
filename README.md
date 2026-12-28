@@ -8,7 +8,7 @@ Corporate website and protected content-management workspace for Techouse, built
 
 [Live website](https://techouseph.com) · [Staff back office](https://office.techouseph.com) · [Getting started](#getting-started) · [Releases](RELEASES.md) · [Development workflow](WORKFLOW.md)
 
-**Source version 1.0.1 · Private development repository · Deployed via `deploy/techouse`**
+**Source version 1.0.1 · Development repository · Deployed via `deploy/techouse`**
 
 </div>
 
@@ -105,7 +105,7 @@ Performance checks showed reduced rendering work in controlled samples. They do 
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Front end           | HTML, layered CSS, vanilla JavaScript, History API routing (`site/router.js`) for public pages and hash routing for the back office |
 | Production server   | Cloudflare Workers; `platform/worker.mjs` with a deployment adapter                                                     |
-| Production database | Cloudflare D1 via the `DB` binding (`platform/migrations/0001.sql`–`0010.sql`)                                          |
+| Production database | Cloudflare D1 via the `DB` binding (`platform/migrations/`)                                          |
 | Local runtime       | Node.js **24 or later**, built-in HTTP server and `node:sqlite`                                                         |
 | Browser tests       | Playwright **1.62.1**, pinned as a development dependency; installed Google Chrome is used by the tests                 |
 | Test runner         | Built-in `node:test`                                                                                                    |
@@ -121,7 +121,7 @@ There is no React/Vue framework, WordPress installation or front-end bundling re
 
 ### 1. Install prerequisites
 
-- Git or GitHub Desktop, signed into an account with access to this private repository.
+- Git or GitHub Desktop, signed into an account with access to this repository.
 - Node.js **24+** with npm.
 - Google Chrome for the browser regression tests.
 - Codex is optional for running the site, but project instructions are included for development assistance.
@@ -193,6 +193,7 @@ techouse-website/
 ├── README.md                 Project overview and setup
 ├── AGENTS.md                 Root instructions for Codex
 ├── HANDOFF.md                Current task and deployment context
+├── docs/                     Architecture on one page, and dated decisions
 ├── WORKFLOW.md               Multi-device and release workflow
 ├── CHANGELOG.md              Recorded changes
 ├── BACKLOG.md                Requested features not built yet
@@ -212,7 +213,7 @@ techouse-website/
 │   ├── worker.mjs            Server routes, authentication and shared content
 │   ├── local.mjs             Local HTTP/SQLite adapter
 │   ├── invite.mjs            Local invitation provisioning
-│   ├── migrations/           Database schema source (0001.sql–0010.sql)
+│   ├── migrations/           Database schema source
 │   ├── seeds/                Development/reference content
 │   └── tests/                Functional, security and browser regression tests
 ├── deployments/techouse-1.0/ Current Worker adapter/configuration and status
@@ -232,7 +233,7 @@ From `platform/`:
 npm test
 ```
 
-The test suite spans **42 test files** covering authentication and MFA, sessions, request validation, content persistence and conflict handling, per-row project photos, solar products and calculator behavior, inquiries and email verification, site-visit booking, analytics, TIP walkthroughs, public SEO/routing, responsive browser behavior and cache policy. Browser tests require Chrome and the installed Playwright package.
+The test suite covers authentication and MFA, sessions, request validation, content persistence and conflict handling, per-row project photos, solar products and calculator behavior, inquiries and email verification, site-visit booking, analytics, TIP walkthroughs, public SEO/routing, responsive browser behavior and cache policy. Browser tests require Chrome and the installed Playwright package.
 
 Recorded baseline visual validation:
 
@@ -240,7 +241,7 @@ Recorded baseline visual validation:
 - The later hover update passed 13 layout comparisons plus live pointer/exit checks. Pixel-identical screenshots are not claimed for that later comparison.
 - Hosted password/MFA sign-in and draft-save persistence were separately exercised by the user.
 
-These are recorded checks, not an assertion that every future commit passes automatically. Automated GitHub Actions checks have not been configured.
+These are recorded checks, not an assertion that every future commit passes automatically. The Daily release workflow runs the full suite once a day.
 
 **Preserve the approved homepage intro.** Typography interpolation, timing, easing and choreography must not change without explicit user instruction. Honor reduced-motion preferences, keyboard access and the existing square-cornered design direction.
 
@@ -264,13 +265,9 @@ The deployment adapter handles explicit HTML asset routing, per-page metadata, `
 
 ### Release an approved code update
 
-Standard releases deploy through **Cloudflare Workers Builds** when approved changes are pushed to `deploy/techouse`:
+Releases are automatic. Every night at 22:00 Manila time the **Daily release** workflow tests `main`, checks the production database and publishes to `deploy/techouse`, which Cloudflare Workers Builds deploys. Never push that branch by hand. See [WORKFLOW.md](WORKFLOW.md#releasing-an-update).
 
-1. Test and review the change locally and merge the branch into `main`.
-2. Push or cherry-pick the approved release onto `deploy/techouse` (preserving the production Wrangler configuration on that branch).
-3. Verify that the Cloudflare Workers Build passes for the pushed commit and check live behavior where access allows.
-
-For a manual release instead of Workers Builds, move into the deployment folder before running Wrangler:
+Only when Workers Builds is unavailable and the user approves a manual release, move into the deployment folder before running Wrangler:
 
 ```sh
 cd deployments/techouse-1.0
@@ -291,7 +288,7 @@ See [deployment status](deployments/techouse-1.0/STATUS.md) and [machine-readabl
 3. **Check:** Run relevant tests and review appearance/behavior.
 4. **Handoff:** Update `HANDOFF.md`, commit the work and push the branch before switching computers.
 5. **Continue:** On the other device, fetch, select that branch and pull the committed work.
-6. **Release:** Merge approved work into `main`, then push to `deploy/techouse` to trigger the Cloudflare production build (honoring any request to hold a release).
+6. **Release:** Merge approved work into `main`. The nightly Daily release publishes it.
 
 Git transfers committed source and project notes. It does not transfer an open chat, unsaved edits, local databases or sign-in credentials. Avoid editing the same shared branch on both computers concurrently. Do not force-push or discard local changes to make the copies match.
 
@@ -310,7 +307,7 @@ GitHub code history complements separate backups. Source archives, hosted data a
 
 ## Assets and permissions
 
-This is a private client-development repository; no blanket open-source license is granted by its presence on GitHub. Do not redistribute client branding, content or third-party material without appropriate permission.
+This is a client-development repository; no blanket open-source license is granted by its presence on GitHub. Do not redistribute client branding, content or third-party material without appropriate permission.
 
 Asset attribution and licenses are recorded under:
 
@@ -321,4 +318,4 @@ Asset attribution and licenses are recorded under:
 - [Font sources and license notes](site/assets/fonts/SOURCES.md)
 - [Material icon license](site/assets/icons/LICENSE.txt)
 
-Third-party photos and reference projects remain credited to their original sources. Font/icon/vendor terms continue to apply independently of this repository's private status.
+Third-party photos and reference projects remain credited to their original sources. Font/icon/vendor terms continue to apply independently of this repository.

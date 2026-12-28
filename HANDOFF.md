@@ -1,5 +1,17 @@
 # Current handoff
 
+## Reliability repairs, phases 1 to 5 of the architecture review (25 December 2026)
+
+Approved by Dex on 25 December. PR 59, built on PRs 56 and 58, which are merged.
+
+- **Inquiries:** once the server accepts an inquiry the visitor always sees the confirmation, even when browser storage is full or blocked. The same answers sent again return the first reference. A failed save no longer uses up the email verification.
+- **Public pages:** while the database cannot be read, pages use the last good copy of the published content, then the built-in defaults (`platform/public-content.mjs`). Staff pages still show an error.
+- **Staff side:** an account without a stored role is staff (the first account stays the owner while no administrator is stored). Removing an account, deleting an inquiry and resetting analytics each happen in one database batch. The inbox reports a failed read instead of showing an inquiry without its pin or answers.
+- **Releases:** `/api/health` reports the database migration and the release. The nightly run stops when production is missing a migration, never applies one, and checks the live site after publishing. The two nightly triggers no longer cancel each other.
+- **Solar:** the public calculator holds sizing and savings only. Production now takes `site/catalogue.js` from `main`; six product photos change to the datasheet pictures.
+- **Production database, done 25 December:** migration 0010 applied (`bug_reports`, `bug_report_updates`), and 0010 to 0012 recorded in `d1_migrations`. Still to do: send one test bug report from the back office.
+- **Next:** phases 6 to 10 of the review (splitting the large files) need Dex's approval.
+
 ## Limits and staff permissions (25 December 2026)
 
 - **What:** hardening of the request limits and staff permissions.
@@ -28,7 +40,7 @@
 - **3D module:** phones draw an improved turning isometric model with 1, 2 or 3 storeys; larger screens keep the earlier one.
 - **Checks:** quick tests, 21 browser test files for the public pages, screenshots at 320, 360, 390 and 430px against the drawings, and pixel comparison with `main` at 1440 and 768px. Not checked: a real phone, and the live Google map (blocked in the cloud session).
 - **Dex's choices (28 December 2026):** the homepage question on phones uses the lighter Manrope letters of the drawing (`mobile-home.css`), and the partner page's "Chargebacks" row is titled "If a client cancels".
-- **Live equipment page:** production keeps its own `site/catalogue.js` (live product pictures and notes). Its reviewed copy is now in `deployments/techouse-1.0/live-files/` with this phone layout, and the daily release uses that copy. Change the layout in both files.
+- **Live equipment page:** production now takes `site/catalogue.js` from `main`, so a layout change is made once.
 - **Release:** Dex asked on 28 December 2026 to merge pull request 57 and release it at once with the Daily release workflow. Check `deploy/techouse` for the result. Pull requests 55, 56 and 58 are not part of it and need `main` merged in; 52 is replaced by this work.
 
 ## 100x skills for cloud sessions (25 December 2026)
@@ -352,7 +364,7 @@ Audited the public site and back office at 320, 360, 375, 390, 414 and 430 pixel
 
 ## Pending production D1 migration
 
-- Apply [migration 0010](platform/migrations/0010.sql) to the production `techouse` D1 database. It creates `bug_reports` and `bug_report_updates`. Production application is unverified.
+- Done 25 December 2026: [migration 0010](platform/migrations/0010.sql) is applied to the production `techouse` D1 database.
 - Set `BUG_REPORT_TO` on the production Worker and confirm the configured mail provider accepts a test report. Verify the report appears in Sent reports and that a status update persists after reload.
 
 ## Staff subdomain cutover
@@ -891,8 +903,8 @@ From `main`; not merged, not deployed. No database migration: projects stay in t
 
 **Completed:**
 - Added `site/solar-calculator.js`, a DOM-free model ported from the workbook. Sizing: bill ÷ rate ÷ 30 ÷ 4.5 PSH, ÷ (1 − 20% loss) × target offset. Panels are rounded up to 620 W TOPCon or 660 W BC. Inverters are picked automatically (DC/AC ≤ 1.25) and batteries in 16.07/10.49/5.12 kWh sizes. Accessories and installation are priced per panel.
-- Residential/SME (≤ 24 kWp) compares Daytime solar, Day + 50% of night and Day + night. The price range runs from tier A0 (low) to A2 (high, list price). Larger systems use C&I 380 V grid-tied inverters, tiers T4–T6, and compare Daytime solar with Daytime + 3-hour storage. Only the A2/A0/T6/T4 tiers are in source; A1/T5/T3 and the workbook's contact/agent sheets were deliberately not copied.
-- The model reproduces the workbook outputs, e.g. ₱196,979–₱234,292 for Day + 50% night at ₱6,000/₱16, and ₱4,449,115–₱4,965,868 for C&I day-only at ₱250,000/₱12.
+- Residential/SME (≤ 24 kWp) compares Daytime solar, Day + 50% of night and Day + night. Larger systems use C&I 380 V grid-tied inverters and compare Daytime solar with Daytime + 3-hour storage. Prices are not part of the public calculator (removed 25 December 2026).
+- The model reproduces the workbook sizing.
 - Estimator UI (`divisions.js`, `solar-journey.js`, new `solar-calculator.css`): the inputs are bill, coverage target, and optional rate (default ₱16, as in the workbook), panel technology and share used after sunset. Results show the highlighted setup (from the visitor's goal) plus a full-width selectable comparison with equipment lists, savings and payback. The inquiry handoff carries the chosen setup, equipment list and budget. The sample ₱/kWp, battery allowance and maintenance inputs were removed.
 - Assumptions copy updated in `divisions.js` and `solar-extras.js`.
 

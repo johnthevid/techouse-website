@@ -7,7 +7,7 @@
 - Preserve the approved banner hover and intro behavior unless the user requests a change.
 - Keep decorative icons hidden from assistive technology; label icon-only controls.
 - Respect reduced motion and maintain keyboard access.
-- On the hosted platform, inquiries and site-visit preferences are stored for staff (`platform/insights.mjs`); the static demo keeps them browser-local and must say so. No email alert is connected: do not imply one, or completed projects, until implemented/approved.
+- On the hosted platform, inquiries and site-visit preferences are stored for staff (`platform/insights.mjs`); the static demo keeps them browser-local and must say so. Email alerts and receipts are sent only when a sender is set up in Account security: do not promise one elsewhere, and do not imply completed projects.
 - Visitor counting (`analytics.js`) is cookieless and skips staff, crawlers and draft previews. Do not add cookies, IP storage or third-party trackers without the user’s approval.
 - Phone layouts (Dex, 21 Dec 2026): every page and section is designed for phones, not squeezed from desktop. Before pushing any change to public pages, check it at 320px and 390px wide with folded sections open, and look at the screenshots:
   - No text on top of other text, no text cut off, and no sideways scroll outside an intended swipe row.
