@@ -76,10 +76,6 @@
   font-size: 16px;
   margin: 12px 0;
 }
-.admin-tabs {
-  flex-wrap: wrap;
-  gap: 22px;
-}
 .motion-scene.material-scene .material-icon {
   width: 160px;
   height: 144px;
@@ -1427,59 +1423,6 @@
   }
 }
 
-/* Staff pages use a compact workspace shell instead of customer navigation and marketing. */
-.office-header-bar {
-  display: flex;
-  align-items: center;
-  gap: 28px;
-  min-height: 88px;
-  padding-top: 14px;
-  padding-bottom: 14px;
-}
-.office-header-title {
-  font-size: 1.15rem;
-  font-weight: 600;
-  color: #263e34;
-  border-left: 1px solid #ccd4c9;
-  padding-left: 28px;
-}
-footer.office-footer {
-  padding: 24px 0;
-}
-.office-footer-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  font-size: 0.95rem;
-  color: #52605a;
-}
-.office-footer-bar strong {
-  color: #263e34;
-}
-.office-footer-bar p {
-  margin: 6px 0 0;
-}
-@media (max-width: 600px) {
-  .office-header-bar {
-    gap: 16px;
-    min-height: 76px;
-  }
-  .office-header-title {
-    padding-left: 16px;
-    font-size: 1rem;
-  }
-  .office-header-bar .brand-logo {
-    width: 150px;
-    max-width: 150px;
-  }
-  .office-footer-bar {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-  }
-}
-
 /* Workspace proportions follow the viewport rather than a fixed image-like scale. */
 body.office-page {
   min-height: 100dvh;
@@ -1495,52 +1438,9 @@ body.office-page .container {
   width: min(1440px, calc(100% - 64px));
   max-width: none;
 }
-body.office-page .office-header-bar {
-  min-height: 84px;
-  gap: 24px;
-}
-body.office-page .office-header-bar .brand-logo {
-  width: 190px;
-  height: auto;
-  aspect-ratio: 3 / 1;
-  object-fit: contain;
-}
-body.office-page .office-header-title {
-  padding-left: 24px;
-  font-size: 1.1rem;
-}
 body.office-page .admin-shell {
   padding-top: 36px;
   padding-bottom: 48px;
-}
-body.office-page .admin-disclosure {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  align-items: center;
-  padding: 16px 20px;
-}
-body.office-page .admin-disclosure > span {
-  flex: 1 1 280px;
-}
-body.office-page .admin-disclosure > a {
-  font-weight: 600;
-  text-decoration: none;
-}
-body.office-page .admin-disclosure > button {
-  font: inherit;
-  padding: 9px 14px;
-  border: 1px solid #bfcbbf;
-  background: transparent;
-  cursor: pointer;
-}
-body.office-page .office-footer {
-  margin-top: auto;
-  padding: 22px 0;
-  border-top: 1px solid #d6ddce;
-}
-body.office-page .office-footer-bar {
-  font-size: 0.9rem;
 }
 body.office-page .customizer-panels,
 body.office-page .project-manager-browser {
@@ -1549,17 +1449,6 @@ body.office-page .project-manager-browser {
 @media (max-width: 760px) {
   body.office-page .container {
     width: calc(100% - 32px);
-  }
-  body.office-page .office-header-bar {
-    min-height: 72px;
-    gap: 16px;
-  }
-  body.office-page .office-header-bar .brand-logo {
-    width: 150px;
-  }
-  body.office-page .office-header-title {
-    padding-left: 16px;
-    font-size: 1rem;
   }
   body.office-page .admin-shell {
     padding-top: 24px;
@@ -1595,18 +1484,6 @@ body.office-page > #main {
 body.office-page > #footer {
   grid-row: 3;
   margin-top: 0;
-}
-.office-header-bar .office-signout {
-  margin-left: auto;
-  padding: 10px 18px;
-  font: inherit;
-  font-weight: 600;
-  border: 1px solid #bcc8bd;
-  background: transparent;
-  color: #263e34;
-}
-.office-header-bar .office-signout:hover {
-  background: #e6ece3;
 }
 .office-overview-stats {
   display: grid;
@@ -1669,19 +1546,6 @@ body.office-page > #footer {
   }
   .office-overview-stats span {
     font-size: 0.85rem;
-  }
-  .office-header-bar .office-signout {
-    padding: 8px 10px;
-    white-space: nowrap;
-  }
-  body.office-page .office-header-bar {
-    gap: 10px;
-  }
-  body.office-page .office-header-bar .brand-logo {
-    width: 120px;
-  }
-  body.office-page .office-header-title {
-    padding-left: 10px;
   }
 }
 
@@ -1748,132 +1612,6 @@ body.office-page > #footer {
     padding: 16px;
   }
 }
-
-/* Staff header: aligned controls and clear action hierarchy. */
-body.office-page .office-header-bar {
-  min-height: 96px;
-  gap: 24px;
-}
-body.office-page .office-header-controls {
-  gap: 18px;
-}
-body.office-page .office-header-controls .button,
-body.office-page .office-signout {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0;
-  padding: 11px 18px;
-  font-size: 14px;
-}
-body.office-page .office-theme-label {
-  gap: 10px;
-  padding-inline: 18px;
-  border-inline: 1px solid var(--line);
-  font-size: 13px;
-  font-weight: 600;
-}
-body.office-page .office-theme-label select {
-  min-height: 44px;
-  min-width: 100px;
-  padding: 10px 14px;
-  font-size: 14px;
-}
-html[data-office-theme='dark'] body.office-page {
-  background: #18221f;
-  color: #edf2ea;
-  --text: #edf2ea;
-  --muted: #bac9bd;
-  --line: #45564c;
-}
-html[data-office-theme='dark']
-  body.office-page
-  :is(
-    #header,
-    #footer,
-    .office-tool-card,
-    .office-overview-stats > a,
-    .admin-disclosure,
-    .office-empty-note,
-    .customizer-panel,
-    .customizer-savebar,
-    .form-card,
-    .post-row,
-    .post-table,
-    .project-manager-browser,
-    .managed-project-row,
-    .preview-panel-heading
-  ) {
-  background: #22312a;
-  color: #edf2ea;
-  border-color: #45564c;
-}
-html[data-office-theme='dark']
-  body.office-page
-  :is(
-    p,
-    small,
-    span,
-    .text-link,
-    .button.outline,
-    .office-signout,
-    h1,
-    h2,
-    h3,
-    strong,
-    .admin-tabs a
-  ) {
-  color: inherit;
-}
-html[data-office-theme='dark'] body.office-page .brand-logo {
-  background: #f7f7f0;
-  padding: 5px;
-}
-html[data-office-theme='grey'] body.office-page {
-  background: #dedfdf;
-  --muted: #4c5652;
-  --line: #b7bfba;
-}
-html[data-office-theme='grey']
-  body.office-page
-  :is(
-    #header,
-    #footer,
-    .office-tool-card,
-    .office-overview-stats > a,
-    .admin-disclosure,
-    .office-empty-note,
-    .customizer-panel,
-    .customizer-savebar,
-    .form-card
-  ) {
-  background: #eceeed;
-}
-@media (max-width: 650px) {
-  body.office-page .office-header-bar {
-    gap: 12px;
-    padding-block: 16px;
-    flex-wrap: wrap;
-  }
-  body.office-page .office-header-controls {
-    width: 100%;
-    gap: 10px;
-    justify-content: space-between;
-  }
-  body.office-page .office-theme-label {
-    border: 0;
-    padding: 0;
-  }
-  body.office-page .office-theme-label select {
-    min-width: 80px;
-  }
-  body.office-page .office-header-controls .button,
-  body.office-page .office-signout {
-    padding: 10px;
-    font-size: 13px;
-  }
-}
 body.office-page #post-form .editor-layout {
   grid-template-columns: minmax(0, 1.8fr) minmax(340px, 1fr);
   gap: 28px;
@@ -1890,88 +1628,8 @@ body.office-page #post-form .editor-aside :is(input, select, .button) {
     grid-template-columns: 1fr;
   }
 }
-@media (max-width: 650px) {
-  body.office-page .office-header-controls {
-    flex-wrap: wrap;
-  }
-  .office-theme-switch button {
-    padding: 8px;
-  }
-}
-
-/* Complete dark workspace surfaces, including editor settings and empty states. */
-html[data-office-theme='dark'] body.office-page .brand-logo {
-  background: transparent;
-  padding: 0;
-  filter: brightness(0) invert(1);
-}
-html[data-office-theme='dark']
-  body.office-page
-  :is(
-    .editor-aside,
-    .table-heading,
-    .empty-state,
-    .filter-buttons button,
-    .tab-count,
-    .office-status-tabs button,
-    .office-sector-tabs button,
-    .managed-project-pagination,
-    .customizer-sidebar button,
-    .content-field,
-    .office-dialog-heading,
-    .draft-change-list button
-  ) {
-  background: #26392f;
-  color: #e7eee8;
-  border-color: #4b6253;
-}
-html[data-office-theme='dark'] body.office-page :is(.button:not(.outline), button[type='submit']) {
-  background: #cbdcc8;
-  color: #183025;
-  border-color: #cbdcc8;
-}
-html[data-office-theme='dark']
-  body.office-page
-  :is(
-    .filter-buttons button.active,
-    .office-status-tabs button[aria-pressed='true'],
-    .office-sector-tabs button[aria-pressed='true']
-  ) {
-  background: #415f4c;
-  color: #fff;
-}
-/* The open customizer section reads as selected in every theme: a light fill
-   with dark text and an accent edge, not just a slightly different green. */
-html[data-office-theme='dark'] body.office-page .customizer-sidebar button[aria-pressed='true'] {
-  background: #cbdcc8;
-  color: #183025;
-  border-color: #cbdcc8;
-  box-shadow: inset 4px 0 0 #5f8f6f;
-}
-html[data-office-theme='dark'] body.office-page .customizer-sidebar button[aria-pressed='true'] span {
-  opacity: 0.8;
-}
 .customizer-sidebar button[aria-pressed='true'] {
   box-shadow: inset 4px 0 0 #8fc29f;
-}
-html[data-office-theme='dark'] body.office-page .customizer-sidebar button:not([aria-pressed='true']):hover {
-  border-color: #8fa894;
-}
-html[data-office-theme='dark'] body.office-page :is(input, textarea)::placeholder {
-  color: #aabcae;
-  opacity: 1;
-}
-html[data-office-theme='dark'] body.office-page :is(input, textarea, select) {
-  background: #18221f;
-  color: #edf2ea;
-  border-color: #526658;
-}
-html[data-office-theme='dark'] body.office-page .editor-aside p {
-  color: #bdccbf;
-}
-html[data-office-theme='dark'] body.office-page :is(.status, .pill, .preview-draft-label) {
-  background: #3c5344;
-  color: #e6eee7;
 }
 .divisions-introduction {
   display: grid;
@@ -2768,350 +2426,6 @@ html[data-office-theme='dark'] body.office-page :is(.status, .pill, .preview-dra
   line-height: 1.5;
 }
 
-/* Theme the preview's editor chrome without changing the embedded public website. */
-html[data-office-theme='dark']
-  body.office-page
-  :is(
-    .banner-preview-panel,
-    .preview-toolbar,
-    .preview-help,
-    .preview-fullscreen-heading,
-    .fullscreen-preview-actions
-  ) {
-  background: #22312a;
-  color: #edf2ea;
-  border-color: #45564c;
-}
-html[data-office-theme='dark'] body.office-page .banner-preview-panel .preview-help {
-  color: #bac9bd;
-  margin: 0;
-  border-top: 1px solid #45564c;
-}
-html[data-office-theme='dark'] body.office-page .preview-toolbar :is(.text-link, .button.outline),
-html[data-office-theme='dark'] body.office-page .banner-image-selector button {
-  color: #e7eee8;
-  border-color: #64796a;
-}
-html[data-office-theme='dark'] body.office-page .banner-image-selector button[aria-pressed='true'] {
-  background: #415f4c;
-  color: #fff;
-  border-color: #8caa94;
-}
-html[data-office-theme='dark'] body.office-page .banner-image-selector button:hover,
-html[data-office-theme='dark'] body.office-page .preview-toolbar .button.outline:hover {
-  background: #31483a;
-  color: #fff;
-}
-html[data-office-theme='dark']
-  body.office-page
-  :is(.preview-toolbar, .banner-image-selector, .fullscreen-preview-actions)
-  :is(button, a):focus-visible {
-  outline: 2px solid #d8c28f;
-  outline-offset: 3px;
-}
-html[data-office-theme='grey']
-  body.office-page
-  :is(
-    .banner-preview-panel,
-    .preview-toolbar,
-    .preview-help,
-    .preview-fullscreen-heading,
-    .fullscreen-preview-actions
-  ) {
-  background: #eceeed;
-  color: #24352b;
-  border-color: #b7bfba;
-}
-
-/* Project editor and library chrome follow the dark workspace palette. */
-html[data-office-theme='dark']
-  body.office-page
-  #project-editor
-  :is(.project-mode-header, .project-photo-manager) {
-  background: #293d31;
-  color: #edf2ea;
-  border-color: #526858;
-}
-html[data-office-theme='dark'] body.office-page #project-editor .project-mode-badge {
-  color: #d2e5d3;
-}
-html[data-office-theme='dark']
-  body.office-page
-  #project-editor[data-mode='edit']
-  .project-mode-header {
-  background: #443d2e;
-}
-html[data-office-theme='dark']
-  body.office-page
-  #project-editor[data-mode='edit']
-  .project-mode-badge {
-  color: #f0d7aa;
-}
-html[data-office-theme='dark'] body.office-page #project-editor .project-photo-manager > p,
-html[data-office-theme='dark']
-  body.office-page
-  #project-editor
-  .project-photo-thumbnails
-  article
-  > span {
-  color: #bdcebf;
-}
-html[data-office-theme='dark'] body.office-page #project-editor .project-photo-thumbnails article {
-  background: #1c2b23;
-  border-color: #526858;
-}
-html[data-office-theme='dark']
-  body.office-page
-  :is(.managed-project-actions, .project-photo-thumbnails)
-  button {
-  color: #d2e5d3;
-  border-color: #819987;
-}
-html[data-office-theme='dark']
-  body.office-page
-  :is(.managed-project-actions, .project-photo-thumbnails)
-  button:is([data-delete-project], [data-photo-remove]) {
-  color: #f0bbb0;
-}
-html[data-office-theme='dark'] body.office-page .managed-project-row.project-being-edited {
-  background: #304236;
-  border-left-color: #c1a068;
-}
-html[data-office-theme='dark'] body.office-page .managed-project-pagination .button {
-  color: #e7eee8;
-  border-color: #64796a;
-}
-html[data-office-theme='dark']
-  body.office-page
-  :is(.managed-project-actions, .project-photo-thumbnails)
-  button:hover {
-  color: #fff;
-  border-color: #b2c7b5;
-}
-html[data-office-theme='dark']
-  body.office-page
-  :is(.managed-project-actions, .project-photo-thumbnails)
-  button:focus-visible {
-  outline: 2px solid #d8c28f;
-  outline-offset: 4px;
-}
-
-html[data-office-theme='dark'] body.office-page .inquiry-card {
-  background: #22312a;
-  color: #edf2ea;
-  border-color: #45564c;
-}
-html[data-office-theme='dark'] body.office-page .inquiry-card :is(p, .post-meta) {
-  color: #bdcebf;
-}
-html[data-office-theme='dark'] body.office-page .inquiry-card .row-actions button {
-  color: #d2e5d3;
-  border-color: #819987;
-}
-html[data-office-theme='dark'] body.office-page .inquiry-card .row-actions button.danger {
-  color: #f0bbb0;
-}
-html[data-office-theme='dark'] body.office-page .inquiry-card .row-actions button:hover {
-  color: #fff;
-}
-html[data-office-theme='dark'] body.office-page .inquiry-card .row-actions button:focus-visible {
-  outline: 2px solid #d8c28f;
-  outline-offset: 4px;
-}
-html[data-office-theme='dark'] body.office-page .office-delivery-note {
-  color: #bac9bd;
-}
-html[data-office-theme='grey'] body.office-page .inquiry-card {
-  background: #eceeed;
-  color: #24352b;
-  border-color: #b7bfba;
-}
-
-html[data-office-theme='dark'] body.office-page #main .project-manager-browser {
-  background: #18221f;
-  color: #edf2ea;
-  border-color: #45564c;
-}
-
-/* A unified dark library surface, with explicit colors for every nested control. */
-html[data-office-theme='dark'] body.office-page #main .project-manager-browser {
-  --library-bg: #18221f;
-  --library-raised: #20362b;
-  --library-line: #40594a;
-  --library-text: #edf3ed;
-  --library-muted: #b7c8bb;
-  background: var(--library-bg);
-  color: var(--library-text);
-  border-color: var(--library-line);
-}
-html[data-office-theme='dark']
-  body.office-page
-  #main
-  .project-manager-browser
-  :is(
-    .project-browser-heading,
-    .office-status-tabs,
-    .office-sector-tabs,
-    .project-search-label,
-    .managed-project-list,
-    .managed-project-pagination
-  ) {
-  background: transparent;
-  color: var(--library-text);
-}
-html[data-office-theme='dark']
-  body.office-page
-  #main
-  .project-manager-browser
-  :is(
-    .project-browser-heading p,
-    .project-search-label,
-    .managed-project-meta,
-    .managed-page-status,
-    .managed-project-row p
-  ) {
-  color: var(--library-muted);
-}
-html[data-office-theme='dark']
-  body.office-page
-  #main
-  .project-manager-browser
-  .project-browser-heading
-  h2,
-html[data-office-theme='dark']
-  body.office-page
-  #main
-  .project-manager-browser
-  .managed-project-row
-  h3 {
-  color: var(--library-text);
-}
-html[data-office-theme='dark']
-  body.office-page
-  #main
-  .project-manager-browser
-  .project-browser-heading
-  [data-new-project] {
-  background: #d8c49c;
-  color: #1a2d20;
-  border-color: #d8c49c;
-}
-html[data-office-theme='dark'] body.office-page #main .project-manager-browser .office-status-tabs {
-  border-color: var(--library-line);
-}
-html[data-office-theme='dark']
-  body.office-page
-  #main
-  .project-manager-browser
-  :is(.office-status-tabs, .office-sector-tabs)
-  button {
-  background: #1d3026;
-  color: #cbd9ce;
-  border-color: var(--library-line);
-}
-html[data-office-theme='dark']
-  body.office-page
-  #main
-  .project-manager-browser
-  :is(.office-status-tabs, .office-sector-tabs)
-  button[aria-pressed='true'] {
-  background: #335e45;
-  color: #fff;
-  border-color: #89ab94;
-}
-html[data-office-theme='dark']
-  body.office-page
-  #main
-  .project-manager-browser
-  :is(.office-status-tabs, .office-sector-tabs)
-  button
-  > span {
-  color: inherit;
-  opacity: 1;
-}
-html[data-office-theme='dark'] body.office-page #main .project-manager-browser .search-input {
-  background: #122119;
-  color: var(--library-text);
-  border-color: #5c7664;
-}
-html[data-office-theme='dark']
-  body.office-page
-  #main
-  .project-manager-browser
-  .search-input::placeholder {
-  color: #a8baad;
-  opacity: 1;
-}
-html[data-office-theme='dark']
-  body.office-page
-  #main
-  .project-manager-browser
-  .managed-project-row {
-  background: var(--library-raised);
-  border-color: var(--library-line);
-  color: var(--library-text);
-}
-html[data-office-theme='dark']
-  body.office-page
-  #main
-  .project-manager-browser
-  .managed-project-row.project-being-edited {
-  background: #2c4333;
-  border-color: #91ad95;
-  border-left-color: #d8bc84;
-}
-html[data-office-theme='dark']
-  body.office-page
-  #main
-  .project-manager-browser
-  .managed-project-actions
-  button {
-  color: #d9eadc;
-  border-color: #819987;
-}
-html[data-office-theme='dark']
-  body.office-page
-  #main
-  .project-manager-browser
-  .managed-project-actions
-  [data-delete-project] {
-  color: #f2b9ad;
-}
-html[data-office-theme='dark']
-  body.office-page
-  #main
-  .project-manager-browser
-  .managed-project-pagination {
-  border-color: var(--library-line);
-}
-html[data-office-theme='dark']
-  body.office-page
-  #main
-  .project-manager-browser
-  .managed-project-pagination
-  .button {
-  background: transparent;
-  color: #d9eadc;
-  border-color: #647f6d;
-}
-html[data-office-theme='dark']
-  body.office-page
-  #main
-  .project-manager-browser
-  .managed-project-pagination
-  .button:disabled {
-  color: #9fb3a5;
-  opacity: 0.6;
-}
-html[data-office-theme='dark']
-  body.office-page
-  #main
-  .project-manager-browser
-  :is(button, input):focus-visible {
-  outline: 2px solid #d8c49c;
-  outline-offset: 3px;
-}
-
 /* Project details stay above the gallery, keeping its scroll position intact. */
 html.project-dialog-open {
   overflow: hidden;
@@ -3324,71 +2638,6 @@ html.project-dialog-open {
   #project-detail-dialog .project-extra-details {
     padding: 16px 20px;
   }
-}
-/* Status tabs use one continuous surface; counts never get separate text blocks. */
-html[data-office-theme='dark'] body.office-page #main .project-manager-browser .office-status-tabs {
-  background: #18221f;
-}
-html[data-office-theme='dark']
-  body.office-page
-  #main
-  .project-manager-browser
-  .office-status-tabs
-  button {
-  background: transparent;
-  color: #b7c8bb;
-  border-bottom-color: transparent;
-}
-html[data-office-theme='dark']
-  body.office-page
-  #main
-  .project-manager-browser
-  .office-status-tabs
-  button[aria-pressed='true'] {
-  background: transparent;
-  color: #edf3ed;
-  border-bottom-color: #d8c49c;
-}
-html[data-office-theme='dark']
-  body.office-page
-  #main
-  .project-manager-browser
-  .office-status-tabs
-  button:hover {
-  background: transparent;
-  color: #b7c8bb;
-}
-html[data-office-theme='dark']
-  body.office-page
-  #main
-  .project-manager-browser
-  .office-status-tabs
-  button
-  > span {
-  background: transparent;
-  color: inherit;
-  box-shadow: none;
-}
-/* Let editor labels sit directly on the surrounding panel surface. */
-html[data-office-theme='dark'] body.office-page #main #project-editor .content-field {
-  background: transparent;
-}
-html[data-office-theme='dark'] body.office-page #main #website-customizer .content-field {
-  background: transparent;
-}
-
-html[data-office-theme='dark']
-  body.office-page
-  #main
-  .project-manager-browser
-  .office-status-tabs
-  button[aria-pressed='true']:hover {
-  background: transparent;
-  color: #edf3ed;
-}
-html[data-office-theme='dark'] body.office-page #header .office-signout:hover {
-  background: #e6ece3;
-  color: #18221f;
 }
 /* About: bounded sections and a clear change of tone between the company story and pathways. */
 .about-introduction.container {
@@ -4062,7 +3311,6 @@ html.contact-dialog-open {
   display: none;
 }
 @media (max-width: 760px) {
-  body.office-page .admin-tabs,
   body.office-page .office-sector-tabs,
   body.office-page .office-status-tabs {
     flex-wrap: nowrap;
@@ -4076,11 +3324,6 @@ html.contact-dialog-open {
   body.office-page :is(.admin-tabs a, .office-sector-tabs button, .office-status-tabs button) {
     flex: none;
     white-space: nowrap;
-  }
-  body.office-page .admin-tabs {
-    gap: 20px;
-    margin-inline: -16px;
-    padding-inline: 16px;
   }
   body.office-page .office-sector-tabs {
     gap: 8px;
@@ -4328,15 +3571,6 @@ body.office-page ::backdrop {
   font-size: 13px;
   line-height: 1.5;
 }
-html[data-office-theme='dark'] body.office-page .photo-pick[aria-pressed='true'] {
-  border-color: #8caa94;
-  box-shadow: inset 0 0 0 1px #8caa94;
-  background: #2c4236;
-}
-html[data-office-theme='dark'] body.office-page .photo-editor input[type='file'] {
-  background: #22312a;
-  border-color: #64796a;
-}
 @media (max-width: 600px) {
   .photo-picker-list {
     grid-template-columns: 1fr;
@@ -4344,61 +3578,8 @@ html[data-office-theme='dark'] body.office-page .photo-editor input[type='file']
 }
 
 @media (max-width: 650px) {
-  body.office-page .office-header-bar {
-    min-height: 0;
-    gap: 6px 10px;
-    padding-block: 8px;
-  }
-  body.office-page .office-header-bar .brand-logo {
-    width: 110px;
-  }
-  body.office-page .office-header-title {
-    font-size: 15px;
-  }
-  body.office-page .office-header-controls {
-    gap: 4px;
-  }
-  body.office-page .office-header-controls .button,
-  body.office-page .office-signout {
-    padding: 6px;
-    font-size: 13px;
-    white-space: nowrap;
-  }
-  body.office-page .office-theme-switch {
-    gap: 0;
-    padding: 0;
-  }
-  body.office-page .office-theme-switch button {
-    min-width: 40px;
-    min-height: 44px;
-    padding: 4px;
-    font-size: 13px;
-  }
   body.office-page .admin-shell {
     padding-block: 16px 28px;
-  }
-  body.office-page .admin-top {
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-  body.office-page .admin-top h1 {
-    margin-top: 0;
-    font-size: 28px;
-    line-height: 1.15;
-  }
-  body.office-page .admin-top p {
-    margin: 6px 0 0;
-    font-size: 14px;
-    line-height: 1.45;
-  }
-  body.office-page .admin-tabs {
-    margin-bottom: 14px;
-  }
-  body.office-page .admin-tabs a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding-block: 8px;
   }
   body.office-page .office-overview-stats > a,
   body.office-page .office-tool-card,
@@ -4419,138 +3600,9 @@ html[data-office-theme='dark'] body.office-page .photo-editor input[type='file']
   body.office-page .office-section-heading {
     margin-top: 20px;
   }
-  body.office-page .office-footer {
-    padding-block: 12px;
-  }
-}
-
-.office-menu-toggle,
-.office-menu-nav,
-.office-menu-security {
-  display: none;
-}
-.office-menu-tools {
-  display: contents;
 }
 
 @media (max-width: 760px) {
-  body.office-page .office-header-bar {
-    min-height: 56px;
-    padding-block: 6px;
-    gap: 0 10px;
-    flex-wrap: wrap;
-  }
-  body.office-page .office-header-title {
-    font-size: 14px;
-    padding-left: 10px;
-  }
-  body.office-page .office-header-bar .brand-logo {
-    width: 104px;
-  }
-  .office-menu-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: 44px;
-    margin-left: auto;
-    padding: 6px 10px;
-    border: 1px solid var(--line);
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .office-menu-toggle svg {
-    width: 20px;
-    height: 20px;
-  }
-  body.office-page .office-header-controls {
-    display: none;
-    width: 100%;
-    padding-block: 8px 4px;
-  }
-  body.office-page .office-menu-toggle[aria-expanded='true'] + .office-header-controls {
-    display: block;
-  }
-  .office-menu-nav {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1px;
-    background: var(--line);
-    border: 1px solid var(--line);
-  }
-  .office-menu-nav a,
-  .office-menu-security {
-    display: flex;
-    align-items: center;
-    min-height: 48px;
-    padding: 8px 10px;
-    font-size: 14px;
-    line-height: 1.3;
-    color: inherit;
-    background: var(--office-menu-surface, #f7f7ef);
-    text-decoration: none;
-  }
-  .office-menu-nav a[aria-current] {
-    color: var(--office-menu-selected-ink, #18372b);
-    background: var(--office-menu-selected, #dde9db);
-    font-weight: 700;
-    box-shadow: inset 0 -2px currentColor;
-  }
-  .office-menu-toggle:focus-visible,
-  .office-menu-nav a:focus-visible,
-  .office-menu-security:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: -3px;
-  }
-  .office-menu-tools {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin-top: 8px;
-  }
-  .office-menu-account {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-column: 1 / -1;
-    gap: 1px;
-  }
-  .office-menu-security {
-    min-height: 44px;
-  }
-  body.office-page .office-menu-account .office-signout {
-    border: 0;
-    background: var(--office-menu-surface, #f7f7ef);
-    padding-inline: 12px;
-  }
-  html[data-office-theme='dark'] .office-header-bar {
-    --office-menu-surface: #24332c;
-    --office-menu-selected: #3b5647;
-    --office-menu-selected-ink: #f3f7ef;
-  }
-  html[data-office-theme='grey'] .office-header-bar {
-    --office-menu-surface: #eff0ee;
-    --office-menu-selected: #d4dad4;
-  }
-  body.office-page .admin-tabs {
-    display: none;
-  }
-  body.office-page .admin-disclosure {
-    gap: 8px;
-    padding: 9px 10px;
-    margin-bottom: 12px;
-    font-size: 12px;
-  }
-  body.office-page .admin-disclosure > span {
-    flex: 1 1 0;
-  }
-  body.office-page .admin-disclosure > a {
-    display: none;
-  }
   body.office-page :is(.ix-panel, .ix-detail, .office-tool-card) {
     min-width: 0;
   }
@@ -4566,12 +3618,6 @@ html[data-office-theme='dark'] body.office-page .photo-editor input[type='file']
   body.office-page .office-overview-stats > a {
     border: 0;
     min-width: 0;
-  }
-  .office-menu-nav .tab-count {
-    margin-left: auto;
-    padding: 2px 5px;
-    border: 1px solid var(--line);
-    font-variant-numeric: tabular-nums;
   }
   body.office-page .office-overview-stats strong {
     font-size: 26px;
@@ -4629,10 +3675,6 @@ html[data-office-theme='dark'] body.office-page .photo-editor input[type='file']
   }
 
 }
-
-.office-rail-icon {
-  display: none;
-}
 .office-dashboard-grid {
   display: contents;
 }
@@ -4646,124 +3688,15 @@ html[data-office-theme='dark'] body.office-page .photo-editor input[type='file']
     --office-rail-active: #dce9da;
     --office-rail-hover: #ebf1e8;
   }
-  html[data-office-theme='dark'] body.office-page {
-    --office-card: #22312a;
-    --office-focus-panel: #2a4035;
-    --office-rail-active: #4a6a56;
-    --office-rail-hover: #2e4338;
-  }
-  html[data-office-theme='grey'] body.office-page {
-    --office-card: #eceeed;
-    --office-focus-panel: #dce4dc;
-    --office-rail-active: #c5cfc7;
-    --office-rail-hover: #dde2de;
-  }
   body.office-page > #header {
     backdrop-filter: none;
     background: var(--office-card);
   }
-  body.office-page .office-header-bar {
-    width: calc(100% - 48px);
-    min-height: var(--office-topbar-height);
-    padding-block: 8px;
-  }
-  body.office-page .office-header-bar .brand-logo {
-    width: 142px;
-  }
-  body.office-page .office-header-title {
-    font-size: 16px;
-  }
-  body.office-page .office-menu-nav {
-    position: fixed;
-    z-index: 2;
-    inset: var(--office-topbar-height) auto 0 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    width: var(--office-rail-width);
-    padding: 14px 10px;
-    overflow-y: auto;
-    border-inline-end: 1px solid var(--line);
-    background: var(--office-card);
-  }
-  .office-menu-nav a {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 7px 8px;
-    border-inline-start: 3px solid transparent;
-    color: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.3;
-    text-decoration: none;
-  }
-  .office-menu-account {
-    margin-top: auto;
-    padding-top: 8px;
-    border-top: 1px solid var(--line);
-  }
-  body.office-page .office-menu-account .office-signout {
-    justify-content: flex-start;
-    gap: 8px;
-    width: 100%;
-    padding: 7px 8px;
-    border: 1px solid transparent;
-    border-inline-start-width: 3px;
-    color: inherit;
-    font-size: 13px;
-    text-align: start;
-  }
-  body.office-page .office-menu-account .office-signout:hover {
-    background: var(--office-rail-active);
-  }
-  body.office-page .admin-disclosure > a[href='/admin#security'] {
-    display: none;
-  }
-  /* Hover is a lighter wash than the current page, so the open section stays
-     clearly marked while the pointer moves across the rail. */
-  .office-menu-nav a:hover {
-    background: var(--office-rail-hover);
-  }
-  .office-menu-nav a[aria-current='page'] {
-    background: var(--office-rail-active);
-    border-inline-start-color: currentColor;
-    font-weight: 600;
-  }
-  .office-menu-nav a:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: -2px;
-  }
-  .office-menu-nav .office-rail-icon {
-    display: block;
-    flex: 0 0 18px;
-    width: 18px;
-    height: 18px;
-  }
-  .office-menu-nav .tab-count {
-    margin-inline-start: auto;
-    font-variant-numeric: tabular-nums;
-  }
   body.office-page > :is(#main, #footer) {
     padding-inline-start: var(--office-rail-width);
   }
-  body.office-page .admin-tabs {
-    display: none;
-  }
   body.office-page .admin-shell {
     padding-top: 24px;
-  }
-  body.office-page .admin-top {
-    margin-bottom: 14px;
-  }
-  body.office-page .admin-top h1 {
-    font-size: clamp(32px, 3vw, 46px);
-  }
-  body.office-page .admin-disclosure {
-    padding: 10px 14px;
-    margin-bottom: 16px;
-    font-size: 13px;
   }
   .office-dashboard-grid {
     display: grid;
@@ -4869,78 +3802,6 @@ html[data-office-theme='dark'] body.office-page .photo-editor input[type='file']
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-}
-
-.office-rail-toggle {
-  display: none;
-}
-@media (min-width: 1024px) {
-  body.office-page .office-header-bar .brand-logo {
-    width: 154px;
-  }
-  body.office-page .office-header-bar {
-    gap: 16px;
-  }
-  body.office-page .office-header-title {
-    padding-left: 16px;
-  }
-  body.office-page .office-menu-nav {
-    scroll-padding-block-start: 52px;
-  }
-  .office-rail-toggle {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    display: flex;
-    flex: 0 0 44px;
-    align-items: center;
-    gap: 8px;
-    padding: 0 10px;
-    margin-bottom: 4px;
-    border: 1px solid var(--line);
-    background: var(--office-card);
-    color: inherit;
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .office-rail-toggle svg {
-    flex: 0 0 18px;
-    width: 18px;
-    height: 18px;
-  }
-  .office-rail-toggle:hover {
-    background: var(--office-rail-active);
-  }
-  .office-rail-toggle:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 2px;
-  }
-  body.office-page[data-office-rail-collapsed] {
-    --office-rail-width: 68px;
-  }
-  body.office-page[data-office-rail-collapsed] .office-menu-nav :is(a, .office-signout, .office-rail-toggle) {
-    position: relative;
-    justify-content: center;
-    padding-inline: 4px;
-  }
-  body.office-page[data-office-rail-collapsed] .office-menu-nav .office-rail-toggle {
-    position: sticky;
-  }
-  body.office-page[data-office-rail-collapsed] .office-menu-nav .office-rail-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  body.office-page[data-office-rail-collapsed] .office-menu-nav .tab-count {
-    position: absolute;
-    inset: 0 2px auto auto;
-    font-size: 10px;
   }
 }
 
@@ -5157,19 +4018,6 @@ html body.office-page .modal-actions .button.ix-danger {
   background: #a2391f;
   color: #fff;
 }
-html[data-office-theme='dark'] body.office-page #main :is(
-    .ix-danger-link,
-    .row-actions button.danger,
-    .managed-project-actions button[data-delete-project],
-    .project-photo-thumbnails button[data-photo-remove]
-  ) {
-  color: #f3b9aa;
-}
-html[data-office-theme='dark'] body.office-page :is(#main .button.ix-danger, .modal-actions .button.ix-danger) {
-  border-color: #c0492d;
-  background: #b4412a;
-  color: #fff;
-}
 html body.office-page #main .ix-danger-confirm {
   display: flex;
   flex-wrap: wrap;
@@ -5210,10 +4058,6 @@ body.office-page .office-three-tasks .office-tool-card:hover .office-task-action
   min-width: 4ch;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-}
-html[data-office-theme='dark'] body.office-page .intro-duration-control input[type='range'] {
-  background: transparent;
-  accent-color: #cbdcc8;
 }
 
 /* Locked company settings: a bar with the lock state and Edit, then read-only fields. */
@@ -5260,16 +4104,9 @@ body.office-page .settings-lock-fields:disabled :is(input, textarea, select) {
 body.office-page .settings-lock-fields:disabled [data-reset-field] {
   visibility: hidden;
 }
-html[data-office-theme='dark'] body.office-page .settings-lock[data-locked='false'] {
-  border-color: #c1a068;
-  background: #3f3a2a;
-}
 body.office-page .settings-unlock-error {
   min-height: 1.2em;
   color: #a2391f;
-}
-html[data-office-theme='dark'] body.office-page .settings-unlock-error {
-  color: #f3b9aa;
 }
 body.office-page [data-sensitive-save][hidden] {
   display: none;

@@ -140,6 +140,7 @@ window.TechouseTipAvatar = {
     document.addEventListener('pointermove', (event) => {
       if (reduced.matches || event.pointerType === 'touch') return;
       const bounds = canvas.getBoundingClientRect();
+      if (!bounds.width) return;
       wantedX = 84 + ((event.clientX - bounds.left) / bounds.width) * 356;
       wantedY = 42 + ((event.clientY - bounds.top) / bounds.height) * 356;
     }, { passive: true, signal });

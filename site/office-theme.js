@@ -1,31 +1,53 @@
-// The office opens at /office.html when signed in, and at #/office in the local workspace and the
-// static demo. Theme styles apply to the office and signed-in Account Security; public pages keep their colors;
-// the back office's preview frames are skipped.
-if (!/[?&](office-preview|products-preview)\b/.test(location.search)) {
-  // A personal workspace preference.
+/**
+ * Look of the back office: morning, afternoon or night, by the clock on this device. Settings can
+ * keep one look. The look changes when a page opens, never while someone is typing.
+ * Public pages and the back office's preview frames keep the website's own colors.
+ */
+window.TechouseLook = (() => {
+  const KEY = 'techouse.office.look';
+  const LOOKS = ['morning', 'afternoon', 'night'];
+  // Older saves used Light, Dark and Grey; Dark is the only one that maps to a fixed look.
+  function preferenceFrom(saved) {
+    if (LOOKS.includes(saved)) return saved;
+    return saved === 'dark' ? 'night' : 'auto';
+  }
+  function lookFor(preference, hour) {
+    const wanted = preferenceFrom(preference);
+    if (wanted !== 'auto') return wanted;
+    if (hour >= 5 && hour < 12) return 'morning';
+    return hour >= 12 && hour < 18 ? 'afternoon' : 'night';
+  }
+  const schemeFor = (look) => (look === 'night' ? 'dark' : 'light');
+  return { KEY, LOOKS, preferenceFrom, lookFor, schemeFor };
+})();
+if (typeof document !== 'undefined' && !/[?&](office-preview|products-preview)\b/.test(location.search)) {
   (() => {
-    const allowed = ['light', 'dark', 'grey'];
-    let theme = 'light';
+    const look = window.TechouseLook;
+    let preference = 'auto';
     try {
-      const saved = localStorage.getItem('techouse.office.theme');
-      if (allowed.includes(saved)) theme = saved;
+      preference = look.preferenceFrom(
+        localStorage.getItem(look.KEY) ?? localStorage.getItem('techouse.office.theme'),
+      );
     } catch {}
     function apply() {
-      document.documentElement.dataset.officeTheme = theme;
-      document.querySelectorAll('[data-theme-choice]').forEach((button) => {
-        button.setAttribute('aria-pressed', String(button.dataset.themeChoice === theme));
+      const now = look.lookFor(preference, new Date().getHours());
+      document.documentElement.dataset.officeLook = now;
+      document.documentElement.dataset.officeTheme = look.schemeFor(now);
+      document.querySelectorAll('[data-look-choice]').forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.lookChoice === preference));
       });
     }
     document.addEventListener('click', (event) => {
-      const button = event.target.closest('[data-theme-choice]');
+      const button = event.target.closest('[data-look-choice]');
       if (!button) return;
-      theme = allowed.includes(button.dataset.themeChoice) ? button.dataset.themeChoice : 'light';
+      preference = look.preferenceFrom(button.dataset.lookChoice);
       try {
-        localStorage.setItem('techouse.office.theme', theme);
+        localStorage.setItem(look.KEY, preference);
       } catch {}
       apply();
     });
-    new MutationObserver(apply).observe(document.querySelector('#header'), { childList: true });
+    look.apply = apply;
+    look.preference = () => preference;
     apply();
   })();
 }

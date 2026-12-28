@@ -55,52 +55,10 @@ body.account-page {
   font: inherit;
   color: var(--ink);
 }
-.account-page-heading {
-  margin: 24px 0;
-}
-.account-page-heading h1 {
-  font-size: clamp(32px, 3vw, 46px);
-  line-height: 1.15;
-  letter-spacing: -0.035em;
-  margin: 14px 0 12px;
-}
-#account-security {
-  max-width: 1040px;
-  margin-inline: auto;
-}
-.account-page-heading p,
 .security-description p {
   color: var(--muted);
   margin: 0;
   line-height: 1.6;
-}
-.account-security-tabs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  margin-top: 28px;
-}
-.account-security-tabs button {
-  min-height: 48px;
-  padding: 8px;
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.account-security-tabs button:hover {
-  background: #eceee3;
-}
-.account-security-tabs button[aria-selected='true'] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: #fff;
-}
-.account-security-tabs button:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
 }
 .security-description .account-security-note {
   margin-top: 16px;
@@ -256,9 +214,6 @@ code,
   display: none !important;
 }
 @media (max-width: 720px) {
-  .account-security-tabs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .security-panel {
     grid-template-columns: 1fr;
     gap: 20px;
@@ -603,24 +558,9 @@ code,
     margin-bottom: 12px;
     padding: 10px 12px;
   }
-  .account-page-heading {
-    margin: 10px 0 8px;
-  }
-  .account-page-heading h1 {
-    margin: 0 0 6px;
-    font-size: 28px;
-  }
-  .account-page-heading p,
   .security-description p {
     font-size: 14px;
     line-height: 1.45;
-  }
-  .account-security-tabs {
-    margin-top: 8px;
-  }
-  .account-security-tabs button {
-    min-height: 44px;
-    font-size: 14px;
   }
   .security-panel {
     gap: 10px;
@@ -710,15 +650,6 @@ code,
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-  .account-security-tabs {
-    gap: 1px;
-    padding: 1px;
-    background: var(--line);
-  }
-  .account-security-tabs button {
-    border: 0;
-    background: var(--account-surface);
-  }
   .security-panel {
     padding: 12px;
     border: 1px solid var(--line);
@@ -750,124 +681,10 @@ code,
   border-top: 1px solid var(--line);
 }
 
-.account-theme-switch {
-  display: none;
-}
-body.account-page:has(#account-security:not([hidden])) {
-  --security-surface: #fbfcf7;
-  --security-field: #fff;
-  --security-hover: #e3ecdf;
-  --security-primary: #294d3c;
-}
-html[data-office-theme='grey'] body.account-page:has(#account-security:not([hidden])) {
-  --paper: #dedfdf;
-  --security-surface: #eceeed;
-  --security-field: #f7f8f7;
-  --security-hover: #dce4dc;
-  --line: #b7bfba;
-}
-html[data-office-theme='dark'] body.account-page:has(#account-security:not([hidden])) {
-  color-scheme: dark;
-  --ink: #edf2ea;
-  --muted: #bac9bd;
-  --paper: #18221f;
-  --line: #45564c;
-  --security-surface: #22312a;
-  --security-field: #18221f;
-  --security-hover: #3b5647;
-  --security-primary: #3b5647;
-}
-body.account-page:has(#account-security:not([hidden])) :is(#header, .account-footer) {
-  background: var(--security-surface);
-  border-color: var(--line);
-}
-body.account-page:has(#account-security:not([hidden])) .account-theme-switch {
-  display: flex;
-  margin-inline-start: auto;
-}
-body.account-page:has(#account-security:not([hidden])) .account-site-link {
-  margin-inline-start: 0;
-  border-color: var(--line);
-  background: transparent;
-  color: var(--ink);
-}
-body.account-page:has(#account-security:not([hidden])) .account-site-link:hover {
-  background: var(--security-hover);
-}
-html[data-office-theme='dark'] body.account-page:has(#account-security:not([hidden])) .brand-logo {
-  background: transparent;
-  padding: 0;
-  filter: brightness(0) invert(1);
-}
-#account-security :is(.security-panel, .account-security-tabs button) {
-  background: var(--security-surface);
-  border: 1px solid var(--line);
-}
-#account-security .security-panel {
-  padding-inline: clamp(12px, 3vw, 28px);
-}
-#account-security .account-security-tabs button:hover {
-  background: var(--security-hover);
-}
-#account-security .account-security-tabs button[aria-selected='true'],
-#account-security .button:not(.outline, .account-sensitive-action) {
-  background: var(--security-primary);
-  border-color: var(--security-primary);
-  color: #fff;
-}
-#account-security .button:not(.outline, .account-sensitive-action):hover {
-  filter: brightness(1.15);
-}
-#account-security :is(input:not([type='checkbox']), select) {
-  background: var(--security-field);
-  border-color: var(--line);
-  color: var(--ink);
-}
-#account-security .account-security-note {
-  background: var(--security-hover);
-  color: var(--ink);
-}
-html[data-office-theme='dark'] #account-security .account-caution {
-  background: #40332a;
-  color: #f5d1b9;
-}
-html[data-office-theme='dark'] #account-security .account-sensitive-action {
-  color: #f5d1b9;
-}
-html[data-office-theme='dark'] #account-security .account-sensitive-action:hover {
-  background: #40332a;
-}
-@media (min-width: 1024px) {
-  body.account-page:has(#account-security:not([hidden])) .account-header {
-    width: calc(100% - 48px);
-    min-height: 72px;
-    padding-block: 8px;
-  }
-  body.account-page:has(#account-security:not([hidden])) .brand-logo {
-    width: 154px;
-  }
-}
-@media (max-width: 650px) {
-  body.account-page:has(#account-security:not([hidden])) .account-header {
-    flex-wrap: wrap;
-    padding-bottom: 8px;
-  }
-  body.account-page:has(#account-security:not([hidden])) .account-theme-switch {
-    order: 1;
-    flex-basis: 100%;
-  }
-  .account-theme-switch button {
-    flex: 1;
-    min-height: 44px;
-  }
-  body.account-page:has(#account-security:not([hidden])) .account-site-link {
-    margin-inline-start: auto;
-  }
-}
 .invite-link-box {
   padding: 14px;
   border: 1px solid var(--line);
-  background: var(--security-hover);
+  background: var(--of-sage);
   display: grid;
   gap: 8px;
 }
@@ -905,7 +722,7 @@ html[data-office-theme='dark'] #account-security .account-sensitive-action:hover
   gap: 8px;
   padding: 12px;
   border: 1px solid var(--line);
-  background: var(--security-surface);
+  background: var(--of-card);
 }
 .team-account-meta {
   display: flex;
@@ -930,7 +747,7 @@ html[data-office-theme='dark'] #account-security .account-sensitive-action:hover
   font-size: 0.78rem;
   font-weight: 600;
   border: 1px solid var(--line);
-  background: var(--security-hover);
+  background: var(--of-sage);
 }
 .team-account-actions {
   display: flex;

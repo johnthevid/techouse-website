@@ -62,19 +62,19 @@ window.TechouseInsights = (() => {
 
   // ---------- Data ----------
   async function api(path, options = {}) {
-    const response = await fetch('/api/' + path, {
-      ...options,
-      headers: {
-        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-        'X-CSRF-Token': window.TechouseAdmin?.csrf || '',
-      },
-    });
+    const headers = options.body ? { 'Content-Type': 'application/json' } : {};
+    const send = window.TechousePlatform?.request || fetch;
+    const response = await send('/api/' + path, { ...options, headers });
     const value = await response.json().catch(() => ({}));
     if (response.status === 401) {
-      location.href = '/admin';
-      throw Error('Your session has ended. Please sign in again.');
+      // Reading a list can go straight to sign-in; words still being typed must stay on the page.
+      if (!options.body && !window.TechouseLeaveGuard?.isDirty()) location.href = '/admin';
+      throw Error('You were signed out. Sign in again to continue.');
     }
-    if (!response.ok) throw Error(value.error || 'The server could not complete this request.');
+    if (!response.ok)
+      throw Object.assign(Error(value.error || 'The server could not complete this request.'), {
+        status: response.status,
+      });
     return value;
   }
   let records = null,
@@ -190,66 +190,169 @@ window.TechouseInsights = (() => {
     const value = (part / whole) * 100;
     return (value > 0 && value < 1 ? value.toFixed(1) : Math.round(value)) + '%';
   }
-  function delta(now, before, label) {
-    if (!before && !now) return `<span class="ix-delta">No change from the ${label}</span>`;
-    if (!before) return `<span class="ix-delta">New this period · none in the ${label}</span>`;
-    const change = Math.round(((now - before) / before) * 100);
-    const dir = change > 0 ? 'up' : change < 0 ? 'down' : 'flat';
-    return `<span class="ix-delta" data-direction="${dir}">${dir === 'flat' ? '' : icon(dir === 'up' ? 'arrow_upward' : 'arrow_downward')}${change > 0 ? '+' : ''}${change}% vs the ${label}</span>`;
-  }
-  function panel(title, note, body, extra = '') {
-    return `<section class="ix-panel${extra}"><header><h2>${title}</h2>${note ? `<p>${note}</p>` : ''}</header>${body}</section>`;
-  }
 
-  // ---------- Overview ----------
+  // ---------- Words shared by Home, Inquiries and Visits ----------
+  const shell = () => window.TechouseOfficeShell;
+  const shortDivision = {
+    solar: 'Solar',
+    construction: 'Construction',
+    prefabrication: 'Prefabrication',
+    development: 'Real estate',
+    elevators: 'Elevators',
+  };
+  const shortKind = (q) =>
+    isPartner(q) ? 'Partner application' : shortDivision[q.division] || 'Project';
+  const count = (n) =>
+    ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] || String(n);
+  const placeLine = (...parts) => parts.filter(Boolean).map(esc).join(' · ');
+  const visitTime = (visit) => new Date(`${visit.date}T${visit.time}:00+08:00`);
+  const visitClock = (visit) =>
+    clock.format(visitTime(visit)).replace(/[ap]\.?m\.?/i, (m) => m.replaceAll('.', '').toUpperCase());
+  const visitDay = manila({ weekday: 'short', month: 'short', day: 'numeric' });
+  const longDay = manila({ weekday: 'long', month: 'long', day: 'numeric' });
+  const isComing = (q) =>
+    q.visit?.status === 'reserved' && q.status !== 'spam' && visitTime(q.visit) > new Date();
+  const byVisit = (a, b) => visitTime(a.visit) - visitTime(b.visit);
+  const needsAnswer = (q) => isComing(q) && !q.visit.approvedAt;
+  async function decideVisit(item, decision) {
+    await api('admin/visits', {
+      method: 'POST',
+      body: JSON.stringify({ id: item.id, requestedAt: item.visit.requestedAt, decision }),
+    });
+    recordsAt = 0;
+  }
+  const freeUpQuestion = 'Free up this time so another customer can ask for it?';
+
+  // ---------- Home ----------
+  const laterKey = 'techouse.office.later';
+  function readLater() {
+    try {
+      return new Set(JSON.parse(sessionStorage.getItem(laterKey) || '[]'));
+    } catch {
+      return new Set();
+    }
+  }
+  function agoWords(value) {
+    const minutes = Math.max(0, Math.round((Date.now() - new Date(value)) / 60000));
+    const say = (n, word) => `${n} ${word}${n === 1 ? '' : 's'} ago`;
+    if (minutes < 1) return 'just now';
+    if (minutes < 60) return say(minutes, 'minute');
+    if (minutes < 1440) return say(Math.round(minutes / 60), 'hour');
+    if (minutes < 10080) return say(Math.round(minutes / 1440), 'day');
+    return 'on ' + shortDate.format(new Date(value));
+  }
   function overview(ctx) {
     const root = document.querySelector('#office-overview-live');
     if (!root) return;
+    const first = root.querySelector('[data-home-first]');
+    const after = root.querySelector('[data-home-after]');
+    let later = readLater();
+    // Everything that waits for the team, most urgent first.
+    function waiting() {
+      const list = records || [];
+      const visits = list.filter((q) => q.status !== 'spam' && needsAnswer(q)).sort(byVisit);
+      // Opening an inquiry is not answering it: it waits here until its status moves on from New.
+      const fresh = list.filter((q) => q.status === 'new' && !visits.includes(q));
+      const drafts = ctx.posts.filter((p) => p.status === 'draft');
+      return [
+        ...fresh.map((q) => ({ type: 'inquiry', id: q.id, q })),
+        ...visits.map((q) => ({ type: 'visit', id: 'visit-' + q.id, q })),
+        ...drafts.map((p) => ({ type: 'draft', id: 'draft-' + p.id, p })),
+      ];
+    }
+    function words({ type, q, p }) {
+      if (type === 'draft')
+        return ['Finish your draft update', p.title, 'Open draft', '#/office/edit/' + encodeURIComponent(p.id)];
+      if (type === 'visit')
+        return [
+          `Answer ${q.name}`,
+          `They asked for a site visit on ${longDay.format(visitTime(q.visit))} at ${visitClock(q.visit)}.`,
+          'Open visit',
+          '#/office/calendar',
+        ];
+      return [
+        `${q.phone ? 'Call' : 'Write to'} ${q.name}`,
+        `${shortKind(q)}${q.location ? ' in ' + q.location : ''}. They wrote ${agoWords(q.createdAt)}.`,
+        'Open inquiry',
+        '#/office/inquiries?id=' + encodeURIComponent(q.id),
+      ];
+    }
+    const listed = (names) =>
+      names.length > 3
+        ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`
+        : names.join(', ').replace(/, ([^,]*)$/, ' and $1');
+    function rows(items) {
+      const of = (type) => items.filter((item) => item.type === type);
+      const result = [];
+      const fresh = of('inquiry'),
+        visits = of('visit'),
+        drafts = of('draft');
+      if (fresh.length)
+        result.push([
+          `${count(fresh.length)} more ${fresh.length === 1 ? 'inquiry' : 'inquiries'} to answer`,
+          listed([...new Set(fresh.map(({ q }) => q.location || q.name))]),
+          fresh.length === 1 ? words(fresh[0])[3] : '#/office/inquiries',
+        ]);
+      if (visits.length)
+        result.push([
+          visits.length === 1 ? 'One visit to answer' : `${count(visits.length)} visits to answer`,
+          listed(visits.map(({ q }) => q.name)),
+          '#/office/calendar',
+        ]);
+      if (drafts.length)
+        result.push([
+          drafts.length === 1 ? 'Finish your draft update' : `${count(drafts.length)} draft updates to finish`,
+          listed(drafts.map(({ p }) => p.title)),
+          drafts.length === 1 ? words(drafts[0])[3] : '#/office/posts',
+        ]);
+      return result;
+    }
     const draw = () => {
       if (!root.isConnected) return;
-      const list = records || [];
-      const week = Date.now() - 7 * 86400000;
-      const awaiting = list.filter((q) => !q.seenAt && q.status !== 'spam').length;
-      const recent = list.filter(
-        (q) => new Date(q.createdAt) >= week && q.status !== 'spam',
-      ).length;
-      const visitors = report?.totals.visitors;
-      root.querySelector('[data-stat="visitors"]').textContent = !live()
-        ? 'N/A'
-        : visitors === undefined
-          ? '…'
-          : number.format(visitors);
-      root.querySelector('[data-stat="recent"]').textContent = records
-        ? number.format(recent)
-        : '…';
-      root.querySelector('[data-stat="awaiting"]').textContent = records
-        ? number.format(awaiting)
-        : '…';
-      root.querySelector('[data-stat="visitors-note"]').textContent = !live()
-        ? 'Counted on the hosted website'
-        : report
-          ? `${number.format(report.totals.views)} page views`
-          : reportError
-            ? 'Not available'
-            : 'Loading';
-      const latest = root.querySelector('.ix-latest');
-      const visibleInquiries = list.filter((q) => q.status !== 'spam').slice(0, 4);
-      latest.innerHTML = recordsError
-        ? `<p class="ix-error" role="alert">${esc(recordsError)}</p>`
-        : records === null
-          ? '<p class="ix-empty">Loading inquiries…</p>'
-          : visibleInquiries.length
-            ? `<ul class="ix-latest-list">${visibleInquiries
-                .map(
-                  (q) =>
-                    `<li><a href="#/office/inquiries?id=${encodeURIComponent(q.id)}"><span class="ix-latest-name">${!q.seenAt ? '<span class="ix-unseen" aria-label="Not opened yet"></span>' : ''}${esc(q.name)}</span><span>${esc(kind(q))} · ${esc(q.location)}</span><span class="ix-status" data-status="${q.status}">${statusName(q.status)}</span><time datetime="${esc(q.createdAt)}">${esc(ago(q.createdAt))}</time></a></li>`,
-                )
-                .join('')}</ul>`
-            : `<div class="ix-overview-empty"><h3>You’re all caught up.</h3><p>New inquiries will appear here when someone gets in touch through the website.</p></div>`;
+      if (records === null) return;
+      const items = waiting();
+      if (items.length && items.every((item) => later.has(item.id))) later = new Set();
+      const now = items.find((item) => !later.has(item.id));
+      if (recordsError) {
+        shell().note('Inquiries could not load.');
+        first.innerHTML = `<h2 class="of-title-lg">Inquiries did not load</h2><p class="oh-lead" role="alert">${esc(recordsError)}</p><div class="of-actions"><button type="button" class="button" data-home-retry>Try again</button></div>`;
+      } else if (now) {
+        shell().note(`${count(items.length)} ${items.length === 1 ? 'thing needs' : 'things need'} you today.`);
+        const [title, text, action, href] = words(now);
+        first.innerHTML = `<p class="oh-over">Do this first</p><h2 class="of-title-lg" tabindex="-1">${esc(title)}</h2><p class="oh-lead">${esc(text)}</p><div class="of-actions"><a class="button" href="${esc(href)}">${action}</a>${items.length > 1 ? '<button type="button" class="of-link" data-home-later>Do this later</button>' : ''}</div>`;
+      } else {
+        shell().note(root.dataset.greeting);
+        first.innerHTML = `<h2 class="of-title-lg">You are all caught up</h2><p class="oh-lead">Inquiries marked New and visit requests show up here. You can read past ones any time.</p><div class="of-actions"><a class="button outline" href="#/office/inquiries">See all inquiries</a></div>`;
+      }
+      const rest = rows(items.filter((item) => item !== now || recordsError));
+      after.hidden = !rest.length;
+      after.innerHTML = `<div class="of-head"><h2 class="of-title">After that</h2></div>${rest
+        .map(
+          ([title, text, href]) =>
+            `<a class="of-row" href="${esc(href)}"><span class="of-row-text"><strong>${esc(title)}</strong><span>${esc(text)}</span></span>${icon('chevron_right')}</a>`,
+        )
+        .join('')}`;
     };
+    root.addEventListener('click', async (event) => {
+      if (event.target.closest('[data-home-later]')) {
+        const now = waiting().find((item) => !later.has(item.id));
+        if (now) later.add(now.id);
+        try {
+          sessionStorage.setItem(laterKey, JSON.stringify([...later]));
+        } catch {}
+        draw();
+        first.querySelector('h2')?.focus({ preventScroll: true });
+      }
+      const retry = event.target.closest('[data-home-retry]');
+      if (retry) {
+        retry.disabled = true;
+        await load(true);
+        syncTab();
+        draw();
+      }
+    });
     draw();
-    Promise.all([load(), live() ? loadReport(7) : null]).then(draw);
-    void ctx;
+    load().then(draw);
   }
 
   // ---------- Inquiries ----------
@@ -311,7 +414,7 @@ window.TechouseInsights = (() => {
     ].join('\r\n');
   }
   function row(q) {
-    return `<li><button type="button" class="ix-row" data-select-inquiry="${esc(q.id)}" aria-pressed="${q.id === selected}"><span class="ix-row-main"><strong>${!q.seenAt ? '<span class="ix-unseen" aria-label="Not opened yet"></span>' : ''}${esc(q.name)}</strong><span>${esc(q.company || q.email || q.phone)}</span></span><span class="ix-row-project">${esc(kind(q))}<span>${esc(q.location)}</span></span><span class="ix-row-source">${esc(q.channel)}${q.campaign ? `<span>${esc(q.campaign)}</span>` : ''}</span><time datetime="${esc(q.createdAt)}" title="${esc(dateTime.format(new Date(q.createdAt)))}">${esc(ago(q.createdAt))}</time><span class="ix-status" data-status="${q.status}">${statusName(q.status)}</span></button></li>`;
+    return `<li><button type="button" class="of-row" data-select-inquiry="${esc(q.id)}" aria-pressed="${q.id === selected}"><span class="of-row-text"><strong>${esc(q.name)}${q.seenAt ? '' : '<span class="visually-hidden">, not opened yet</span>'}</strong><span>${placeLine(shortKind(q), q.location)}</span></span><span class="of-row-side"><span class="oh-state"${q.seenAt ? '' : ' data-fresh'}>${statusName(q.status)}</span><time datetime="${esc(q.createdAt)}" title="${esc(dateTime.format(new Date(q.createdAt)))}">${esc(ago(q.createdAt))}</time></span></button></li>`;
   }
   // PROPERTY PIN: where the customer pinned the property and, optionally, outlined the roof.
   function site(pin) {
@@ -332,125 +435,298 @@ window.TechouseInsights = (() => {
         : P?.esriThumb && window.TechouseContent?.snapshot().settings?.esriKey
           ? `<a class="ix-site-map" href="${esc(P.mapsLink(pin.lat, pin.lng))}" target="_blank" rel="noopener">${P.esriThumb(pin)}</a>`
           : '';
-    return `<section class="ix-site"><h3>Property</h3><div class="ix-site-body">${image}<div><dl class="ix-facts"><div><dt>Pin</dt><dd>${esc(coords)} <small>${esc(from)}</small></dd></div>${roof ? `<div><dt>Roof outline</dt><dd>${esc(roof)}</dd></div>` : ''}</dl><div class="ix-site-actions"><a class="button small" href="${esc(P ? P.mapsLink(pin.lat, pin.lng) : `https://www.google.com/maps/search/?api=1&query=${coords}`)}" target="_blank" rel="noopener">Open in Google Maps ${icon('arrow_outward')}</a><button type="button" class="button outline small" data-copy-coordinates="${esc(coords)}">Copy coordinates</button></div></div></div></section>`;
+    return `<section class="ix-site"><h3>Property</h3><div class="ix-site-body">${image}<div><dl class="ix-facts"><div><dt>Pin</dt><dd>${esc(coords)} <small>${esc(from)}</small></dd></div>${roof ? `<div><dt>Roof outline</dt><dd>${esc(roof)}</dd></div>` : ''}</dl><div class="ix-site-actions"><a class="button outline small" href="${esc(P ? P.mapsLink(pin.lat, pin.lng) : `https://www.google.com/maps/search/?api=1&query=${coords}`)}" target="_blank" rel="noopener">Open in Google Maps ${icon('arrow_outward')}</a><button type="button" class="button outline small" data-copy-coordinates="${esc(coords)}">Copy coordinates</button></div></div></div></section>`;
+  }
+  function visitBlock(q) {
+    if (!q.visit) return '';
+    const { visit } = q;
+    const reserved = visit.status === 'reserved';
+    const past = visitTime(visit) <= new Date();
+    const state =
+      visit.status === 'released'
+        ? 'This time was freed up.'
+        : visit.approvedAt
+          ? 'Confirmed.'
+          : past
+            ? 'This time has passed. Call to pick a new one.'
+            : '';
+    const buttons =
+      live() && reserved
+        ? `<div class="oh-visit-actions">${needsAnswer(q) ? `<button type="button" class="button outline" data-inquiry-visit="approve">${icon('check')}Confirm visit</button>` : ''}<button type="button" class="of-link" data-inquiry-visit="release">Free up this time</button></div>`
+        : '';
+    return `<section class="oh-visit"><div><h3>${visit.approvedAt && reserved ? 'Site visit' : 'Site visit asked for'}</h3><p>${esc(visitDay.format(visitTime(visit)))}, ${esc(visitClock(visit))}${state ? `<small>${state}</small>` : ''}</p></div>${buttons}</section>`;
   }
   function detail(q) {
-    if (!q)
-      return `<div class="ix-detail-empty"><h2>Select an inquiry</h2><p>Choose a request to see the full brief, contact details and where the visitor came from. Set a status as you follow up so the team knows what is in progress.</p></div>`;
+    if (!q) {
+      const fresh = (records || []).find((item) => !item.seenAt && item.status !== 'spam');
+      return `<div class="of-card of-empty"><h2 class="of-title">Pick an inquiry</h2><p>Choose one from the list to read what they need and call or email them.</p>${fresh ? `<button type="button" class="button" data-select-inquiry="${esc(fresh.id)}">Open the newest</button>` : ''}</div>`;
+    }
     const fact = (label, value) => (value ? `<div><dt>${label}</dt><dd>${value}</dd></div>` : '');
     const sector = { residential: 'Home', commercial: 'Business', industrial: 'Industrial' }[
       q.solarSector
     ];
-    return `<article class="ix-detail" aria-labelledby="ix-detail-name"><button type="button" class="ix-back text-link" data-close-inquiry>${icon('arrow_back')} All inquiries</button><header class="ix-detail-head"><div><h2 id="ix-detail-name" tabindex="-1">${esc(q.name)}</h2><p>${esc(q.id)} · Received ${esc(dateTime.format(new Date(q.createdAt)))}</p></div><label class="ix-status-field">Status<select data-inquiry-status>${statuses
+    const list = (records || []).filter(matches);
+    const at = list.findIndex((item) => item.id === q.id);
+    const fresh = list.filter((item) => item.status === 'new');
+    const place =
+      at < 0
+        ? 'Not in this list'
+        : q.status === 'new'
+          ? `New inquiry ${fresh.indexOf(list[at]) + 1} of ${fresh.length}`
+          : `Inquiry ${at + 1} of ${list.length}`;
+    const next = list[at + 1];
+    const answers = [
+      fact('Mobile', esc(q.phone)),
+      fact('Email', esc(q.email)),
+      fact('Company', esc(q.company)),
+      fact('Size or capacity', esc(q.capacity)),
+      fact('Solar property', esc(sector || '')),
+      ...(window.TechouseInquiryDetails?.facts(q.details) || []).map(([k, v]) => fact(k, esc(v))),
+      fact(
+        'Estimated savings',
+        Number(q.solarSavings) > 0
+          ? `${esc(peso.format(q.solarSavings))} a month (website estimate)`
+          : '',
+      ),
+    ].join('');
+    return `<div class="oh-bar"><span class="oh-place">${place}</span>${next ? `<button type="button" class="of-link" data-select-inquiry="${esc(next.id)}" data-next-inquiry>Next ${icon('arrow_forward')}</button>` : ''}</div><article class="of-card oh-detail" aria-labelledby="ix-detail-name"><div><h2 class="of-title-lg" id="ix-detail-name" tabindex="-1">${esc(q.name)}</h2><p class="oh-sub">${placeLine(isPartner(q) ? 'Solar partner application' : shortKind(q), q.location, ago(q.createdAt))}</p></div>${
+      q.phone || q.email
+        ? `<div class="oh-contact">${q.phone ? `<a class="button" href="tel:${esc(q.phone.replace(/[^+\d]/g, ''))}" title="${esc(q.phone)}">${icon('call')}Call</a>` : ''}${q.email ? `<a class="button${q.phone ? ' outline' : ''}" href="mailto:${esc(q.email)}?subject=${encodeURIComponent('Your Techouse inquiry ' + q.id)}" title="${esc(q.email)}">${icon('mail')}Email</a>` : ''}</div>`
+        : ''
+    }<section><h3>${isPartner(q) ? 'Their application' : 'What they need'}</h3><p class="oh-need">${esc(q.requirements) || 'They did not write a message.'}</p>${answers ? `<dl class="ix-facts oh-facts">${answers}</dl>` : ''}</section>${site(q.site)}${visitBlock(q)}<p class="ix-save-state oh-saved" role="status" aria-live="polite"></p><label class="of-field">Where it stands<select data-inquiry-status>${statuses
       .map(
         ([id, label]) =>
           `<option value="${id}" ${q.status === id ? 'selected' : ''}>${label}</option>`,
       )
       .join(
         '',
-      )}</select></label></header><p class="ix-save-state" role="status" aria-live="polite"></p><div class="ix-contact">${q.email ? `<a class="button outline small" href="mailto:${esc(q.email)}?subject=${encodeURIComponent('Your Techouse inquiry ' + q.id)}">${icon('arrow_outward')} Email ${esc(q.email)}</a>` : ''}${q.phone ? `<a class="button outline small" href="tel:${esc(q.phone.replace(/[^+\d]/g, ''))}">${icon('call')} Call ${esc(q.phone)}</a>` : ''}</div><dl class="ix-facts">${fact(isPartner(q) ? 'Type' : 'Division', esc(isPartner(q) ? 'Solar partner application' : divisionNames[q.division] || q.division))}${fact('Company', esc(q.company))}${fact('Project location', esc(q.location))}${fact('Size or capacity', esc(q.capacity))}${fact('Solar property', esc(sector || ''))}${(window.TechouseInquiryDetails?.facts(q.details) || []).map(([k, v]) => fact(k, esc(v))).join('')}${fact('Estimated savings', Number(q.solarSavings) > 0 ? `${esc(peso.format(q.solarSavings))} a month (website estimate)` : '')}${fact(q.visit?.status === 'reserved' ? 'Reserved site visit' : 'Preferred site visit', q.visit ? `${esc(fullDate.format(new Date(q.visit.date + 'T12:00:00+08:00')))} · ${esc(q.visit.time)} Philippine time <small>${q.visit.status === 'released' ? 'Slot released' : q.visit.approvedAt ? 'Approved' : 'Not yet confirmed'}</small>` : '')}</dl>${site(q.site)}<section class="ix-brief"><h3>${isPartner(q) ? 'Application' : 'Project requirements'}</h3><p>${esc(q.requirements)}</p></section><section class="ix-source"><h3>How they found the website</h3><dl class="ix-facts">${fact('Source', esc(q.channel))}${fact('Campaign', esc(q.campaign))}${fact('Referring site', esc(q.referrer))}${fact('First page seen', esc(q.landing))}</dl>${!q.campaign && !q.referrer && q.channel === 'Direct' ? '<p class="ix-hint">Direct visits came from a typed address, a bookmark or an app that hides where links come from.</p>' : ''}</section><form class="ix-note" data-inquiry-note><label for="ix-note-text">Team notes <small>Only staff see these.</small></label><textarea id="ix-note-text" name="note" rows="4" maxlength="2000" placeholder="Calls made, quote sent, next step…">${esc(q.note)}</textarea><div><button class="button small" type="submit">Save note</button></div></form><footer class="ix-detail-foot">${
-      confirming
-        ? `<p>Delete this inquiry permanently? This cannot be undone.</p><button type="button" class="button small ix-danger" data-confirm-delete-inquiry>Delete permanently</button><button type="button" class="button outline small" data-keep-inquiry>Keep inquiry</button>`
-        : `<button type="button" class="text-link ix-danger-link" data-delete-stored-inquiry>Delete inquiry</button>`
-    }</footer></article>`;
+      )}</select></label><form class="of-field" data-inquiry-note data-id="${esc(q.id)}"><label for="ix-note-text">Team notes</label><textarea id="ix-note-text" name="note" rows="3" maxlength="2000">${esc(q.note)}</textarea><small>Only staff see these. They save by themselves.</small></form><details class="oh-more"><summary>${icon('expand_more')}How they found us</summary><dl class="ix-facts oh-facts">${fact('Received', esc(dateTime.format(new Date(q.createdAt))))}${fact('Reference', esc(q.id))}${fact('Source', esc(q.channel))}${fact('Campaign', esc(q.campaign))}${fact('Referring site', esc(q.referrer))}${fact('First page seen', esc(q.landing))}</dl>${!q.campaign && !q.referrer && q.channel === 'Direct' ? '<p class="of-muted">Direct means a typed address, a bookmark or an app that hides where links come from.</p>' : ''}</details><div class="of-actions oh-foot">${
+      window.TechouseAdmin?.role === 'staff'
+        ? ''
+        : confirming
+        ? `<p>Delete this inquiry for good? This cannot be undone.</p><button type="button" class="button outline oh-danger" data-confirm-delete-inquiry>Delete for good</button><button type="button" class="button outline" data-keep-inquiry>Keep it</button>`
+        : `<button type="button" class="of-link of-danger" data-delete-stored-inquiry>Delete inquiry</button>`
+    }</div></article>`;
   }
   function inquiries() {
     const root = document.querySelector('#office-inquiries');
     if (!root) return;
     const params = new URLSearchParams(location.hash.split('?')[1] || '');
-    if (params.get('id')) selected = params.get('id');
+    selected = params.get('id') || null;
     confirming = false;
+    const say = (text) => {
+      const line = root.querySelector('.ix-save-state');
+      if (line) line.textContent = text;
+    };
+
+    // Team notes save by themselves after a short pause, and before another inquiry opens.
+    let savedNote = '',
+      noteTimer = 0,
+      noteQueue = Promise.resolve();
+    const noteForm = () => root.querySelector('form[data-inquiry-note]');
+    const noteIsDirty = () => !!noteForm() && noteForm().elements.note.value !== savedNote;
+    function saveNote() {
+      clearTimeout(noteTimer);
+      noteQueue = noteQueue.then(async () => {
+        const form = noteForm();
+        if (!form || !noteIsDirty()) return true;
+        const { id } = form.dataset;
+        const { value } = form.elements.note;
+        say('Saving note…');
+        try {
+          await update(id, { note: value, noteBefore: savedNote });
+          const open = noteForm();
+          if (open?.dataset.id !== id) return true;
+          savedNote = value;
+          if (open.elements.note.value === value) {
+            window.TechouseLeaveGuard?.markSaved(open);
+            say('Note saved.');
+          } else noteSoon();
+          return true;
+        } catch (error) {
+          if (error.status === 409 && (await keepBothNotes(id))) return false;
+          say(`Note not saved. ${error.message}`);
+          return false;
+        }
+      });
+      return noteQueue;
+    }
+    // A colleague saved a note meanwhile: show theirs above these words and let the person decide.
+    async function keepBothNotes(id) {
+      await load(true);
+      const theirs = records?.find((q) => q.id === id)?.note;
+      const form = noteForm();
+      if (recordsError || theirs === undefined || form?.dataset.id !== id) return false;
+      const box = form.elements.note;
+      const mine = box.value;
+      savedNote = theirs;
+      if (theirs && !mine.includes(theirs)) box.value = `${theirs}\n\n${mine}`;
+      say('A colleague changed this note too. Both are in the box. Edit it, and it saves again.');
+      box.focus();
+      return true;
+    }
+    function noteSoon() {
+      clearTimeout(noteTimer);
+      noteTimer = setTimeout(() => {
+        // While the leave question is open, the person decides.
+        if (document.querySelector('#leave-guard-dialog[open]')) return noteSoon();
+        if (root.isConnected) saveNote();
+      }, 1000);
+    }
+
+    // On phones the open inquiry fills the screen; the bar under the view leads back to the list.
+    function backInBar(open) {
+      const bar = document.querySelector('.office-bar');
+      if (!bar) return;
+      bar.querySelector('[data-close-inquiry]')?.remove();
+      bar.querySelector('.office-bar-logo').hidden = open;
+      if (!open) return;
+      bar.insertAdjacentHTML(
+        'afterbegin',
+        `<button type="button" class="office-back oh-back" data-close-inquiry>${icon('arrow_back')}<span>Inquiries</span></button>`,
+      );
+      bar.querySelector('[data-close-inquiry]').onclick = close;
+    }
+    async function close() {
+      if (!(await saveNote())) return;
+      const id = selected;
+      selected = null;
+      confirming = false;
+      history.replaceState(null, '', '#/office/inquiries');
+      draw();
+      root.querySelector(`.of-row[data-select-inquiry="${CSS.escape(id || '')}"]`)?.focus();
+    }
     function draw(focusDetail = false) {
       if (!root.isConnected) return;
       const list = records || [];
-      const counts = Object.fromEntries(
-        statuses.map(([id]) => [id, list.filter((q) => q.status === id).length]),
-      );
       const visible = list.filter(matches);
       const current = list.find((q) => q.id === selected) || null;
       const searchHadFocus = document.activeElement?.matches?.('[data-inquiry-search]');
-      root.classList.toggle('has-selection', !!current);
-      root.innerHTML = `<div class="ix-toolbar"><div class="ix-filters" role="group" aria-label="Show inquiries">${[
-        ['all', 'All', list.filter((q) => q.status !== 'spam').length],
+      const oldNote = noteForm();
+      const draft =
+        oldNote && oldNote.dataset.id === current?.id && noteIsDirty()
+          ? oldNote.elements.note.value
+          : null;
+      const typing = document.activeElement === oldNote?.elements.note && oldNote?.elements.note;
+      const caret = typing && oldNote.dataset.id === current?.id ? typing.selectionEnd : null;
+      const moreOpen = oldNote?.dataset.id === current?.id && root.querySelector('.oh-more')?.open;
+      if (oldNote?.dataset.id !== current?.id || draft === null) savedNote = current?.note || '';
+      const total = (id) => list.filter((q) => q.status === id).length;
+      const views = [
+        ['all', 'All inquiries', 0],
         ['unseen', 'Not opened', list.filter((q) => !q.seenAt && q.status !== 'spam').length],
         ['partners', 'Partners', list.filter((q) => isPartner(q) && q.status !== 'spam').length],
-        ...statuses.map(([id, label]) => [id, label, counts[id]]),
-      ]
+        ...statuses.map(([id, label]) => [id, label, total(id)]),
+      ];
+      root.classList.toggle('has-selection', !!current);
+      root.innerHTML = `<div class="oh-list" data-inquiry-list><div class="oh-bar"><label class="oh-filter"><span class="visually-hidden">Show</span><select data-inquiry-view>${views
         .map(
-          ([id, label, count]) =>
-            `<button type="button" data-inquiry-view="${id}" aria-pressed="${filter === id}">${label}<span>${count}</span></button>`,
+          ([id, label, n]) =>
+            `<option value="${id}"${filter === id ? ' selected' : ''}>${label}${n ? ` (${n})` : ''}</option>`,
         )
         .join(
           '',
-        )}</div><div class="ix-toolbar-actions"><input type="search" class="search-input" data-inquiry-search aria-label="Search inquiries" placeholder="Search name, email or place" value="${esc(search)}"><button type="button" class="button outline small" data-export-inquiries ${visible.length ? '' : 'disabled'}>Download CSV</button><button type="button" class="button outline small" data-refresh-inquiries>Refresh</button></div></div>${
+        )}</select></label><button type="button" class="of-link" data-export-inquiries title="Download this list as a spreadsheet"${visible.length ? '' : ' disabled'}>${icon('download')}Download</button></div>${
         recordsError
-          ? `<p class="ix-error" role="alert">${esc(recordsError)} <button type="button" class="text-link" data-refresh-inquiries>Try again</button></p>`
+          ? `<p class="save-error" role="alert">${esc(recordsError)} <button type="button" class="of-link" data-refresh-inquiries>Try again</button></p>`
           : ''
-      }${
+      }${list.length ? `<input type="search" data-inquiry-search aria-label="Search inquiries" placeholder="Search name, email or place" value="${esc(search)}">` : ''}<div class="of-card">${
+        records === null
+          ? '<p class="oh-wait" role="status">Loading inquiries…</p>'
+          : visible.length
+            ? `<ul class="oh-rows">${visible.map(row).join('')}</ul>`
+            : list.length
+              ? '<div class="of-empty"><h2 class="of-title">Nothing here</h2><p>Choose All inquiries above, or clear the search.</p></div>'
+              : recordsError
+                ? '<div class="of-empty"><h2 class="of-title">Inquiries did not load</h2><p>Check your connection, then choose Try again.</p></div>'
+                : '<div class="of-empty"><h2 class="of-title">No inquiries yet</h2><p>When someone sends the Start a project form, it shows up here. Share a tracked link to see which posts bring people in.</p><a class="of-link" href="#/office/traffic">Open Reports</a></div>'
+      }</div><button type="button" class="of-link" data-refresh-inquiries>Check for new ones</button>${
         live()
           ? ''
-          : '<p class="ix-hint">Local workspace: these are demo requests saved in this browser. On the hosted website, inquiries are stored for the whole team.</p>'
-      }<div class="ix-inbox"><div class="ix-list-wrap"><div class="ix-list-head" aria-hidden="true"><span>Name</span><span>Project</span><span>Source</span><span>Received</span><span>Status</span></div>${
-        records === null
-          ? '<p class="ix-empty">Loading inquiries…</p>'
-          : visible.length
-            ? `<ul class="ix-list">${visible.map(row).join('')}</ul>`
-            : list.length
-              ? '<p class="ix-empty">No inquiries match this view. Try another status or clear the search.</p>'
-              : `<div class="ix-empty ix-empty-first"><h3>No inquiries yet</h3><p>When someone sends the Start a project form, their request appears here with where they came from. Share a tracked link from Traffic &amp; leads to see which posts and ads bring them.</p><a class="button small" href="#/office/traffic">Open Traffic &amp; leads</a></div>`
-      }</div><div class="ix-detail-wrap">${detail(current)}</div></div>`;
+          : '<p class="of-muted">These are demo requests saved in this browser. On the live website the whole team shares them.</p>'
+      }</div><div class="oh-open">${records === null || (!list.length && !current) ? '' : detail(current)}</div>`;
+      backInBar(!!current);
+      if (moreOpen) root.querySelector('.oh-more').open = true;
+      const form = noteForm();
+      if (form && draft !== null) {
+        form.elements.note.value = savedNote;
+        window.TechouseLeaveGuard?.markSaved(form);
+        form.elements.note.value = draft;
+        noteSoon();
+      }
+      if (form && caret !== null) {
+        form.elements.note.focus({ preventScroll: true });
+        form.elements.note.setSelectionRange(caret, caret);
+      }
       if (searchHadFocus) {
         const input = root.querySelector('[data-inquiry-search]');
-        input.focus();
-        input.setSelectionRange(input.value.length, input.value.length);
+        input?.focus();
+        input?.setSelectionRange(input.value.length, input.value.length);
       }
-      if (focusDetail)
-        root
-          .querySelector('#ix-detail-name')
-          ?.focus({ preventScroll: matchMedia('(min-width: 1100px)').matches });
+      if (focusDetail) {
+        const top = root.querySelector('.oh-open');
+        const pinned = parseFloat(getComputedStyle(top).scrollMarginTop) || 0;
+        root.querySelector('#ix-detail-name')?.focus({ preventScroll: true });
+        if (top.getBoundingClientRect().top < pinned) top.scrollIntoView({ behavior: 'instant' });
+      }
     }
     async function open(id) {
+      if (!(await saveNote())) return;
       selected = id;
       confirming = false;
       const url = '#/office/inquiries?id=' + encodeURIComponent(id);
-      if (location.hash !== url) history.replaceState(null, '', url);
+      // From the list, Back returns to the list; from one inquiry to the next, it does not pile up.
+      if (location.hash !== url)
+        history[location.hash.includes('?id=') ? 'replaceState' : 'pushState'](null, '', url);
       draw(true);
       const q = records?.find((item) => item.id === id);
       if (q && !q.seenAt) {
         try {
           await update(id, { seen: true });
           syncTab();
+          if (selected !== id) return;
+          const typing = document.activeElement?.closest?.('.oh-detail :is(textarea, select)');
           draw();
-          root.querySelector('#ix-detail-name')?.focus({ preventScroll: true });
+          if (!typing) root.querySelector('#ix-detail-name')?.focus({ preventScroll: true });
         } catch {}
       }
     }
     root.onclick = async (event) => {
-      const view = event.target.closest('[data-inquiry-view]');
-      if (view) {
-        filter = view.dataset.inquiryView;
-        return draw();
-      }
       const pick = event.target.closest('[data-select-inquiry]');
       if (pick) return open(pick.dataset.selectInquiry);
       const copy = event.target.closest('[data-copy-coordinates]');
       if (copy) {
-        const say = (text) => (root.querySelector('.ix-save-state').textContent = text);
         return navigator.clipboard
           ?.writeText(copy.dataset.copyCoordinates)
           .then(() => say('Coordinates copied.'))
           .catch(() => say(`Copy failed. Coordinates: ${copy.dataset.copyCoordinates}`));
       }
-      if (event.target.closest('[data-close-inquiry]')) {
-        const id = selected;
-        selected = null;
-        history.replaceState(null, '', '#/office/inquiries');
-        draw();
-        root.querySelector(`[data-select-inquiry="${CSS.escape(id || '')}"]`)?.focus();
+      const visitButton = event.target.closest('[data-inquiry-visit]');
+      if (visitButton) {
+        const q = records.find((item) => item.id === selected);
+        const decision = visitButton.dataset.inquiryVisit;
+        if (!q || (decision === 'release' && !confirm(freeUpQuestion))) return;
+        visitButton.disabled = true;
+        say('Saving…');
+        try {
+          await decideVisit(q, decision);
+          await load(true);
+          draw();
+          say(
+            decision === 'approve'
+              ? 'Visit confirmed. Call or email to tell them.'
+              : 'This time is free again.',
+          );
+        } catch (error) {
+          visitButton.disabled = false;
+          say(error.message);
+        }
         return;
       }
       if (event.target.closest('[data-refresh-inquiries]')) {
+        event.target.closest('button').disabled = true;
         await load(true);
+        syncTab();
         return draw();
       }
       if (event.target.closest('[data-export-inquiries]')) {
@@ -494,8 +770,14 @@ window.TechouseInsights = (() => {
         search = event.target.value;
         draw();
       }
+      if (event.target.closest('[data-inquiry-note]')) noteSoon();
     };
     root.onchange = async (event) => {
+      if (event.target.matches('[data-inquiry-view]')) {
+        filter = event.target.value;
+        draw();
+        return root.querySelector('[data-inquiry-view]').focus();
+      }
       if (!event.target.matches('[data-inquiry-status]')) return;
       const select = event.target,
         state = root.querySelector('.ix-save-state');
@@ -513,22 +795,10 @@ window.TechouseInsights = (() => {
         state.textContent = error.message;
       }
     };
-    root.onsubmit = async (event) => {
+    root.onsubmit = (event) => {
       if (!event.target.matches('[data-inquiry-note]')) return;
       event.preventDefault();
-      const form = event.target,
-        state = root.querySelector('.ix-save-state'),
-        button = form.querySelector('button');
-      button.disabled = true;
-      state.textContent = 'Saving note…';
-      try {
-        await update(selected, { note: form.elements.note.value });
-        state.textContent = 'Note saved.';
-      } catch (error) {
-        state.textContent = error.message;
-      } finally {
-        button.disabled = false;
-      }
+      saveNote();
     };
     draw();
     load().then(() => {
@@ -538,15 +808,16 @@ window.TechouseInsights = (() => {
     });
   }
 
-  // ---------- Traffic & leads ----------
-  const channelHelp = {
-    Direct: 'Typed address, bookmark or an app that hides the link',
-    Search: 'Google, Bing and other search engines',
-    Social: 'Facebook, TikTok, LinkedIn and other social links',
-    Referral: 'Links on other websites',
-    Paid: 'Ads tagged as paid (cpc, paid, ads)',
-    Email: 'Newsletters and email links',
-    Campaign: 'Other tagged links, such as flyers or QR codes',
+  // ---------- Reports ----------
+  // What each source is called in the report, with a short hint where the name alone is unclear.
+  const channelNames = {
+    Direct: ['Typed the address', 'Or a bookmark, or an app that hides the link'],
+    Search: ['Google and other search', ''],
+    Social: ['Facebook and other social', ''],
+    Referral: ['Other websites', ''],
+    Paid: ['Paid ads', ''],
+    Email: ['Email links', ''],
+    Campaign: ['Other tracked links', 'Such as flyers and QR codes'],
   };
   const eventLabels = [
     ['call', 'Tapped a phone number'],
@@ -647,7 +918,7 @@ window.TechouseInsights = (() => {
     const band = plot / points.length;
     const barWidth = Math.max(1, Math.min(24, band - 2));
     const y = (v) => top + (height - top - bottom) * (1 - v / ceiling);
-    const radius = Math.min(4, barWidth / 2);
+    const radius = 0;
     const bar = (p, i) => {
       const v = p[key];
       if (!v) return '';
@@ -774,7 +1045,7 @@ window.TechouseInsights = (() => {
   function trendSection(data) {
     const { points, weekly } = chart(data);
     const unit = weekly ? 'week' : 'day';
-    return `<section class="ix-panel ix-panel-wide ix-trend-panel"><header><h2>Visitors and inquiries per ${unit}</h2><p>Visitors are counted once a ${weekly ? 'day and summed by week' : 'day'}. Hover or use the arrow keys for each ${unit}.</p></header><figure class="ix-trend"><div class="ix-series-label"><span class="ix-key" data-tone="visitors"></span>Visitors</div><div data-series="visitors" class="ix-series"></div><div class="ix-series-label"><span class="ix-key" data-tone="inquiries"></span>Inquiries</div><div data-series="inquiries" class="ix-series"></div><div class="ix-x-axis" aria-hidden="true"></div><div class="ix-hit" tabindex="0" role="slider" aria-label="Choose a ${unit}" aria-valuemin="1" aria-valuemax="${points.length}" aria-valuenow="${points.length}"></div><div class="ix-tip" role="status" hidden></div></figure><details class="ix-table-view"><summary>Show as a table</summary><div class="ix-table-scroll"><table><thead><tr><th scope="col">${weekly ? 'Week starting' : 'Date'}</th><th scope="col">Visitors</th><th scope="col">Page views</th><th scope="col">Inquiries</th></tr></thead><tbody>${[
+    return `<p class="of-muted">Visitors are counted once a ${weekly ? 'day and summed by week' : 'day'}. Hover or use the arrow keys for each ${unit}.</p><figure class="ix-trend"><div class="ix-series-label"><span class="ix-key" data-tone="visitors"></span>Visitors</div><div data-series="visitors" class="ix-series"></div><div class="ix-series-label"><span class="ix-key" data-tone="inquiries"></span>Inquiries</div><div data-series="inquiries" class="ix-series"></div><div class="ix-x-axis" aria-hidden="true"></div><div class="ix-hit" tabindex="0" role="slider" aria-label="Choose a ${unit}" aria-valuemin="1" aria-valuemax="${points.length}" aria-valuenow="${points.length}"></div><div class="ix-tip" role="status" hidden></div></figure><details class="ix-table-view"><summary>Show as a table</summary><div class="ix-table-scroll"><table><thead><tr><th scope="col">${weekly ? 'Week starting' : 'Date'}</th><th scope="col">Visitors</th><th scope="col">Page views</th><th scope="col">Inquiries</th></tr></thead><tbody>${[
       ...points,
     ]
       .reverse()
@@ -782,10 +1053,10 @@ window.TechouseInsights = (() => {
         (p) =>
           `<tr><th scope="row">${esc(fullDate.format(new Date(p.day + 'T12:00:00+08:00')))}</th><td>${number.format(p.visitors)}</td><td>${number.format(p.views)}</td><td>${number.format(p.inquiries)}</td></tr>`,
       )
-      .join('')}</tbody></table></div></details></section>`;
+      .join('')}</tbody></table></div></details>`;
   }
   function linkBuilder() {
-    return `<details class="ix-builder"><summary>Make a tracked link for a post, ad or flyer</summary><form data-link-builder><p>Use one link per post or ad. Visits and inquiries from it then show here under its campaign name.</p><div class="ix-builder-fields"><label>Page<select name="page"><option value="/">Home</option><option value="/divisions/solar">Solar energy</option><option value="/divisions/construction">Construction</option><option value="/divisions/prefabrication">Prefabrication</option><option value="/divisions/development">Real estate development</option><option value="/divisions/elevators">Elevator engineering</option><option value="/inquiry">Start a project</option></select></label><label>Where it is shared<select name="source"><option value="facebook">Facebook</option><option value="tiktok">TikTok</option><option value="linkedin">LinkedIn</option><option value="google">Google</option><option value="viber">Viber</option><option value="flyer">Flyer or QR code</option><option value="newsletter">Email newsletter</option></select></label><label>Type<select name="medium"><option value="social">Free post</option><option value="paid">Paid ad</option><option value="qr">QR code</option><option value="email">Email</option></select></label><label>Campaign name<input name="campaign" required maxlength="40" pattern="[A-Za-z0-9 _.\\-]+" placeholder="november-solar"></label></div><div class="ix-builder-output"><output name="link" aria-live="polite"></output><button type="submit" class="button small">Copy link</button></div></form></details>`;
+    return `<form class="of-fields" data-link-builder><div class="of-fields-2"><label class="of-field">Page<select name="page"><option value="/">Home</option><option value="/divisions/solar">Solar energy</option><option value="/divisions/construction">Construction</option><option value="/divisions/prefabrication">Prefabrication</option><option value="/divisions/development">Real estate development</option><option value="/divisions/elevators">Elevator engineering</option><option value="/inquiry">Start a project</option></select></label><label class="of-field">Where you will post it<select name="source"><option value="facebook">Facebook</option><option value="tiktok">TikTok</option><option value="linkedin">LinkedIn</option><option value="google">Google</option><option value="viber">Viber</option><option value="flyer">Flyer or QR code</option><option value="newsletter">Email newsletter</option></select></label><label class="of-field">Type<select name="medium"><option value="social">Free post</option><option value="paid">Paid ad</option><option value="qr">QR code</option><option value="email">Email</option></select></label><label class="of-field">Name of the post or ad<input name="campaign" required maxlength="40" pattern="[A-Za-z0-9 _.\\-]+" placeholder="december-solar-promo"></label></div><div class="of-field"><span class="of-muted">Your link</span><output name="link" aria-live="polite"></output></div><div class="of-actions"><button type="submit" class="button outline">Copy link</button></div></form>`;
   }
   function builtLink(form) {
     const f = form.elements;
@@ -803,98 +1074,153 @@ window.TechouseInsights = (() => {
   function trafficBody(ctx) {
     const pages = pageList(ctx);
     if (!live())
-      return `<div class="ix-notice"><h2>Visitor counts start on the hosted website</h2><p>This local workspace has no visitor data. On the hosted website, every page view is counted without cookies, and inquiries are linked to the post, ad or search that brought the visitor.</p></div>${pageStatus(pages, null)}`;
+      return `<div class="of-card of-empty"><h2 class="of-title">Visitor counts start on the hosted website</h2><p>This local workspace has no visitor data. On the hosted website, every page view is counted without cookies, and inquiries are linked to the post, ad or search that brought the visitor.</p></div>${foldCard(fold('pages', 'Page status', 'What each page shows now', pageStatus(pages, null)))}`;
     if (!report)
       return reportError
-        ? `<div class="ix-notice ix-notice-error" role="alert"><h2>Traffic data is unavailable</h2><p>${esc(reportError)}</p><p>If this is the first release with traffic reports, the database update (migration 0002) may not have been applied yet.</p><button type="button" class="button small" data-refresh-report>Try again</button></div>`
-        : '<p class="ix-empty ix-loading">Loading traffic…</p>';
+        ? `<div class="of-card of-empty" role="alert"><h2 class="of-title">The report could not load</h2><p>${esc(reportError)}</p><p>Try again in a moment. If it keeps failing, report it from Settings.</p><button type="button" class="button outline" data-refresh-report>Try again</button></div>`
+        : '<p class="of-card of-empty">Loading the report…</p>';
     const d = report;
-    const period = d.days === 365 ? 'previous 12 months' : `previous ${d.days} days`;
+    const before = d.days === 365 ? '12 months before' : `${d.days} days before`;
     const t = d.totals,
       p = d.previous;
-    const events = Object.fromEntries(d.events.map((e) => [e.name, e]));
     // Headline: the division with the most inquiries in this period.
     const divisionTotal = d.divisions.reduce((sum, x) => sum + x.value, 0);
     const topDivision = [...d.divisions].sort((x, y) => y.value - x.value)[0];
-    const maxChannelVisitors = d.channels.reduce(
-      (max, channel) => Math.max(max, channel.visitors),
-      1,
-    );
-    const noTraffic = !t.views && !p.views;
+    const divisionRows = Object.entries(divisionShort)
+      .map(([id, label]) => ({
+        label,
+        value: d.divisions.find((x) => x.name === id)?.value || 0,
+      }))
+      .sort((x, y) => y.value - x.value);
+    const mostAsked = Math.max(1, ...divisionRows.map((r) => r.value));
+    const headline = (label, value, small, words) =>
+      `<div><span>${label}</span><strong${words ? ' data-words' : ''}>${value}</strong><small>${small}</small></div>`;
+    const events = Object.fromEntries(d.events.map((e) => [e.name, e]));
+    const partners = t.partners
+      ? `, plus ${number.format(t.partners)} partner ${t.partners === 1 ? 'application' : 'applications'}`
+      : '';
     return `${
-      noTraffic
-        ? '<div class="ix-notice"><h2>No visits counted yet</h2><p>Counting starts when this version is live on the hosted website. Visits from signed-in staff, search crawlers and draft previews are never counted.</p></div>'
+      !t.views && !p.views
+        ? '<div class="of-card of-empty"><h2 class="of-title">No visits counted yet</h2><p>Counting starts when this version is live on the hosted website. Visits from signed-in staff, search crawlers and draft previews are never counted.</p></div>'
         : ''
-    }<div class="ix-stats ix-headlines"><div><span>Visits</span><strong>${number.format(t.visitors)}</strong>${delta(t.visitors, p.visitors, period)}<span class="ix-delta">${number.format(t.views)} page ${t.views === 1 ? 'view' : 'views'}</span></div><div><span>Inquiries</span><strong>${number.format(t.inquiries)}</strong>${delta(t.inquiries, p.inquiries, period)}<span class="ix-delta">${t.visitors ? `${pct(t.inquiries, t.visitors)} of visitors sent one` : 'Rate needs visitors'}${t.partners ? ` · plus ${number.format(t.partners)} partner ${t.partners === 1 ? 'application' : 'applications'}` : ''}</span></div><div><span>Top division interest</span>${topDivision ? `<strong>${esc(divisionNames[topDivision.name] || topDivision.name)}</strong><span class="ix-delta">${number.format(topDivision.value)} of ${number.format(divisionTotal)} ${divisionTotal === 1 ? 'inquiry' : 'inquiries'}</span>` : '<strong>None yet</strong><span class="ix-delta">No inquiries in this period</span>'}</div></div>${trendSection(d)}<div class="ix-grid ix-primary">${panel(
-      'Inquiries by division',
-      `Requests received in the ${d.days === 365 ? 'last 12 months' : `last ${d.days} days`}.`,
-      bars(
-        Object.entries(divisionNames).map(([id, label]) => ({
-          label,
-          value: d.divisions.find((x) => x.name === id)?.value || 0,
-        })),
-        { tone: 'inquiries', empty: 'No inquiries in this period.' },
-      ),
-    )}${panel(
-      'Where visitors come from',
-      'Visitors by the site or link that brought them, with the inquiries each source produced.',
+    }<div class="of-card rp-headlines ix-headlines">${headline(
+      'People who visited',
+      number.format(t.visitors),
+      compare(t.visitors, p.visitors, before),
+    )}${headline(
+      'Inquiries',
+      number.format(t.inquiries),
+      (t.inquiries && t.visitors >= t.inquiries * 1.5
+        ? `About 1 in ${number.format(Math.round(t.visitors / t.inquiries))} visitors sent one`
+        : compare(t.inquiries, p.inquiries, before)) + partners,
+    )}${
+      topDivision?.value
+        ? headline(
+            'Most asked about',
+            esc(divisionNames[topDivision.name] || topDivision.name),
+            `${number.format(topDivision.value)} of ${number.format(divisionTotal)} ${divisionTotal === 1 ? 'inquiry' : 'inquiries'}`,
+            true,
+          )
+        : headline('Most asked about', 'None yet', 'No inquiries in this period', true)
+    }</div><div class="rp-pair"><section class="of-card"><div class="of-head"><h2 class="of-title">Inquiries by division</h2><p class="of-muted">What people asked about.</p></div><ol class="rp-bars">${divisionRows
+      .map(
+        (r) =>
+          `<li><span>${esc(r.label)}</span><span class="rp-track"><span style="width:${((r.value / mostAsked) * 100).toFixed(1)}%"></span></span><b>${number.format(r.value)}</b></li>`,
+      )
+      .join('')}</ol></section><section class="of-card"><div class="of-head"><h2 class="of-title">Where they came from</h2><p class="of-muted">The site or link that brought them.</p></div>${
       d.channels.length
-        ? `<table class="ix-table"><thead><tr><th scope="col">Source</th><th scope="col">Visitors</th><th scope="col">Inquiries</th><th scope="col">Rate</th></tr></thead><tbody>${d.channels
-            .map(
-              (c) =>
-                `<tr><th scope="row">${esc(c.name)}<small>${esc(channelHelp[c.name] || '')}</small></th><td><span class="ix-cell-bar" data-tone="visitors" style="--w:${((c.visitors / maxChannelVisitors) * 100).toFixed(1)}%"></span>${number.format(c.visitors)}</td><td>${number.format(c.inquiries)}</td><td>${c.visitors ? pct(c.inquiries, c.visitors) : 'N/A'}</td></tr>`,
-            )
+        ? `<table class="rp-sources"><thead><tr><th scope="col">Source</th><th scope="col">Visitors</th><th scope="col">Inquiries</th><th scope="col">Rate</th></tr></thead><tbody>${d.channels
+            .map((c) => {
+              const [name, hint] = channelNames[c.name] || [c.name, ''];
+              return `<tr><th scope="row">${esc(name)}${hint ? `<small>${esc(hint)}</small>` : ''}</th><td>${number.format(c.visitors)}</td><td>${number.format(c.inquiries)}</td><td>${c.visitors ? pct(c.inquiries, c.visitors) : 'N/A'}</td></tr>`;
+            })
             .join('')}</tbody></table>`
-        : '<p class="ix-empty">No visits in this period.</p>',
-    )}</div><details class="ix-more"><summary><span>More details</span><small>Visit-to-inquiry steps, campaigns and tracked links, referring sites, visitor actions, devices and page status</small></summary><div class="ix-grid">${panel(
-      'From visit to inquiry',
-      'How many visitors reached each step. A big drop shows where people leave.',
-      `<ol class="ix-funnel">${d.funnel
-        .map(
-          (s, i) =>
-            `<li><span class="ix-funnel-step">${esc(s.step)}</span><span class="ix-bar-track"><span class="ix-bar" data-tone="${i === d.funnel.length - 1 ? 'inquiries' : 'visitors'}" style="width:${t.visitors ? Math.max(s.visitors ? 1.5 : 0, (s.visitors / t.visitors) * 100).toFixed(1) : 0}%"></span></span><span class="ix-bar-value">${number.format(s.visitors)}<small>${pct(s.visitors, t.visitors)}</small></span></li>`,
-        )
-        .join('')}</ol>`,
-    )}${panel(
-      'Campaigns',
-      'Visits and inquiries from tracked links.',
-      `${
-        d.campaigns.length
-          ? `<table class="ix-table"><thead><tr><th scope="col">Campaign</th><th scope="col">Visitors</th><th scope="col">Inquiries</th></tr></thead><tbody>${d.campaigns
-              .map(
-                (c) =>
-                  `<tr><th scope="row">${esc(c.name)}</th><td>${number.format(c.visitors)}</td><td>${number.format(c.inquiries)}</td></tr>`,
-              )
-              .join('')}</tbody></table>`
-          : '<p class="ix-empty">No tracked links used yet. Make one below and use it in your next post or ad.</p>'
-      }${linkBuilder()}`,
-    )}${panel(
-      'Referring sites',
-      'Other websites that linked visitors here.',
-      bars(
-        d.referrers.map((r) => ({ label: r.name, value: r.visitors })),
-        { empty: 'No visits from other websites in this period.' },
-      ),
-    )}${panel(
-      'What visitors did',
-      'Actions that show interest, counted once per page view.',
-      `<dl class="ix-actions">${eventLabels
-        .map(
-          ([id, label]) =>
-            `<div><dt>${label}</dt><dd>${number.format(events[id]?.visitors || 0)}<small>${events[id]?.total > (events[id]?.visitors || 0) ? `${number.format(events[id].total)} times` : 'visitors'}</small></dd></div>`,
-        )
-        .join('')}</dl>`,
-    )}${panel(
-      'Devices',
-      'Share of visitors by screen type.',
-      devices(d.devices) +
-        (d.countries.length
-          ? `<p class="ix-countries"><span>Top countries</span>${d.countries
-              .map((c) => `${esc(regionName(c.name))} ${pct(c.visitors, t.visitors)}`)
-              .join(' · ')}</p>`
-          : ''),
-    )}</div>${pageStatus(pages, d)}</details>${resetAnalyticsSection()}`;
+        : '<p class="of-empty">No visits in this period. Try a longer period.</p>'
+    }</section></div>${foldCard(
+      fold(
+        'link',
+        'Make a tracked link',
+        'See which post, ad or flyer brings people in',
+        linkBuilder(),
+      ) +
+        fold(
+          'trend',
+          'Visitors and inquiries over time',
+          `${number.format(t.views)} page ${t.views === 1 ? 'view' : 'views'}. Inquiries: ${compare(t.inquiries, p.inquiries, before).replace(/^[NS]/, (c) => c.toLowerCase())}`,
+          trendSection(d),
+        ) +
+        fold(
+          'funnel',
+          'From visit to inquiry',
+          'The steps people take, and where they leave',
+          `<ol class="ix-funnel">${d.funnel
+            .map(
+              (s, i) =>
+                `<li><span class="ix-funnel-step">${esc(s.step)}</span><span class="ix-bar-track"><span class="ix-bar" data-tone="${i === d.funnel.length - 1 ? 'inquiries' : 'visitors'}" style="width:${t.visitors ? Math.max(s.visitors ? 1.5 : 0, (s.visitors / t.visitors) * 100).toFixed(1) : 0}%"></span></span><span class="ix-bar-value">${number.format(s.visitors)}<small>${pct(s.visitors, t.visitors)}</small></span></li>`,
+            )
+            .join('')}</ol>`,
+        ) +
+        fold(
+          'campaigns',
+          'Campaigns and referring sites',
+          'Tracked links and websites that sent people',
+          `<h3 class="rp-sub">Campaigns</h3>${
+            d.campaigns.length
+              ? `<table class="ix-table"><thead><tr><th scope="col">Campaign</th><th scope="col">Visitors</th><th scope="col">Inquiries</th></tr></thead><tbody>${d.campaigns
+                  .map(
+                    (c) =>
+                      `<tr><th scope="row">${esc(c.name)}</th><td>${number.format(c.visitors)}</td><td>${number.format(c.inquiries)}</td></tr>`,
+                  )
+                  .join('')}</tbody></table>`
+              : '<p class="ix-empty">No tracked links used yet. Make one above and use it in your next post or ad.</p>'
+          }<h3 class="rp-sub">Referring sites</h3>${bars(
+            d.referrers.map((r) => ({ label: r.name, value: r.visitors })),
+            { empty: 'No visits from other websites in this period.' },
+          )}`,
+        ) +
+        fold(
+          'actions',
+          'What visitors did',
+          'Calls, downloads and calculator use',
+          `<dl class="ix-actions">${eventLabels
+            .map(
+              ([id, label]) =>
+                `<div><dt>${label}</dt><dd>${number.format(events[id]?.visitors || 0)}<small>${events[id]?.total > (events[id]?.visitors || 0) ? `${number.format(events[id].total)} times` : 'visitors'}</small></dd></div>`,
+            )
+            .join('')}</dl>`,
+        ) +
+        fold(
+          'devices',
+          'Phones, computers and tablets',
+          'The screens people use, and top countries',
+          devices(d.devices) +
+            (d.countries.length
+              ? `<p class="ix-countries"><span>Top countries</span>${d.countries
+                  .map((c) => `${esc(regionName(c.name))} ${pct(c.visitors, t.visitors)}`)
+                  .join(' · ')}</p>`
+              : ''),
+        ) +
+        fold('pages', 'Page status', 'Visits per page, and any errors', pageStatus(pages, d)),
+    )}${resetAnalyticsSection()}`;
   }
+  // Short names, so the bars line up on phones.
+  const divisionShort = {
+    solar: 'Solar',
+    construction: 'Construction',
+    elevators: 'Elevators',
+    prefabrication: 'Prefabrication',
+    development: 'Real estate',
+  };
+  function compare(now, earlier, before) {
+    if (!earlier) return now ? `None in the ${before}` : `Same as the ${before}`;
+    const change = Math.round(((now - earlier) / earlier) * 100);
+    if (!change) return `Same as the ${before}`;
+    return `${Math.abs(change)}% ${change > 0 ? 'more' : 'fewer'} than the ${before}`;
+  }
+  const fold = (id, title, note, body) =>
+    `<details class="rp-fold" data-fold="${id}"><summary class="of-row"><span class="of-row-text"><strong>${title}</strong><span>${note}</span></span>${icon('chevron_right')}</summary><div class="rp-fold-body">${body}</div></details>`;
+  const foldCard = (folds) =>
+    `<section class="of-card rp-more"><div class="of-head"><h2 class="of-title">More details</h2></div>${folds}</section>`;
   let resetStatusMessage = '';
   let resetFormOpen = false;
   function canResetAnalytics() {
@@ -904,26 +1230,11 @@ window.TechouseInsights = (() => {
   }
   function resetAnalyticsSection() {
     if (!canResetAnalytics()) return '';
-    return `<section class="ix-panel ix-panel-wide ix-reset-panel">
-      <header>
-        <h2>Reset visitor analytics</h2>
-        <p>Clears all recorded page views and visitor events. Projects, inquiries, updates, solar products, settings and accounts are kept.</p>
-      </header>
-      <div class="ix-reset-controls">
-        ${
-          resetFormOpen
-            ? `<form class="ix-reset-form" data-analytics-reset-form>
-                <label class="ix-reset-field"><span>Confirm with your password</span><input type="password" name="password" autocomplete="current-password" required maxlength="256"></label>
-                <div class="ix-reset-actions">
-                  <button type="submit" class="button small ix-danger">Confirm reset</button>
-                  <button type="button" class="button outline small" data-analytics-reset-cancel>Cancel</button>
-                </div>
-              </form>`
-            : `<button type="button" class="ix-danger-link" data-analytics-reset-open>Reset visitor analytics</button>`
-        }
-        <p class="ix-reset-status" data-analytics-reset-status role="status" aria-live="polite">${esc(resetStatusMessage)}</p>
-      </div>
-    </section>`;
+    return `<section class="rp-clear">${
+      resetFormOpen
+        ? `<form class="of-card of-pad of-fields" data-analytics-reset-form><div><h2 class="of-title">Clear all visitor numbers?</h2><p class="of-muted">This cannot be undone. Inquiries and website content stay.</p></div><label class="of-field">Your password<input type="password" name="password" autocomplete="current-password" required maxlength="256"></label><div class="of-actions"><button type="submit" class="button outline rp-danger">Clear visitor numbers</button><button type="button" class="of-link" data-analytics-reset-cancel>Cancel</button></div></form>`
+        : `<button type="button" class="of-link of-danger" data-analytics-reset-open>${icon('delete')}Clear all visitor numbers</button><p class="of-muted">Asks for your password first. Inquiries and website content stay.</p>`
+    }<p class="of-muted" data-analytics-reset-status role="status" aria-live="polite">${esc(resetStatusMessage)}</p></section>`;
   }
   function regionName(code) {
     try {
@@ -966,7 +1277,7 @@ window.TechouseInsights = (() => {
         ? `<span class="ix-health" data-health="ok">${icon('check')} No errors reported</span>`
         : '<span class="ix-health">No visits in this period</span>';
     };
-    return `<section class="ix-panel ix-panel-wide ix-pages"><header><h2>Page status</h2><p>Every public page with its visits, what it currently shows and any script errors visitors hit. Use Check files to confirm datasheets and key images still load.</p></header><div class="ix-table-scroll"><table class="ix-table"><thead><tr><th scope="col">Page</th>${d ? '<th scope="col">Views</th><th scope="col">Visitors</th><th scope="col">Last visit</th>' : ''}<th scope="col">Content</th><th scope="col">Health</th></tr></thead><tbody>${pages
+    return `<div class="ix-pages"><p class="of-muted">Every public page with its visits, what it shows now and any errors visitors hit. Check files confirms that datasheets and key images still load.</p><div class="ix-table-scroll"><table class="ix-table"><thead><tr><th scope="col">Page</th>${d ? '<th scope="col">Views</th><th scope="col">Visitors</th><th scope="col">Last visit</th>' : ''}<th scope="col">Content</th><th scope="col">Health</th></tr></thead><tbody>${pages
       .map(([path, label, content]) => {
         const s = stats.get(path);
         return `<tr><th scope="row"><a href="/#${path}" target="_blank" rel="noopener">${esc(label)}</a><small>${esc(path)}</small></th>${d ? `<td>${number.format(s?.views || 0)}</td><td>${number.format(s?.visitors || 0)}</td><td>${last.get(path) ? esc(ago(last.get(path))) : 'Never'}</td>` : ''}<td${content.warn ? ' class="ix-warn-text"' : ''}>${content.warn ? icon('info') + ' ' : ''}${esc(content.text)}</td><td>${health(path)}</td></tr>`;
@@ -984,7 +1295,7 @@ window.TechouseInsights = (() => {
             )
             .join('')}</tbody></table></div>`
         : ''
-    }</section>`;
+    }</div>`;
   }
   async function checkFiles(root, ctx) {
     const result = root.querySelector('.ix-check-result'),
@@ -1023,13 +1334,13 @@ window.TechouseInsights = (() => {
   function traffic(ctx) {
     const root = document.querySelector('#office-traffic');
     if (!root) return;
-    const controls = document.querySelector('.ix-range');
+    const controls = document.querySelector('.rp-range');
     function draw() {
       if (!root.isConnected) return;
-      const openBuilder = root.querySelector('.ix-builder')?.open;
+      const openFolds = [...root.querySelectorAll('.rp-fold[open]')].map((f) => f.dataset.fold);
       root.innerHTML = trafficBody(ctx);
       root.classList.remove('is-refreshing');
-      if (openBuilder) root.querySelector('.ix-builder').open = true;
+      root.querySelectorAll('.rp-fold').forEach((f) => (f.open = openFolds.includes(f.dataset.fold)));
       if (report) mountChart(root, report);
       const builder = root.querySelector('[data-link-builder]');
       if (builder) builder.elements.link.value = builtLink(builder);
@@ -1081,14 +1392,14 @@ window.TechouseInsights = (() => {
         const password = resetForm.elements.password.value;
         if (submit.disabled) return;
         submit.disabled = true;
-        if (statusEl) statusEl.textContent = 'Resetting visitor analytics…';
+        if (statusEl) statusEl.textContent = 'Clearing visitor numbers…';
         try {
           await api('admin/analytics/reset', {
             method: 'POST',
             body: JSON.stringify({ password }),
           });
           resetFormOpen = false;
-          resetStatusMessage = 'Visitor analytics reset. Projects, inquiries and site content were kept.';
+          resetStatusMessage = 'Visitor numbers cleared. Inquiries and website content were kept.';
           await refresh(reportDays);
         } catch (error) {
           resetForm.elements.password.value = '';
@@ -1119,7 +1430,7 @@ window.TechouseInsights = (() => {
   }
   function rangeControls() {
     if (!live()) return '';
-    return `<div class="ix-range-bar"><div class="ix-range" role="group" aria-label="Report period">${[
+    return `<div class="rp-range"><div><p id="rp-range-label">Show the last</p><div class="of-chips" role="group" aria-labelledby="rp-range-label">${[
       [7, '7 days'],
       [30, '30 days'],
       [90, '90 days'],
@@ -1127,11 +1438,11 @@ window.TechouseInsights = (() => {
     ]
       .map(
         ([days, label]) =>
-          `<button type="button" data-report-days="${days}" aria-pressed="${days === reportDays}">${label}</button>`,
+          `<button type="button" class="of-chip" data-report-days="${days}" aria-pressed="${days === reportDays}">${label}</button>`,
       )
       .join(
         '',
-      )}<button type="button" class="ix-refresh" data-refresh-report>Refresh</button></div><span class="ix-updated" aria-live="polite"></span></div>`;
+      )}</div></div><div class="rp-updated"><span class="ix-updated" aria-live="polite"></span><button type="button" class="of-link" data-refresh-report>Refresh</button></div></div>`;
   }
   // The Inquiries tab shows how many requests nobody has opened yet.
   function syncTab() {
@@ -1152,13 +1463,13 @@ window.TechouseInsights = (() => {
     const root = document.querySelector('#office-visit-calendar');
     if (!root) return;
     if (!live()) {
-      root.textContent = 'Sign in to view the shared site-visit calendar.';
+      root.innerHTML = '<div class="of-card of-empty"><h2 class="of-title">Sign in to see visits</h2><p>Site visits are shared with the whole team on the live website.</p></div>';
       return;
     }
     const day = 86400000;
     const dateKey = (time) => new Date(time).toISOString().slice(0, 10);
     const today = Date.parse(dateKey(Date.now() + 8 * 3600000) + 'T00:00:00Z');
-    const startOfWeek = (stamp) => stamp - ((new Date(stamp).getUTCDay() + 6) % 7) * day;
+    const startOfWeek = (stamp) => stamp - new Date(stamp).getUTCDay() * day;
     const monthStart = (stamp, offset = 0) => {
       const date = new Date(stamp);
       return Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + offset, 1);
@@ -1168,6 +1479,7 @@ window.TechouseInsights = (() => {
     let selected = today;
     let view = 'month';
     let request = 0;
+    let picked = false;
     let visits = [];
     const isMonth = () => view === 'month';
     const range = () => {
@@ -1175,52 +1487,91 @@ window.TechouseInsights = (() => {
       const end = isMonth() ? monthStart(selected, 1) : first + 7 * day;
       return [first, first + Math.ceil((end - first) / (7 * day)) * 7 * day];
     };
-    root.innerHTML = `<div class="visit-calendar-toolbar">
-      <div class="visit-calendar-period" role="group" aria-label="Calendar navigation">
-        <button class="button outline small" type="button" data-calendar-step="-1">${icon('arrow_back')}</button>
-        <button class="button outline small" type="button" data-calendar-step="1">${icon('arrow_forward')}</button>
-        <button class="button outline small" type="button" data-calendar-today>Today</button>
-      </div>
-      <h2 data-calendar-range></h2>
-      <div class="visit-calendar-views" role="group" aria-label="Calendar view">
-        <button class="button outline small" type="button" data-calendar-view="month">Month</button>
-        <button class="button outline small" type="button" data-calendar-view="week">Week</button>
-        <button class="button outline small" type="button" data-calendar-refresh>Refresh</button>
-      </div>
-    </div><p role="status" class="visit-calendar-status" data-calendar-status></p>
-    <div data-calendar-visits><div data-calendar-grid></div><section class="visit-calendar-agenda" data-calendar-agenda></section></div>
-    <section data-external-calendar hidden></section>`;
+    root.innerHTML = `<div class="of-stack"><p role="status" class="oh-saved" data-calendar-status></p>
+      <section class="of-card oh-agenda" data-calendar-agenda></section>
+      <section class="of-card" data-calendar-coming hidden></section></div>
+    <div class="of-stack"><section class="of-card oh-cal" data-calendar-visits>
+      <div class="oh-cal-head"><h2 class="of-title" data-calendar-range></h2><div role="group" aria-label="Calendar navigation">
+        <button class="oh-step" type="button" data-calendar-step="-1">${icon('chevron_left')}</button>
+        <button class="oh-step" type="button" data-calendar-step="1">${icon('chevron_right')}</button></div></div>
+      <div data-calendar-grid></div>
+      <p class="oh-key"><span><i class="oh-dot"></i>To confirm</span><span><i class="oh-dot" data-approved="true"></i>Confirmed</span><span>Philippine time</span></p>
+      <div class="oh-cal-foot"><button type="button" class="of-link" data-calendar-view="month">Month</button><button type="button" class="of-link" data-calendar-view="week">Week</button><button type="button" class="of-link" data-calendar-today>Today</button><button type="button" class="of-link" data-calendar-refresh>Refresh</button></div>
+    </section><section class="of-card" data-external-calendar hidden></section></div>`;
     const status = root.querySelector('[data-calendar-status]');
-    const list = root.querySelector('[data-calendar-visits]');
+    const list = root;
     const grid = root.querySelector('[data-calendar-grid]');
     const agenda = root.querySelector('[data-calendar-agenda]');
+    const comingUp = root.querySelector('[data-calendar-coming]');
     const external = root.querySelector('[data-external-calendar]');
-    const timeLabel = (date, time) => clock.format(new Date(date + 'T' + time + ':00+08:00'));
     const rangeLabel = (stamp) => fullDate.format(new Date(stamp));
+    const inquiryLink = (item) => '#/office/inquiries?id=' + encodeURIComponent(item.id);
+    // One visit with its answer buttons. Only the first unanswered one gets the gold button.
+    function entry(item, gold) {
+      const waiting = needsAnswer(item);
+      const past = visitTime(item.visit) <= new Date();
+      const state = item.visit.approvedAt
+        ? 'confirmed'
+        : past
+          ? 'time has passed, not confirmed'
+          : 'waiting for your answer';
+      return `<article class="oh-entry" data-visit-entry="${esc(item.id)}"><h2 class="of-title-lg">${esc(visitClock(item.visit))}, ${esc(item.name)}</h2><p class="oh-sub">${placeLine(item.division || item.topic ? shortKind(item) : '', item.location, state)}</p><div class="oh-contact">${
+        waiting
+          ? `<button type="button" class="button${gold ? '' : ' outline'}" data-visit-id="${esc(item.id)}" data-visit-action="approve">${icon('check')}Confirm visit</button>`
+          : ''
+      }<button type="button" class="button outline" data-visit-id="${esc(item.id)}" data-visit-action="release">Free up this time</button></div><a class="of-link" href="${inquiryLink(item)}">${icon('inbox')}Read the inquiry</a></article>`;
+    }
+    const known = () => (records || []).filter(isComing).sort(byVisit);
+    // The calendar answer has no division, so borrow it from the inquiry itself.
+    const whole = (item) => ({ ...(records || []).find((q) => q.id === item.id), ...item });
     function draw() {
       const [first, end] = range();
       const dates = Array.from({ length: (end - first) / day }, (_, index) => first + index * day);
       const visitsByDate = Map.groupBy(visits, (item) => item.visit.date);
-      grid.innerHTML = `<table class="visit-calendar-grid" aria-label="${esc(root.querySelector('[data-calendar-range]').textContent)}"><thead><tr>${dates.slice(0, 7).map((stamp) => `<th scope="col">${weekday.format(stamp)}</th>`).join('')}</tr></thead><tbody>${dates.map((stamp, index) => {
+      const coming = known();
+      const waiting = coming.filter(needsAnswer);
+      const lead = picked ? null : waiting[0];
+      const shown = picked ? dateKey(selected) : lead?.visit.date;
+      grid.innerHTML = `<table class="oh-grid" aria-label="${esc(root.querySelector('[data-calendar-range]').textContent)}"><thead><tr>${dates.slice(0, 7).map((stamp) => `<th scope="col">${weekday.format(stamp)}</th>`).join('')}</tr></thead><tbody>${dates.map((stamp, index) => {
         const date = dateKey(stamp);
         const entries = visitsByDate.get(date) || [];
-        const label = `${rangeLabel(stamp)}${entries.length ? `, ${entries.length} ${entries.length === 1 ? 'visit' : 'visits'}` : ''}`;
-        return `${index % 7 === 0 ? '<tr>' : ''}<td><button type="button" class="visit-calendar-day" data-calendar-date="${date}" aria-label="${esc(label)}" aria-pressed="${stamp === selected}"${stamp === today ? ' aria-current="date"' : ''}${isMonth() && monthStart(stamp) !== monthStart(selected) ? ' data-outside-month' : ''}>
-          <span class="visit-calendar-number">${new Date(stamp).getUTCDate()}</span>${entries.length ? `<span class="visit-calendar-count">${entries.length}</span><span class="visit-calendar-summary" data-approved="${Boolean(entries[0].visit.approvedAt)}">${esc(timeLabel(date, entries[0].visit.time))} · ${esc(entries[0].name)}</span>` : ''}
-        </button></td>${index % 7 === 6 ? '</tr>' : ''}`;
+        const open = entries.filter((item) => !item.visit.approvedAt).length;
+        const label = `${rangeLabel(stamp)}${entries.length ? `, ${entries.length} ${entries.length === 1 ? 'visit' : 'visits'}${open ? `, ${open} to confirm` : ''}` : ''}`;
+        return `${index % 7 === 0 ? '<tr>' : ''}<td><button type="button" class="oh-day" data-calendar-date="${date}" aria-label="${esc(label)}" aria-pressed="${date === shown}"${stamp === today ? ' aria-current="date"' : ''}${isMonth() && monthStart(stamp) !== monthStart(selected) ? ' data-outside-month' : ''}><span>${new Date(stamp).getUTCDate()}</span><span class="oh-dots">${entries.slice(0, 3).map((item) => `<i class="oh-dot" data-approved="${Boolean(item.visit.approvedAt)}"></i>`).join('')}</span></button></td>${index % 7 === 6 ? '</tr>' : ''}`;
       }).join('')}</tbody></table>`;
-      const date = dateKey(selected);
-      const entries = visitsByDate.get(date) || [];
-      agenda.innerHTML = `<h3>${esc(rangeLabel(selected))}</h3>${entries.length
-        ? entries.map((item) => `<article class="visit-calendar-entry">
-          <div><span class="visit-calendar-entry-time">${esc(timeLabel(date, item.visit.time))}</span><span class="visit-calendar-state" data-approved="${Boolean(item.visit.approvedAt)}">${item.visit.approvedAt ? 'Approved' : 'Pending approval'}</span><br>
-          <a class="text-link" href="#/office/inquiries?id=${encodeURIComponent(item.id)}">${esc(item.name)}</a> · ${esc(item.location)}</div>
-          <div class="visit-calendar-actions">
-            ${!item.visit.approvedAt && item.status !== 'spam' && new Date(date + 'T' + item.visit.time + ':00+08:00') > new Date()
-              ? `<button type="button" class="button small" data-visit-id="${esc(item.id)}" data-visit-action="approve">Approve visit</button>` : ''}
-            <button type="button" class="button outline small" data-visit-id="${esc(item.id)}" data-visit-action="release">Release slot</button>
-          </div></article>`).join('')
-        : '<p>No site visits scheduled for this day.</p>'}`;
+      const back =
+        picked && waiting.length
+          ? '<button type="button" class="of-link" data-calendar-waiting>See what is waiting</button>'
+          : '';
+      if (lead)
+        agenda.innerHTML = `<p class="oh-over">${esc(longDay.format(visitTime(lead.visit)))}</p>${entry(lead, true)}`;
+      else if (picked) {
+        const entries = (visitsByDate.get(shown) || []).map(whole);
+        const gold = entries.find(needsAnswer);
+        agenda.innerHTML = `<p class="oh-over" tabindex="-1">${esc(longDay.format(selected))}</p>${
+          entries.length
+            ? entries.map((item) => entry(item, item === gold)).join('')
+            : '<h2 class="of-title">No visits on this day</h2>'
+        }${back}`;
+      } else
+        agenda.innerHTML = recordsError
+          ? `<h2 class="of-title">Visit requests did not load</h2><p class="oh-lead">${esc(recordsError)} Choose Refresh under the calendar to try again.</p>`
+          : '<h2 class="of-title-lg">No visits to answer</h2><p class="oh-lead">When a customer asks for a site visit, it shows up here. Pick a day in the calendar to see its visits.</p>';
+      const rows = coming.filter((item) => item !== lead);
+      comingUp.hidden = !rows.length;
+      comingUp.innerHTML = `<div class="of-head"><h2 class="of-title">Coming up</h2></div>${rows
+        .map(
+          (item) =>
+            `<button type="button" class="of-row" data-calendar-date="${esc(item.visit.date)}"><span class="of-row-text"><strong>${esc(item.name)}</strong><span>${placeLine(shortKind(item), item.location, needsAnswer(item) ? 'to confirm' : '')}</span></span><span class="of-row-side">${esc(visitDay.format(visitTime(item.visit)))}<br>${esc(visitClock(item.visit))}</span></button>`,
+        )
+        .join('')}`;
+      shell().note(
+        waiting.length
+          ? `${count(waiting.length)} ${waiting.length === 1 ? 'visit is' : 'visits are'} waiting for your answer.`
+          : recordsError
+            ? 'Visit requests did not load.'
+            : 'No visits are waiting for you.',
+      );
     }
     async function refresh(message = '') {
       const current = ++request;
@@ -1246,7 +1597,7 @@ window.TechouseInsights = (() => {
         (error) => ({ error }),
       );
       try {
-        const data = await api('admin/visits?' + query);
+        const [data] = await Promise.all([api('admin/visits?' + query), load()]);
         if (current !== request || !root.isConnected) return;
         visits = data.visits;
         draw();
@@ -1254,19 +1605,26 @@ window.TechouseInsights = (() => {
       } catch (error) {
         if (current !== request || !root.isConnected) return;
         grid.replaceChildren();
-        agenda.replaceChildren();
+        comingUp.hidden = true;
+        agenda.innerHTML =
+          '<h2 class="of-title">Visits did not load</h2><p class="oh-lead">Check your connection, then choose Refresh under the calendar.</p>';
         status.textContent = error.message;
       }
       list.removeAttribute('inert');
       const { value, error } = await externalResult;
       if (current !== request || !root.isConnected || (!error && !value.configured)) return;
       external.hidden = false;
-      external.innerHTML = `<h2>Team calendar</h2><p>Read-only events from the connected calendar.</p>${
+      external.innerHTML = `<div class="of-head"><h2 class="of-title">Team calendar</h2><p class="of-muted">From your connected calendar. Read only.</p></div>${
         error
-          ? `<p>${esc(error.message)}</p>`
+          ? `<p class="oh-wait">${esc(error.message)}</p>`
           : value.events.length
-            ? `<ul>${value.events.map((event) => `<li>${esc(event.allDay ? event.start : dateTime.format(new Date(event.start)))} · ${esc(event.title)}</li>`).join('')}</ul>`
-            : '<p>No external events in this view.</p>'
+            ? value.events
+                .map((event) => {
+                  const start = new Date(event.allDay ? event.start + 'T12:00:00+08:00' : event.start);
+                  return `<div class="of-row oh-event"><span class="of-row-text"><strong>${esc(event.title)}</strong><span>${event.allDay ? 'All day' : esc(clock.format(start))}</span></span><span class="of-row-side">${esc(visitDay.format(start))}</span></div>`;
+                })
+                .join('')
+            : '<p class="oh-wait">No team events in these dates.</p>'
       }`;
     }
     root.addEventListener('click', async (event) => {
@@ -1275,14 +1633,28 @@ window.TechouseInsights = (() => {
       if (button.dataset.calendarDate) {
         const next = Date.parse(button.dataset.calendarDate + 'T00:00:00Z');
         const changeMonth = isMonth() && monthStart(next) !== monthStart(selected);
+        const outside = next < range()[0] || next >= range()[1];
         selected = next;
-        if (changeMonth) await refresh();
+        picked = true;
+        const fromRow = !grid.contains(button);
+        if (changeMonth || outside) await refresh();
         else draw();
-        grid.querySelector(`[data-calendar-date="${dateKey(selected)}"]`)?.focus({ preventScroll: true });
+        // The day's visits are above the calendar on phones, so go to them.
+        if (fromRow || innerWidth <= 900) {
+          agenda.scrollIntoView({ behavior: 'instant', block: 'nearest' });
+          agenda.querySelector('.oh-over')?.focus({ preventScroll: true });
+        } else
+          grid.querySelector(`[data-calendar-date="${dateKey(selected)}"]`)?.focus({ preventScroll: true });
+        return;
+      }
+      if (button.hasAttribute('data-calendar-waiting')) {
+        picked = false;
+        draw();
         return;
       }
       if (!button.dataset.visitAction) {
         if (button.dataset.calendarView === view) return;
+        if (button.hasAttribute('data-calendar-refresh')) recordsAt = 0;
         if (button.dataset.calendarView) view = button.dataset.calendarView;
         if (button.dataset.calendarStep) {
           const step = Number(button.dataset.calendarStep);
@@ -1292,19 +1664,15 @@ window.TechouseInsights = (() => {
         refresh();
         return;
       }
-      const item = visits.find((entry) => entry.id === button.dataset.visitId);
+      const item = [...visits, ...known()].find((entry) => entry.id === button.dataset.visitId);
       if (!item) return;
       const decision = button.dataset.visitAction;
-      if (decision === 'release' && !confirm('Release this slot so another customer can request it?'))
+      if (decision === 'release' && !confirm(freeUpQuestion))
         return;
       list.setAttribute('inert', '');
       try {
-        await api('admin/visits', {
-          method: 'POST',
-          body: JSON.stringify({ id: item.id, requestedAt: item.visit.requestedAt, decision }),
-        });
-        recordsAt = 0;
-        refresh(decision === 'approve' ? 'Visit approved. Contact the customer to confirm.' : 'Slot released.');
+        await decideVisit(item, decision);
+        refresh(decision === 'approve' ? 'Visit confirmed. Call or email to tell them.' : 'This time is free again.');
       } catch (error) {
         refresh(error.message);
       }
@@ -1333,7 +1701,7 @@ window.TechouseInsights = (() => {
     let cursor = null;
     let loadVersion = 0;
     let currentRecipient = 'dex@dexite.dev';
-    const setupMessage = 'Email delivery is not configured yet. Connect an email provider in Account security before sending.';
+    const setupMessage = 'Email delivery is not configured yet. Connect an email provider in Settings, Email notifications, before sending.';
 
     async function loadHistory(append = false) {
       const version = ++loadVersion;

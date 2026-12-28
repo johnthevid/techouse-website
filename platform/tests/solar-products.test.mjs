@@ -91,7 +91,8 @@ test('staff edit a product in the back office and visitors see it on the equipme
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('dialog', (d) => d.accept());
+  let accept = true;
+  page.on('dialog', (d) => (accept ? d.accept() : d.dismiss()));
   await page.route('**/*', async (route) => {
     const r = route.request();
     if (!r.url().startsWith(f.env.APP_ORIGIN)) return route.abort();
@@ -110,15 +111,24 @@ test('staff edit a product in the back office and visitors see it on the equipme
     });
   });
   await page.goto(f.env.APP_ORIGIN + '/office.html#/office/products');
-  await page.waitForSelector('.px-row');
-  assert.equal(await page.locator('.px-row').count(), 10);
+  await page.waitForSelector('[data-pick-product]');
+  assert.equal(await page.locator('[data-pick-product]').count(), 10);
+  const openStep = (id) => page.locator(`[data-product-form] [data-step="${id}"]`).click();
+  const publish = page.locator('[data-publish-product]');
+  const draftButton = page.locator('[data-save-product-draft]');
+  const back = page.locator('.office-view .office-back');
+  await page.locator('[data-search-products]').fill('no such thing');
+  assert.equal(await page.locator('[data-pick-product]').count(), 0);
+  await page.locator('[data-clear-products]').click();
   await page.locator('[data-pick-product="builtin-1"]').click();
+  await openStep('basics');
   await page.locator('[name="title"]').fill('QM210RTHCD Series <i>Pro</i>');
   await page.locator('[name="capacity"]').fill('625–645 W');
-  assert.match(await page.locator('.px-preview-frame h2').innerText(), /<i>Pro<\/i>/);
+  assert.match(await page.locator('[data-preview] strong').innerText(), /<i>Pro<\/i>/);
+  assert.match(await page.locator('[data-view-note]').textContent(), /Not saved yet/);
   // Page preview: the real category page in a frame, with the unsaved name, outlined.
   await page.locator('[data-panel="page"]').click();
-  assert.equal(await page.locator('[data-panel="page"]').getAttribute('aria-selected'), 'true');
+  assert.equal(await page.locator('[data-product-form]').isVisible(), false);
   const preview = page.frameLocator('.px-page-viewport iframe');
   await preview.locator('.catalogue-product.is-previewed h2').waitFor();
   assert.equal(
@@ -127,55 +137,73 @@ test('staff edit a product in the back office and visitors see it on the equipme
   );
   await page.locator('[data-preview-category="inverters"]').click();
   await preview.locator('.catalogue-page[data-category="inverters"]').waitFor();
-  await page.locator('[data-panel="edit"]').click();
-  await page.locator('[name="pdfMode"][value="link"]').check();
+  // Back to the form: the edit and the open step are kept.
+  await page.locator('[data-panel="form"]').click();
+  assert.equal(
+    await page.locator('[name="title"]').inputValue(),
+    'QM210RTHCD Series <i>Pro</i>',
+  );
+  await openStep('extras');
+  await page.locator('.of-chip:has([name="pdfMode"][value="link"])').click();
   await page.locator('[name="pdfLink"]').fill('https://example.com/new.pdf');
-  await page.locator('.px-actions [type=submit]').click();
+  await publish.click();
   await page.waitForFunction(() =>
     document.querySelector('.ix-save-state')?.textContent.startsWith('Saved'),
   );
+  assert.equal(
+    await page.locator('[data-view-note]').textContent(),
+    'On the website. All changes saved.',
+  );
   // Reorder: the second inverter moves to the top of its group.
+  await back.click();
+  await page.locator('[data-order-products]').click();
   await page.locator('[data-move-product="builtin-5"][data-direction="-1"]').click();
   await page.waitForFunction(
     () => document.querySelector('.ix-save-state')?.textContent === 'Order saved.',
   );
+  await page.locator('[data-order-products]').click();
   // Draft a battery: it disappears from the public page.
   await page.locator('[data-pick-product="builtin-11"]').click();
-  await page.locator('[name="status"]').selectOption('draft');
-  await page.locator('.px-actions [type=submit]').click();
+  await page.locator('[data-unpublish-product]').click();
   await page.waitForFunction(() =>
     document.querySelector('.ix-save-state')?.textContent.includes('as a draft'),
   );
-  // New product, from the Add product tab: its draft survives a trip to Edit product.
-  await page.locator('.px-panel-tabs [data-panel="add"]').click();
-  assert.equal(
-    await page.locator('.px-panel-tabs [data-panel="add"]').getAttribute('aria-selected'),
-    'true',
-  );
-  await page.locator('[name="title"]').fill('Kept while switching');
-  await page.locator('.px-panel-tabs [data-panel="edit"]').click();
-  await page.locator('.px-panel-tabs [data-panel="add"]').click();
-  assert.equal(await page.locator('[name="title"]').inputValue(), 'Kept while switching');
+  await back.click();
+  // New product: leaving with unsaved work asks first, and refusing keeps it.
+  await page.locator('[data-product-view="batteries"]').click();
+  await page.locator('[data-new-product]').click();
+  await openStep('basics');
+  assert.equal(await page.locator('[name="category"]').inputValue(), 'batteries');
+  await page.locator('[name="title"]').fill('Kept when leaving is refused');
+  accept = false;
+  const asked = page.waitForEvent('dialog');
+  await back.click();
+  await asked;
+  assert.equal(await page.locator('[name="title"]').inputValue(), 'Kept when leaving is refused');
+  accept = true;
   await page.locator('[data-cancel-product]').click();
   assert.equal(await page.locator('[name="title"]').inputValue(), '');
-  await page.locator('[data-new-product="batteries"]').click();
-  assert.equal(await page.locator('[name="category"]').inputValue(), 'batteries');
   await page.locator('[name="title"]').fill('Test Cabinet 300');
-  assert.equal(
-    await page.locator('[name="status"]').inputValue(),
-    'draft',
-    'new products start hidden',
-  );
-  await page.locator('[name="status"]').selectOption('published');
-  await page.locator('[name="pdfMode"][value="none"]').check();
-  await page.locator('.px-actions [type=submit]').click();
+  await openStep('extras');
+  await page.locator('.of-chip:has([name="pdfMode"][value="none"])').click();
+  await draftButton.click();
   await page.waitForFunction(() =>
     document.querySelector('.ix-save-state')?.textContent.startsWith('Added'),
   );
   assert.equal(
-    await page.locator('.px-panel-tabs [data-panel="edit"]').getAttribute('aria-selected'),
-    'true',
-    'a new product opens in Edit product',
+    await page.locator('[data-view-note]').textContent(),
+    'Draft. All changes saved.',
+    'a new product stays open after saving',
+  );
+  assert.equal(
+    JSON.parse(f.db.prepare('SELECT body FROM content WHERE id=1').get().body).products.at(-1)
+      .status,
+    'draft',
+    'Save draft keeps a new product hidden',
+  );
+  await publish.click();
+  await page.waitForFunction(() =>
+    document.querySelector('[data-view-note]')?.textContent.startsWith('On the website.'),
   );
   const stored = JSON.parse(
     f.db.prepare('SELECT body FROM content WHERE id=1').get().body,
