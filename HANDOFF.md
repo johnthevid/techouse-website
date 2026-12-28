@@ -8,7 +8,9 @@
 - **Removed on phones:** the section bar, breadcrumbs, prefab tabs and the bottom call-to-action bands, as in the approved drawings. Legal and scope notes are kept as small text.
 - **3D module:** phones draw an improved turning isometric model with 1, 2 or 3 storeys; larger screens keep the earlier one.
 - **Checks:** quick tests, 21 browser test files for the public pages, screenshots at 320, 360, 390 and 430px against the drawings, and pixel comparison with `main` at 1440 and 768px. Not checked: a real phone, and the live Google map (blocked in the cloud session).
-- **Open:** draft pull request for Dex to review; not merged or deployed. Pull requests 52, 55 and 56 touch some of the same files, so whichever merges later needs its conflicts resolved.
+- **Dex's choices (28 December 2026):** the homepage question on phones uses the lighter Manrope letters of the drawing (`mobile-home.css`), and the partner page's "Chargebacks" row is titled "If a client cancels".
+- **Live equipment page:** production keeps its own `site/catalogue.js` (live product pictures and notes). Its reviewed copy is now in `deployments/techouse-1.0/live-files/` with this phone layout, and the daily release uses that copy. Change the layout in both files.
+- **Release:** Dex asked on 28 December 2026 to merge pull request 57 and release it at once with the Daily release workflow. Check `deploy/techouse` for the result. Pull requests 55, 56 and 58 are not part of it and need `main` merged in; 52 is replaced by this work.
 
 ## 100x skills for cloud sessions (25 December 2026)
 

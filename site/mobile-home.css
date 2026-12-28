@@ -502,3 +502,14 @@
     transition: none !important;
   }
 }
+
+/* Phones: the homepage question in the lighter letters Dex chose on 28 December 2026. */
+@media (max-width: 600px) {
+  .landing .landing-intro h1#landing-title {
+    font-family: Manrope, Arial, sans-serif;
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+}
