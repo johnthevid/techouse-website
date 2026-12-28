@@ -634,7 +634,9 @@ window.TechouseStaffHelper = (() => {
         answer = 'Here are the closest guides. Pick one:';
       } else
         answer = security
-          ? 'Open Settings in the menu to change your password, authenticator, email notifications or customer email checks.'
+          ? window.TechouseAdmin?.role === 'staff'
+            ? 'Open Settings in the menu to change your password or authenticator. A system administrator manages the email settings.'
+            : 'Open Settings in the menu to change your password, authenticator, email notifications or customer email checks.'
           : 'I couldn’t match that to a guide yet. Try other words, like “add solar product”, or show all guides.';
       render();
       panel.querySelector('#staff-helper-input')?.focus({ preventScroll: true });

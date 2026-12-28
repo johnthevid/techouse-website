@@ -216,7 +216,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         ...(!['GET', 'HEAD'].includes(req.method) ? { body: Buffer.concat(bytes) } : {}),
       });
       const response = await worker.fetch(request, env);
-      res.writeHead(response.status, Object.fromEntries(response.headers));
+      const headers = Object.fromEntries(response.headers);
+      // Signing in sets two cookies; a plain object would keep only the last one.
+      const cookies = response.headers.getSetCookie();
+      if (cookies.length) headers['set-cookie'] = cookies;
+      res.writeHead(response.status, headers);
       res.end(Buffer.from(await response.arrayBuffer()));
     } catch {
       res.writeHead(500);

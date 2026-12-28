@@ -59,7 +59,13 @@ test('F3 browser login, enrollment, CMS publishing, public site and mobile', asy
     );
     await route.fulfill({
       status: response.status,
-      headers: Object.fromEntries(response.headers),
+      // Signing in sets two cookies; Playwright takes them one per line.
+      headers: {
+        ...Object.fromEntries(response.headers),
+        ...(response.headers.has('set-cookie')
+          ? { 'set-cookie': response.headers.getSetCookie().join('\n') }
+          : {}),
+      },
       body: Buffer.from(await response.arrayBuffer()),
     });
   });

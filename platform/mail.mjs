@@ -157,6 +157,21 @@ export async function sendInquiryDigest(env, query, now, settings) {
   const offset = 8 * 3600000;
   // The noon Manila run reports the previous complete calendar day.
   const end = Math.floor((now + offset) / dayLength) * dayLength - offset;
+  // Also covers the week before it, so a day whose email failed is sent on the next run.
+  const failures = [];
+  for (let back = 0; back < 7; back++) {
+    try {
+      await sendDayDigest(env, query, now, settings, end - back * dayLength);
+    } catch (error) {
+      failures.push(error);
+    }
+  }
+  if (failures.length) throw failures[0];
+}
+
+async function sendDayDigest(env, query, now, settings, end) {
+  const dayLength = 86400000;
+  const offset = 8 * 3600000;
   const day = new Date(end - dayLength + offset).toISOString().slice(0, 10);
   const { total } = await query(
     env,
@@ -192,4 +207,29 @@ export async function sendInquiryDigest(env, query, now, settings) {
     }),
   );
   await query(env, 'UPDATE mail_digests SET sent=1 WHERE day=?', day).run();
+}
+
+/** Tells the team straight away about a new inquiry or visit request. Like the daily summary, it
+ * carries no customer details; those stay in the back office. Returns quietly on any failure:
+ * the customer's request is already saved and the daily summary still counts it. */
+export async function alertTeam(env, query, rate, { key, subject, title, fields }) {
+  try {
+    const settings = await mailSettings(env, query);
+    if (!settings?.recipient || !settings.connection.fingerprint) return;
+    // Leaves room in a small daily sending allowance for customer codes and password resets.
+    await rate(env, 'team-alerts', 20, 86400);
+    const url = new URL('/office.html#/office/inquiries', env.OFFICE_ORIGIN || env.APP_ORIGIN).href;
+    const intro = 'Open the Back Office to see the details and reply.';
+    await sendMail(
+      settings.connection,
+      settings.recipient,
+      `Techouse | ${subject}`,
+      [title, fields.map(([label, value]) => `${label}: ${value}`).join('\n'), `${intro}\n${url}`].join('\n\n'),
+      'techouse-alert-' + key,
+      undefined,
+      inquiryEmailLayout({ title, intro, fields, action: { url, label: 'Open inquiries' } }),
+    );
+  } catch (error) {
+    console.error('Techouse team alert was not sent.', error.status || error.providerStatus || error.name);
+  }
 }

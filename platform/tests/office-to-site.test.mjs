@@ -409,5 +409,12 @@ test('staff who are not administrators are not offered what only an administrato
   await staff.locator('[data-ask-tip]').click();
   await staff.locator('[data-helper="all"]').click();
   assert.equal(await staff.locator('[data-guide="contact"], [data-guide="inquiry-delete"]').count(), 0);
+  await office('/office/settings');
+  await staff.getByText('Your password', { exact: true }).waitFor();
+  assert.equal(await staff.locator('a[href="/admin#security-email"], a[href="/admin#security-verification"]').count(), 0);
+  await staff.goto(f.env.APP_ORIGIN + '/admin#security-email');
+  await staff.locator('#security-tab-password:visible').waitFor();
+  for (const name of ['accounts', 'email', 'verification'])
+    assert.ok(await staff.locator('#security-tab-' + name).isHidden());
   assert.deepEqual(errors, []);
 });

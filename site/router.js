@@ -122,5 +122,39 @@
     go(path);
   });
 
-  window.TechouseRouter = { current, go, replace, push, isPublic, hashMode };
+  /**
+   * Forms split into steps: each Continue adds a browser history entry, so the phone's own Back
+   * goes to the previous step with every answer kept instead of leaving the page.
+   */
+  function steps({ area, form, active = () => true, current: at, go: show, complete }) {
+    const stepOf = (state) => Number(state?.techouseFormStep) || 0;
+    const onPop = (event) => {
+      if (!area.isConnected) return window.removeEventListener('popstate', onPop);
+      const target = stepOf(event.state);
+      if (!form.isConnected) {
+        // Sent: leave the form's page in one press instead of walking back through its steps.
+        window.removeEventListener('popstate', onPop);
+        if (!area.querySelector('form')) history.go(-target - 1);
+        return;
+      }
+      if (!active() || target === at()) return;
+      // The browser's Forward button must not skip a step that is not filled in.
+      for (let step = at(); step < target; step++) if (!complete(step)) return;
+      show(target);
+    };
+    window.addEventListener('popstate', onPop);
+    return {
+      forward() {
+        const next = at() + 1;
+        history.pushState({ ...(history.state || {}), techouseFormStep: next }, '');
+        show(next);
+      },
+      back() {
+        if (stepOf(history.state) === at() && at() > 0) history.back();
+        else show(at() - 1);
+      },
+    };
+  }
+
+  window.TechouseRouter = { current, go, replace, push, steps, isPublic, hashMode };
 })();
