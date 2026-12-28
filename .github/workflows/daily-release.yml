@@ -1,20 +1,33 @@
 name: Daily release
 
-# Runs the full test suite once a day at 23:00 Asia/Manila (15:00 UTC) and,
+# Runs the full test suite once a day at 22:00 Asia/Manila (14:00 UTC) and,
 # only if every test passes, publishes main to deploy/techouse. Cloudflare
 # Workers Builds then deploys that branch to production.
 #
-# Pushes and pull requests never start this workflow. The manual "Run workflow"
-# button is for urgent fixes and is used only after Dex approves it in writing.
+# Who starts it:
+# - The Cloudflare timer (deployments/ci-timer) at exactly 22:00 Manila, through
+#   workflow_dispatch with source=timer. Dex approved this nightly start on 22 Dec 2026.
+# - GitHub's own schedule, as a fallback only: it often starts hours late, so it
+#   does nothing if the timer already started a run in the last 20 hours.
+# - The manual "Run workflow" button, for urgent fixes, used only after Dex
+#   approves it in writing.
+# Pushes and pull requests never start this workflow.
+run-name: Daily release (${{ inputs.source || github.event_name }})
+
 on:
   schedule:
-    - cron: '0 15 * * *'
+    - cron: '0 14 * * *'
   workflow_dispatch:
     inputs:
       force:
         description: 'Release even if main has not changed since the last release'
         type: boolean
         default: false
+      source:
+        description: 'Who started the run (the Cloudflare timer sends "timer")'
+        type: choice
+        options: [manual, timer]
+        default: manual
 
 # A newer run replaces one still in progress.
 concurrency:
@@ -22,6 +35,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
+  actions: read
   contents: write
   issues: write
 
@@ -32,7 +46,24 @@ jobs:
     env:
       RELEASE_DIR: ${{ github.workspace }}/../release
     steps:
+      - name: Fallback schedule - skip if the timer already ran
+        id: guard
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          since=$(date -u -d '20 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          count=$(gh api "repos/${{ github.repository }}/actions/workflows/daily-release.yml/runs?event=workflow_dispatch&created=>=$since&per_page=50" \
+            --jq '[.workflow_runs[] | select(.display_title | endswith("(timer)"))] | length')
+          if [ "$count" -gt 0 ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "No fallback run needed: the Cloudflare timer already started tonight's run." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "The Cloudflare timer did not start a run in the last 20 hours; running from GitHub's schedule." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Check out main
+        if: steps.guard.outputs.skip != 'true'
         uses: actions/checkout@v4
         with:
           ref: main
@@ -40,12 +71,14 @@ jobs:
           filter: blob:none
 
       - name: Set up Node.js 24
+        if: steps.guard.outputs.skip != 'true'
         uses: actions/setup-node@v4
         with:
           node-version: '24'
 
       - name: Prepare the release tree (skips if nothing changed)
         id: prepare
+        if: steps.guard.outputs.skip != 'true'
         run: .github/scripts/prepare-release.sh "$RELEASE_DIR" "${{ inputs.force || 'false' }}"
 
       - name: Restore cached test dependencies

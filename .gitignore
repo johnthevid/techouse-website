@@ -3,6 +3,7 @@
 !/.gitignore
 !/.gitattributes
 !/AGENTS.md
+!/CLAUDE.md
 !/README.md
 !/HANDOFF.md
 !/WORKFLOW.md
@@ -18,10 +19,12 @@
 !/deliverables/
 !/.github/
 
-# Share project agent skills only; keep local Claude settings and state private.
+# Share project agent skills, hooks and shared settings; keep local Claude settings and state private.
 !/.claude/
 /.claude/*
 !/.claude/skills/
+!/.claude/hooks/
+!/.claude/settings.json
 
 # Keep release identities, not the large source/private recovery archives.
 /releases/*

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  // Starts the GitHub "Daily release" workflow at 22:00 Asia/Manila. See README.md.
+  "name": "techouse-ci-timer",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-30",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["0 14 * * *"] }
+}

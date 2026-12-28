@@ -99,13 +99,19 @@ test('phones: no public page overlaps, cuts off or shrinks its text', async (t) 
     });
     for (const route of PAGES) {
       const page = await context.newPage();
+      page.setDefaultTimeout(10000);
+      if (process.env.DEBUG) console.log('page', width, route);
       await page.goto(f.env.APP_ORIGIN + route);
       await page.evaluate(() => document.fonts.ready.then(() => true));
-      await page.waitForSelector('#main *');
+      await page.waitForSelector('#main *', { state: 'attached' });
       await page.waitForTimeout(400);
-      // Open every folded section and scroll through once, so late-loading parts are drawn.
+      // Open every folded section the way a visitor does (a tap on its heading, so accordions
+      // run their own opening code), then scroll through once so late-loading parts are drawn.
       await page.evaluate(async () => {
-        document.querySelectorAll('#main details').forEach((d) => (d.open = true));
+        for (const summary of document.querySelectorAll('#main details:not([open]) > summary')) {
+          if (summary.getClientRects().length) summary.click();
+        }
+        await new Promise((r) => setTimeout(r, 600));
         for (let y = 0; y < document.body.scrollHeight; y += 500) {
           scrollTo(0, y);
           await new Promise((r) => setTimeout(r, 30));

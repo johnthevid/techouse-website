@@ -27,6 +27,9 @@ export function phoneLayoutProblems() {
     return false;
   };
   const shown = (el) => {
+    // A closed fold keeps its hidden text's old positions; only its heading is on screen.
+    const fold = el.closest('details:not([open])');
+    if (fold && !el.closest('summary')?.parentElement?.isSameNode(fold)) return false;
     for (let e = el; e; e = e.parentElement) {
       const s = style(e);
       if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity === 0) return false;

@@ -45,7 +45,7 @@ test('phones: no sideways scroll, selectors clear of the bar, and no zoom-on-tap
     '/#/inquiry?division=solar',
   ]) {
     const page = await open(320, 568, route);
-    await page.waitForSelector('#main *');
+    await page.waitForSelector('#main h1');
     await page.evaluate(() => scrollTo(0, 900));
     await page.waitForTimeout(300);
     assert.equal(
