@@ -20,6 +20,18 @@
 - **Checks:** new `inquiry-reliability.test.mjs` and the related tests. The full suite was not run. No database change is needed.
 - **Status:** draft pull request, not merged or deployed.
 
+## New phone design on every public page (25 December 2026)
+
+- **What:** Dex approved the "Middle" phone design (canvas "Techouse redesign: now, middle and new", pages M1 to M16, homepage buttons L2). Phones only, 600px and narrower; desktop and tablet are unchanged.
+- **Where:** `site/phone-design.css` holds the shared parts (tokens `--pd-*`, header, footer, bottom bar, photo tops, headings, boxes, tabs, question rows). Page layouts are in `phone-home.css`, `phone-build.css`, `phone-solar.css`, `phone-elevators.css` and `phone-company.css`, loaded last. `.pd-phone` and `.pd-wide` mark the few pieces that differ between phones and larger screens.
+- **Homepage:** the full-photo opening, swipe and approved intro are kept; the buttons under the photo are one joined bar (five equal tabs, then Call us and the division's button). That bar and menu also show on phones held sideways, as before.
+- **Removed on phones:** the section bar, breadcrumbs, prefab tabs and the bottom call-to-action bands, as in the approved drawings. Legal and scope notes are kept as small text.
+- **3D module:** phones draw an improved turning isometric model with 1, 2 or 3 storeys; larger screens keep the earlier one.
+- **Checks:** quick tests, 21 browser test files for the public pages, screenshots at 320, 360, 390 and 430px against the drawings, and pixel comparison with `main` at 1440 and 768px. Not checked: a real phone, and the live Google map (blocked in the cloud session).
+- **Dex's choices (28 December 2026):** the homepage question on phones uses the lighter Manrope letters of the drawing (`mobile-home.css`), and the partner page's "Chargebacks" row is titled "If a client cancels".
+- **Live equipment page:** production keeps its own `site/catalogue.js` (live product pictures and notes). Its reviewed copy is now in `deployments/techouse-1.0/live-files/` with this phone layout, and the daily release uses that copy. Change the layout in both files.
+- **Release:** Dex asked on 28 December 2026 to merge pull request 57 and release it at once with the Daily release workflow. Check `deploy/techouse` for the result. Pull requests 55, 56 and 58 are not part of it and need `main` merged in; 52 is replaced by this work.
+
 ## 100x skills for cloud sessions (25 December 2026)
 
 - **What:** Dex asked for the 100x skill suite (DeadInternetStudios/100x-engineer-skill, pinned release 0.2.0) in every cloud Claude Code session. The skills are copied into `.claude/skills` (`100x`, its modes and `unslop-text`). `.claude/settings.json` runs `.claude/hooks/install-100x.sh` at session start, in cloud sessions only; it checks the release's SHA-256 before installing the `100x` command. `CLAUDE.md` imports `AGENTS.md` and holds the 100x rules.

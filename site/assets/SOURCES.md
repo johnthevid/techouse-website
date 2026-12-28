@@ -9,3 +9,6 @@
 Published project names, locations, capacities and matched photos from the original installers. Financial, maintenance and engineering additions are preview assumptions; feedback is fictional copy, not a real testimonial. Full asset URLs and project sources are recorded in `platform/seeds/reference-projects.json`.
 - Residential: https://solarnrg.ph/projects/residential/
 - Commercial and industrial: https://www.solartech.ph/projects
+
+## Division box photos (phones)
+Smaller crops in `division-boxes/` of photos already used on this site: `residential` from `architecture.jpg`, `commercial` and `industrial` from `solar-story/commercial.jpg` and `solar-story/factory-selected.jpg`, `homes` from `prefab/prefab-applications.webp`, `rentals` from `Techouse Images/Prefab.jpg`.
