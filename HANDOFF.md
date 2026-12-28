@@ -2,7 +2,7 @@
 
 ## Reliability repairs, phases 1 to 5 of the architecture review (25 December 2026)
 
-Approved by Dex on 25 December. Built on top of PR 56 and PR 58; merge those first.
+Approved by Dex on 25 December. PR 59, built on PRs 56 and 58, which are merged.
 
 - **Inquiries:** once the server accepts an inquiry the visitor always sees the confirmation, even when browser storage is full or blocked. The same answers sent again return the first reference. A failed save no longer uses up the email verification.
 - **Public pages:** while the database cannot be read, pages use the last good copy of the published content, then the built-in defaults (`platform/public-content.mjs`). Staff pages still show an error.
@@ -14,14 +14,13 @@ Approved by Dex on 25 December. Built on top of PR 56 and PR 58; merge those fir
 
 ## Limits and staff permissions (25 December 2026)
 
-- **What:** hardening of the request limits and staff permissions, built on the pull request below it.
+- **What:** hardening of the request limits and staff permissions.
 - **Email codes:** when the day's codes run out, project inquiries are accepted without one. The inquiry's note says the email address is not verified, and no receipt is emailed.
 - **Sign-in:** a browser that completed a full sign-in is remembered for 90 days and has its own attempt limit. The password and authenticator are still required.
 - **Limits:** counted per network (`network` in `platform/auth.mjs`). The inbox lists up to 1,000 project inquiries, 1,000 partner applications and the latest 300 spam items, so one kind cannot push out another. A code stays usable when a limit makes the customer wait.
 - **Staff accounts:** deleting inquiries, and changing contact details, the booking link or map keys, is for system administrators only. Staff set the status to Closed or Spam instead. `ADMIN_ONLY` in `platform/accounts.mjs` turns either rule off.
 - **Checks:** new `access-limits.test.mjs`, one new browser test and the related tests. The full suite was not run. No database change is needed.
-- **Status:** draft pull request, not merged or deployed.
-
+- **Status:** Dex approved the release on 28 December 2026. It goes live only if the full test suite passes.
 
 ## Inquiry reliability and office permissions (25 December 2026)
 
@@ -30,7 +29,7 @@ Approved by Dex on 25 December. Built on top of PR 56 and PR 58; merge those fir
 - **Inquiry limits:** six accepted inquiries an hour per connection, 40 requests of any kind. A mistake no longer counts toward the six, and the limit message points to the phone and email.
 - **Phone form:** the mobile number is checked in step 1 and may start with a bracket. The phone's Back button goes to the previous step of the inquiry and partner forms (`TechouseRouter.steps`). A failed send shows as a red error box.
 - **Checks:** new `inquiry-reliability.test.mjs` and the related tests. The full suite was not run. No database change is needed.
-- **Status:** draft pull request, not merged or deployed.
+- **Status:** Dex approved the release on 28 December 2026. It goes live only if the full test suite passes.
 
 ## New phone design on every public page (25 December 2026)
 
